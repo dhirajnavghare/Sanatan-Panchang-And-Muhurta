@@ -56,6 +56,10 @@ describe('Navigation Architecture, Active-Tab Scroll-to-Top & UX State Preservat
         emitTabPress: (defaultPrevented = false) => {
           listeners.tabPress?.forEach((cb) => cb({ defaultPrevented }));
         },
+        emitFocus: () => {
+          focused = true;
+          listeners.focus?.forEach((cb) => cb({}));
+        },
         getParent: () => undefined,
       };
     }
@@ -271,6 +275,59 @@ describe('Navigation Architecture, Active-Tab Scroll-to-Top & UX State Preservat
       });
       expect(screen.getByTestId('nested-flag').props.children).toBe('root');
       expect(scrollToSpy).not.toHaveBeenCalled();
+    });
+
+    it('scrolls back to top when switching into a previously scrolled tab via focus event', async () => {
+      const mockNav = createMockNavigation(false);
+      (ExpoRouter.useNavigation as jest.Mock).mockReturnValue(mockNav);
+      const scrollToSpy = jest.fn();
+
+      function FocusScrollHarness() {
+        const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+        const { onScroll } = useTourScroll('/(tabs)/settings', scrollRef);
+
+        React.useEffect(() => {
+          if (scrollRef.current) {
+            (scrollRef.current as any).scrollTo = scrollToSpy;
+          }
+        }, []);
+
+        return (
+          <ScrollView ref={scrollRef} testID="focus-scroll" onScroll={onScroll}>
+            <View style={{ height: 2000 }} />
+          </ScrollView>
+        );
+      }
+
+      await render(
+        <LanguageProvider>
+          <TourProvider>
+            <FocusScrollHarness />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      // Focus when at top -> no-op
+      await act(async () => {
+        mockNav.emitFocus();
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      expect(scrollToSpy).not.toHaveBeenCalled();
+
+      // Simulate previous scroll down, then switching back to this tab
+      await fireEvent.scroll(screen.getByTestId('focus-scroll'), {
+        nativeEvent: {
+          contentOffset: { x: 0, y: 520 },
+          contentSize: { width: 390, height: 2000 },
+          layoutMeasurement: { width: 390, height: 700 },
+        },
+      });
+      await act(async () => {
+        mockNav.emitFocus();
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: true });
     });
   });
 
