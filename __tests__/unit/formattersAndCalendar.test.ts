@@ -191,7 +191,7 @@ describe('Formatters, Calendar ICS, Ayanamsa, Prayers Query, Rules & Theme Unit 
       expect(displayProfileName('Dhiraj', false)).toBe('Dhiraj');
     });
 
-    it('computes valid bounded fallback and measured spotlight rectangles for all 32 tour steps', () => {
+    it('computes valid bounded fallback and measured spotlight rectangles for all 35 tour steps', () => {
       for (const step of TOUR_STEPS) {
         const fallback = getStepSpotlightRect(step, {}, 390, 844, {
           top: 44,

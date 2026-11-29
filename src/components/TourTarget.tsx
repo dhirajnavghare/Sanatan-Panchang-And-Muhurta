@@ -50,16 +50,23 @@ export const TourTarget: React.FC<TourTargetProps> = ({
     isInteractiveTourActive,
     isTryModeActive,
     currentTourStep,
+    focusedTab,
   } = useTour();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const viewRef = useRef<React.ElementRef<typeof View>>(null);
   const lastRect = useRef<SpotlightRect | null>(null);
   const hasRequestedScrollRef = useRef(false);
+  const scrollSettleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const measureRef = useRef<(allowScrollAdjust?: boolean) => void>(() => {});
   const isMountedRef = useRef(true);
+
+  const activeRoute = currentTourStep?.tab ?? tab;
+  const isRouteFocused = focusedTab === null || !activeRoute || focusedTab === activeRoute;
 
   const isCurrentActiveTarget =
     isInteractiveTourActive &&
     !isTryModeActive &&
+    isRouteFocused &&
     (currentTourStep?.targetTestID === targetId || currentTourStep?.id === targetId);
 
   const activeRef = useRef(isCurrentActiveTarget);
@@ -100,6 +107,38 @@ export const TourTarget: React.FC<TourTargetProps> = ({
           targetId,
         };
 
+        const route = currentTourStep?.tab ?? tab;
+        if (!allowScrollAdjust) {
+          hasRequestedScrollRef.current = false;
+          if (scrollSettleTimerRef.current) {
+            clearTimeout(scrollSettleTimerRef.current);
+            scrollSettleTimerRef.current = null;
+          }
+        } else {
+          if (hasRequestedScrollRef.current) {
+            // Defer publishing mid-scroll transient frames until scroll settles (measure(false)).
+            return;
+          }
+          if (route) {
+            const didScroll = ensureTargetVisible(route, newRect);
+            if (didScroll) {
+              hasRequestedScrollRef.current = true;
+              // Defer publishing off-screen coordinates until scroll settles and re-measures.
+              lastRect.current = null;
+              if (scrollSettleTimerRef.current) {
+                clearTimeout(scrollSettleTimerRef.current);
+              }
+              scrollSettleTimerRef.current = setTimeout(() => {
+                scrollSettleTimerRef.current = null;
+                if (isMountedRef.current && activeRef.current && hasRequestedScrollRef.current) {
+                  measureRef.current(false);
+                }
+              }, 580);
+              return;
+            }
+          }
+        }
+
         const prev = lastRect.current;
         if (
           !prev ||
@@ -112,16 +151,6 @@ export const TourTarget: React.FC<TourTargetProps> = ({
         ) {
           lastRect.current = newRect;
           registerTargetRect(targetId, newRect);
-        }
-
-        const route = currentTourStep?.tab ?? tab;
-        if (!allowScrollAdjust) {
-          hasRequestedScrollRef.current = false;
-        } else if (!hasRequestedScrollRef.current && route) {
-          const didScroll = ensureTargetVisible(route, newRect);
-          if (didScroll) {
-            hasRequestedScrollRef.current = true;
-          }
         }
       });
     },
@@ -139,6 +168,10 @@ export const TourTarget: React.FC<TourTargetProps> = ({
 
   // Register target in central registry for on-demand measurement & clean unmount removal
   useEffect(() => {
+    measureRef.current = measure;
+  }, [measure]);
+
+  useEffect(() => {
     isMountedRef.current = true;
     const unregister = registerTarget({
       targetId,
@@ -152,6 +185,10 @@ export const TourTarget: React.FC<TourTargetProps> = ({
 
     return () => {
       isMountedRef.current = false;
+      if (scrollSettleTimerRef.current) {
+        clearTimeout(scrollSettleTimerRef.current);
+        scrollSettleTimerRef.current = null;
+      }
       unregister();
       lastRect.current = null;
       if (!hasRegisteredTarget(targetId)) {
@@ -174,11 +211,19 @@ export const TourTarget: React.FC<TourTargetProps> = ({
   useEffect(() => {
     if (!isCurrentActiveTarget) {
       hasRequestedScrollRef.current = false;
+      if (scrollSettleTimerRef.current) {
+        clearTimeout(scrollSettleTimerRef.current);
+        scrollSettleTimerRef.current = null;
+      }
       return;
     }
 
     lastRect.current = null;
     hasRequestedScrollRef.current = false;
+    if (scrollSettleTimerRef.current) {
+      clearTimeout(scrollSettleTimerRef.current);
+      scrollSettleTimerRef.current = null;
+    }
 
     measure(true);
     let r2 = 0;
@@ -192,8 +237,12 @@ export const TourTarget: React.FC<TourTargetProps> = ({
     return () => {
       cancelAnimationFrame(r1);
       if (r2) cancelAnimationFrame(r2);
+      if (scrollSettleTimerRef.current) {
+        clearTimeout(scrollSettleTimerRef.current);
+        scrollSettleTimerRef.current = null;
+      }
     };
-  }, [isCurrentActiveTarget, currentTourStep?.id, winWidth, winHeight, measure]);
+  }, [isCurrentActiveTarget, currentTourStep?.id, focusedTab, winWidth, winHeight, measure]);
 
   // Re-measure immediately when layout shifts on an actively spotlighted component
   const handleLayout = useCallback(() => {

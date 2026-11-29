@@ -17,9 +17,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { PanchangData } from '@/src/core/panchang/types';
+import { parseCivilDate } from '@/src/core/panchang/festivals';
+import { useOptionalLanguage } from '@/src/core/i18n/LanguageContext';
+import { cleanIndianLocation } from '@/src/core/i18n/formatters';
 import { DailyDevataInfo, ShastricVerse } from '@/src/services/dinacharya';
 import { triggerHaptic } from '@/src/services/sacredAudio';
-import { COMFORT_TOUCH_TARGET, getAppTheme, MIN_TOUCH_TARGET, Typography } from '@/src/utils/theme';
+import { COMFORT_TOUCH_TARGET, displayProfileName, getAppTheme, MIN_TOUCH_TARGET, Typography } from '@/src/utils/theme';
 import { AppButton } from './ui/AppButton';
 
 interface DailyPanchangCardModalProps {
@@ -31,6 +34,7 @@ interface DailyPanchangCardModalProps {
   verse: ShastricVerse;
   userName?: string;
   timezone?: string;
+  isHi?: boolean;
 }
 
 export function DailyPanchangCardModal({
@@ -42,12 +46,41 @@ export function DailyPanchangCardModal({
   verse,
   userName,
   timezone = 'Asia/Kolkata',
+  isHi: isHiProp,
 }: DailyPanchangCardModalProps) {
+  const langCtx = useOptionalLanguage();
+  const isHi = isHiProp ?? (langCtx?.language ?? 'hi') === 'hi';
   const cardRef = useRef<any>(null);
   const [isSharing, setIsSharing] = useState(false);
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
   const insets = useSafeAreaInsets();
+
+  const cardDate = panchang.date ? new Date(panchang.date) : new Date();
+  const isCardToday =
+    parseCivilDate(cardDate, timezone).isoDate === parseCivilDate(new Date(), timezone).isoDate;
+  const localizedCityName = cleanIndianLocation(cityName, isHi);
+  const localizedUserName = userName ? displayProfileName(userName, isHi) : '';
+
+  const formatCardDate = (d: Date) => {
+    const locale = isHi ? 'hi-IN' : 'en-US';
+    try {
+      return d.toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: timezone,
+      });
+    } catch {
+      return d.toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+  };
+
+  const formattedCardDate = formatCardDate(cardDate);
 
   const formatTime = (d: Date | string) => {
     const date = typeof d === 'string' ? new Date(d) : d;
@@ -70,10 +103,23 @@ export function DailyPanchangCardModal({
       const sunrise = formatTime(panchang.sunTimes.sunrise);
       const moonrise = panchang.moonTimes.moonrise
         ? formatTime(panchang.moonTimes.moonrise)
-        : 'दिन में';
-      const senderText = userName ? `\n🙏 प्रेषक: ${userName}` : '';
+        : isHi ? 'दिन में' : 'Daytime';
+      const senderText = localizedUserName
+        ? isHi ? `\n🙏 प्रेषक: ${localizedUserName}` : `\n🙏 Sent by: ${localizedUserName}`
+        : '';
 
-      const text = `॥ ॐ श्री गणेशाय नमः ॥\n\n🌅 *आज का पञ्चाङ्ग एवं सुविचार*\n📍 स्थान: ${cityName}\n📅 तिथि: ${panchang.tithi.current.pakshaDevanagari} ${panchang.tithi.current.nameDevanagari}\n⭐ नक्षत्र: ${panchang.nakshatra.current.nameDevanagari}\n🧘 योग: ${panchang.yoga.current.nameDevanagari}\n\n🌅 *सूर्योदय:* ${sunrise} | 🌙 *चन्द्रोदय:* ${moonrise}\n🚩 *आज के वार अधिष्ठाता:* ${devataInfo.deityNameHi}\n✨ *मन्त्र:* ${devataInfo.mantraDevanagari}\n\n🌟 *अभिजित मुहूर्त:* ${panchang.muhurtas.abhijitMuhurta ? `${formatTime(panchang.muhurtas.abhijitMuhurta.startTime)} - ${formatTime(panchang.muhurtas.abhijitMuhurta.endTime)}` : 'आज वर्जित'}\n⚠️ *राहु काल:* ${formatTime(panchang.muhurtas.rahuKaal.startTime)} - ${formatTime(panchang.muhurtas.rahuKaal.endTime)}\n\n📖 *आज का श्लोक:*\n${verse.shloka}\n\n[अर्थ]: ${verse.meaningHi}${senderText}\n\n📲 *सनातन ऍप डाउनलोड करें (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— सनातन पञ्चाङ्ग: हर सनातनी का प्रामाणिक दैनिक साथी`;
+      const abhijitText = panchang.muhurtas.abhijitMuhurta
+        ? `${formatTime(panchang.muhurtas.abhijitMuhurta.startTime)} - ${formatTime(panchang.muhurtas.abhijitMuhurta.endTime)}`
+        : isHi ? 'आज वर्जित' : 'Not Today';
+      const rahuText = `${formatTime(panchang.muhurtas.rahuKaal.startTime)} - ${formatTime(panchang.muhurtas.rahuKaal.endTime)}`;
+
+      const text = isHi
+        ? `॥ ॐ श्री गणेशाय नमः ॥\n\n🌅 *${isCardToday ? 'आज का पञ्चाङ्ग एवं सुविचार' : 'पञ्चाङ्ग एवं सुविचार'}*\n📍 स्थान: ${localizedCityName} | 📆 ${formattedCardDate}\n📅 तिथि: ${panchang.tithi.current.pakshaDevanagari} ${panchang.tithi.current.nameDevanagari}\n⭐ नक्षत्र: ${panchang.nakshatra.current.nameDevanagari}\n🧘 योग: ${panchang.yoga.current.nameDevanagari}\n\n🌅 *सूर्योदय:* ${sunrise} | 🌙 *चन्द्रोदय:* ${moonrise}\n🚩 *आज के वार अधिष्ठाता:* ${devataInfo.deityNameHi}\n✨ *मन्त्र:* ${devataInfo.mantraDevanagari}\n\n🌟 *अभिजित मुहूर्त:* ${abhijitText}\n⚠️ *राहु काल:* ${rahuText}\n\n📖 *आज का श्लोक:*\n${verse.shloka}\n\n[अर्थ]: ${verse.meaningHi}${senderText}\n\n📲 *सनातन ऍप डाउनलोड करें (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— सनातन पञ्चाङ्ग: हर सनातनी का प्रामाणिक दैनिक साथी`
+        : `|| Om Sri Ganeshaya Namah ||\n\n🌅 *${isCardToday ? "Today's Panchang & Sacred Thought" : 'Panchang & Sacred Thought'}*\n📍 City: ${localizedCityName} | 📆 ${formattedCardDate}\n📅 Tithi: ${panchang.tithi.current.paksha} ${panchang.tithi.current.name}\n⭐ Nakshatra: ${panchang.nakshatra.current.name}\n🧘 Yoga: ${panchang.yoga.current.name}\n\n🌅 *Sunrise:* ${sunrise} | 🌙 *Moonrise:* ${moonrise}\n🚩 *Deity of the Day:* ${devataInfo.deityName}\n✨ *Mantra:* ${devataInfo.mantra}\n\n🌟 *Abhijit Muhurta:* ${abhijitText}\n⚠️ *Rahu Kaal:* ${rahuText}\n\n📖 *Sacred Verse of the Day:*\n${verse.shloka}\n\n[Meaning]: ${verse.meaning}${senderText}\n\n📲 *Download Sanatan App (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— Sanatan Panchang: Your Authentic Daily Vedic Companion`;
+
+      const dialogTitle = isHi
+        ? 'आज का पञ्चाङ्ग WhatsApp पर शेयर करें'
+        : "Share Today's Panchang on WhatsApp";
 
       if (Platform.OS !== 'web' && cardRef.current) {
         const uri = await captureRef(cardRef, {
@@ -88,7 +134,7 @@ export function DailyPanchangCardModal({
             await NativeModules.SanatanShare.shareImageWithText(
               uri,
               text,
-              'आज का पञ्चाङ्ग WhatsApp पर शेयर करें'
+              dialogTitle
             );
             setIsSharing(false);
             return;
@@ -103,7 +149,7 @@ export function DailyPanchangCardModal({
             await Share.share({
               url: uri,
               message: text,
-              title: 'आज का पञ्चाङ्ग',
+              title: isHi ? 'आज का पञ्चाङ्ग' : "Today's Panchang",
             });
             setIsSharing(false);
             return;
@@ -116,7 +162,7 @@ export function DailyPanchangCardModal({
         if (await Sharing.isAvailableAsync()) {
           await Sharing.shareAsync(uri, {
             mimeType: 'image/png',
-            dialogTitle: 'आज का पञ्चाङ्ग WhatsApp पर शेयर करें',
+            dialogTitle,
           });
           setIsSharing(false);
           return;
@@ -146,16 +192,16 @@ export function DailyPanchangCardModal({
           <View style={[styles.modalHeader, isDark && { borderBottomColor: theme.border }]}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.modalTitle, isDark && { color: theme.text }]}>
-                दैनिक पञ्चाङ्ग शेयर कार्ड
+                {isHi ? 'दैनिक पञ्चाङ्ग शेयर कार्ड' : 'Daily Panchang Share Card'}
               </Text>
               <Text style={[styles.modalSubtitle, isDark && { color: theme.textMuted }]}>
-                WhatsApp स्टेटस व परिवार ग्रुप्स के लिए
+                {isHi ? 'WhatsApp स्टेटस व परिवार ग्रुप्स के लिए' : 'Ready for WhatsApp Status & Family Groups'}
               </Text>
             </View>
             <TouchableOpacity
               testID="share-card-close-btn"
               accessibilityRole="button"
-              accessibilityLabel="बंद करें"
+              accessibilityLabel={isHi ? 'बंद करें' : 'Close'}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={onClose}
               style={[styles.closeBtn, isDark && { backgroundColor: theme.cardMuted }]}
@@ -170,7 +216,7 @@ export function DailyPanchangCardModal({
             <TouchableOpacity
               testID="share-card-btn"
               accessibilityRole="button"
-              accessibilityLabel="WhatsApp पर कार्ड शेयर करें"
+              accessibilityLabel={isHi ? 'WhatsApp पर कार्ड शेयर करें' : 'Share Card on WhatsApp'}
               style={[styles.shareBtnPrimary, { minHeight: COMFORT_TOUCH_TARGET }]}
               onPress={handleShareCard}
               activeOpacity={0.8}
@@ -181,7 +227,9 @@ export function DailyPanchangCardModal({
               ) : (
                 <>
                   <Ionicons name="logo-whatsapp" size={22} color="#ffffff" />
-                  <Text style={styles.shareBtnPrimaryText}>WhatsApp पर कार्ड शेयर करें</Text>
+                  <Text style={styles.shareBtnPrimaryText}>
+                    {isHi ? 'WhatsApp पर कार्ड शेयर करें' : 'Share Card on WhatsApp'}
+                  </Text>
                 </>
               )}
             </TouchableOpacity>
@@ -194,10 +242,16 @@ export function DailyPanchangCardModal({
               <View style={styles.cardBorderFrame}>
                 {/* Card Top Branding */}
                 <View style={styles.cardTopHeader}>
-                  <Text style={styles.omBadge}>॥ ॐ श्री गणेशाय नमः ॥</Text>
-                  <Text style={styles.cardSuprabhat}>शुभ प्रभात • आज का पञ्चाङ्ग</Text>
+                  <Text style={styles.omBadge}>
+                    {isHi ? '॥ ॐ श्री गणेशाय नमः ॥' : '॥ Om Sri Ganeshaya Namah ॥'}
+                  </Text>
+                  <Text style={styles.cardSuprabhat}>
+                    {isHi
+                      ? (isCardToday ? 'शुभ प्रभात • आज का पञ्चाङ्ग' : 'शुभ प्रभात • चयनित तिथि पञ्चाङ्ग')
+                      : (isCardToday ? "Good Morning • Today's Panchang" : 'Good Morning • Selected Date Panchang')}
+                  </Text>
                   <Text style={styles.cardCityText}>
-                    📍 {cityName} • {new Date().toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    📍 {localizedCityName} • {formattedCardDate}
                   </Text>
                 </View>
 
@@ -205,46 +259,64 @@ export function DailyPanchangCardModal({
                 <View style={styles.deityBanner}>
                   <Text style={styles.deityIcon}>🚩</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.deityBannerTitle}>आज के वार अधिष्ठाता</Text>
-                    <Text style={styles.deityBannerName}>{devataInfo.deityNameHi}</Text>
-                    <Text style={styles.deityMantra}>{devataInfo.mantraDevanagari}</Text>
+                    <Text style={styles.deityBannerTitle}>
+                      {isHi ? 'आज के वार अधिष्ठाता' : 'Presiding Deity of the Day'}
+                    </Text>
+                    <Text style={styles.deityBannerName}>
+                      {isHi ? devataInfo.deityNameHi : devataInfo.deityName}
+                    </Text>
+                    <Text style={styles.deityMantra}>
+                      {isHi ? devataInfo.mantraDevanagari : devataInfo.mantra}
+                    </Text>
                   </View>
                 </View>
 
                 {/* Panchang Grid */}
                 <View style={styles.panchangGrid}>
                   <View style={styles.gridItem}>
-                    <Text style={styles.gridLabel}>तिथि</Text>
+                    <Text style={styles.gridLabel}>{isHi ? 'तिथि' : 'Tithi'}</Text>
                     <Text style={styles.gridValue}>
-                      {panchang.tithi.current.pakshaDevanagari} {panchang.tithi.current.nameDevanagari}
+                      {isHi
+                        ? `${panchang.tithi.current.pakshaDevanagari} ${panchang.tithi.current.nameDevanagari}`
+                        : `${panchang.tithi.current.paksha} ${panchang.tithi.current.name}`}
                     </Text>
                   </View>
                   <View style={styles.gridItem}>
-                    <Text style={styles.gridLabel}>नक्षत्र</Text>
-                    <Text style={styles.gridValue}>{panchang.nakshatra.current.nameDevanagari}</Text>
+                    <Text style={styles.gridLabel}>{isHi ? 'नक्षत्र' : 'Nakshatra'}</Text>
+                    <Text style={styles.gridValue}>
+                      {isHi ? panchang.nakshatra.current.nameDevanagari : panchang.nakshatra.current.name}
+                    </Text>
                   </View>
                   <View style={styles.gridItem}>
-                    <Text style={styles.gridLabel}>योग</Text>
-                    <Text style={styles.gridValue}>{panchang.yoga.current.nameDevanagari}</Text>
+                    <Text style={styles.gridLabel}>{isHi ? 'योग' : 'Yoga'}</Text>
+                    <Text style={styles.gridValue}>
+                      {isHi ? panchang.yoga.current.nameDevanagari : panchang.yoga.current.name}
+                    </Text>
                   </View>
                   <View style={styles.gridItem}>
-                    <Text style={styles.gridLabel}>करण</Text>
-                    <Text style={styles.gridValue}>{panchang.karana.current.nameDevanagari}</Text>
+                    <Text style={styles.gridLabel}>{isHi ? 'करण' : 'Karana'}</Text>
+                    <Text style={styles.gridValue}>
+                      {isHi ? panchang.karana.current.nameDevanagari : panchang.karana.current.name}
+                    </Text>
                   </View>
                 </View>
 
                 {/* Muhurta Highlight Bar */}
                 <View style={styles.muhurtaBar}>
                   <View style={styles.muhurtaBadgeShubh}>
-                    <Text style={styles.muhurtaBadgeLabel}>✨ अभिजित मुहूर्त</Text>
+                    <Text style={styles.muhurtaBadgeLabel}>
+                      {isHi ? '✨ अभिजित मुहूर्त' : '✨ Abhijit Muhurta'}
+                    </Text>
                     <Text style={styles.muhurtaBadgeTime}>
                       {panchang.muhurtas.abhijitMuhurta
                         ? `${formatTime(panchang.muhurtas.abhijitMuhurta.startTime)} - ${formatTime(panchang.muhurtas.abhijitMuhurta.endTime)}`
-                        : 'आज वर्जित'}
+                        : isHi ? 'आज वर्जित' : 'Not Today'}
                     </Text>
                   </View>
                   <View style={styles.muhurtaBadgeAshubh}>
-                    <Text style={styles.muhurtaBadgeLabelAshubh}>⚠️ राहु काल</Text>
+                    <Text style={styles.muhurtaBadgeLabelAshubh}>
+                      {isHi ? '⚠️ राहु काल' : '⚠️ Rahu Kaal'}
+                    </Text>
                     <Text style={styles.muhurtaBadgeTimeAshubh}>
                       {formatTime(panchang.muhurtas.rahuKaal.startTime)} - {formatTime(panchang.muhurtas.rahuKaal.endTime)}
                     </Text>
@@ -255,35 +327,50 @@ export function DailyPanchangCardModal({
                 <View style={styles.celestialRow}>
                   <View style={styles.celestialItem}>
                     <Text style={styles.celestialEmoji}>🌅</Text>
-                    <Text style={styles.celestialText}>सूर्योदय: {formatTime(panchang.sunTimes.sunrise)}</Text>
+                    <Text style={styles.celestialText}>
+                      {isHi ? 'सूर्योदय:' : 'Sunrise:'} {formatTime(panchang.sunTimes.sunrise)}
+                    </Text>
                   </View>
                   <View style={styles.celestialDivider} />
                   <View style={styles.celestialItem}>
                     <Text style={styles.celestialEmoji}>🌙</Text>
                     <Text style={styles.celestialText}>
-                      चन्द्रोदय: {panchang.moonTimes.moonrise ? formatTime(panchang.moonTimes.moonrise) : 'दिन में'}
+                      {isHi ? 'चन्द्रोदय:' : 'Moonrise:'}{' '}
+                      {panchang.moonTimes.moonrise
+                        ? formatTime(panchang.moonTimes.moonrise)
+                        : isHi ? 'दिन में' : 'Daytime'}
                     </Text>
                   </View>
                 </View>
 
                 {/* Sacred Shloka Box */}
                 <View style={styles.shlokaBox}>
-                  <Text style={styles.shlokaTitle}>📖 आज का कल्याणकारी श्लोक</Text>
+                  <Text style={styles.shlokaTitle}>
+                    {isHi ? '📖 आज का कल्याणकारी श्लोक' : '📖 Sacred Verse of the Day'}
+                  </Text>
                   <Text style={styles.shlokaText}>{verse.shloka}</Text>
-                  <Text style={styles.shlokaMeaning}>[अर्थ]: {verse.meaningHi}</Text>
+                  <Text style={styles.shlokaMeaning}>
+                    {isHi ? `[अर्थ]: ${verse.meaningHi}` : `[Meaning]: ${verse.meaning}`}
+                  </Text>
                 </View>
 
                 {/* Personalized Sender Tag if provided */}
-                {userName ? (
+                {localizedUserName ? (
                   <View style={styles.senderPill}>
-                    <Text style={styles.senderPillText}>🙏 सप्रेम प्रेषक: {userName}</Text>
+                    <Text style={styles.senderPillText}>
+                      {isHi ? `🙏 सप्रेम प्रेषक: ${localizedUserName}` : `🙏 Warmly Sent By: ${localizedUserName}`}
+                    </Text>
                   </View>
                 ) : null}
 
                 {/* Card Footer Watermark */}
                 <View style={styles.cardFooter}>
-                  <Text style={styles.footerBrand}>सनातन पञ्चाङ्ग • sanatan.cc</Text>
-                  <Text style={styles.footerTagline}>प्रामाणिक वैदिक दिनचर्या एवं शुभ मुहूर्त</Text>
+                  <Text style={styles.footerBrand}>
+                    {isHi ? 'सनातन पञ्चाङ्ग • sanatan.cc' : 'Sanatan Panchang • sanatan.cc'}
+                  </Text>
+                  <Text style={styles.footerTagline}>
+                    {isHi ? 'प्रामाणिक वैदिक दिनचर्या एवं शुभ मुहूर्त' : 'Authentic Vedic Dinacharya & Shubh Muhurta'}
+                  </Text>
                   <View style={styles.footerAppBadge}>
                     <Text style={styles.footerAppBadgeText}>📲 Google Play: Sanatan (cc.sanatan.app)</Text>
                   </View>
@@ -296,7 +383,7 @@ export function DailyPanchangCardModal({
             <AppButton
               testID="share-card-done-btn"
               variant="outline"
-              label="बन्द करें"
+              label={isHi ? 'बन्द करें' : 'Close'}
               onPress={onClose}
             />
           </View>

@@ -10,6 +10,7 @@ import {
   ScrollView,
   Platform,
   Animated,
+  Easing,
   BackHandler,
   Keyboard,
 } from 'react-native';
@@ -143,7 +144,7 @@ function getConditionInsight(
 }
 
 /**
- * Context-aware dynamic "Try This" labels for all 32 guided tour steps
+ * Context-aware dynamic "Try This" labels for all guided tour steps
  */
 export const getStepTryLabel = (stepId: string, isHi: boolean): string => {
   switch (stepId) {
@@ -247,6 +248,9 @@ export const InteractiveTourOverlay: React.FC = () => {
     cancelExitTour,
     finishTour,
     requestActiveTargetMeasure,
+    hasRegisteredTarget,
+    hasScrollContainer,
+    focusedTab,
   } = useTour();
 
   const { language, setLanguage } = useLanguage();
@@ -281,7 +285,7 @@ export const InteractiveTourOverlay: React.FC = () => {
       return;
     }
     measureOverlayOrigin();
-    requestActiveTargetMeasure(currentTourStep?.tab, false);
+    requestActiveTargetMeasure(currentTourStep?.tab, true);
   }, [
     isInteractiveTourActive,
     SCREEN_WIDTH,
@@ -353,10 +357,15 @@ export const InteractiveTourOverlay: React.FC = () => {
     requestSkipTour,
   ]);
 
+  const [overlayFadeAnim] = useState(() => new Animated.Value(0));
   const [pulseAnim] = useState(() => new Animated.Value(1));
   const [auraScaleAnim] = useState(() => new Animated.Value(1));
-  const [auraOpacityAnim] = useState(() => new Animated.Value(0.6));
+  const [auraOpacityAnim] = useState(() => new Animated.Value(0.3));
+  const [spotOpacityAnim] = useState(() => new Animated.Value(1));
+  const [cardOpacityAnim] = useState(() => new Animated.Value(1));
+  const [cardTranslateYAnim] = useState(() => new Animated.Value(0));
   const [toastOpacityAnim] = useState(() => new Animated.Value(0));
+  const lastAnimatedStepRef = useRef<string | null>(null);
 
   // Touch tracking for swipe gestures
   const touchStartX = useRef(0);
@@ -369,7 +378,7 @@ export const InteractiveTourOverlay: React.FC = () => {
     );
     if (secIdx >= 0 && sectionScrollRef.current) {
       sectionScrollRef.current.scrollTo({
-        x: Math.max(0, secIdx * 76 - 30),
+        x: Math.max(0, secIdx * 76 - 24),
         animated: true,
       });
     }
@@ -378,8 +387,56 @@ export const InteractiveTourOverlay: React.FC = () => {
   // Micro-toast state for interactive hands-on feedback
   const [trySuccessToast, setTrySuccessToast] = useState<string | null>(null);
   const [triedStepIndex, setTriedStepIndex] = useState<number | null>(null);
+  const [settleTimedOutStepId, setSettleTimedOutStepId] = useState<string | null>(null);
   const hasTriedCurrentStep = triedStepIndex === currentStepIndex;
   const toastDismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const activeTourTab = currentTourStep?.tab;
+  const activeStepId = currentTourStep?.id;
+  const activeTimeoutKey =
+    isInteractiveTourActive && !isTryModeActive && activeStepId
+      ? `${currentStepIndex}:${activeStepId}`
+      : null;
+  const activeTargetId = currentTourStep
+    ? currentTourStep.targetTestID || currentTourStep.id
+    : null;
+  const hasMeasuredActiveRect = activeTargetId ? Boolean(targetRects[activeTargetId]) : false;
+  const isActiveTabMounted = activeTourTab ? hasScrollContainer(activeTourTab) : false;
+  const isTargetRegisteredEarly = activeTargetId ? hasRegisteredTarget(activeTargetId) : false;
+  const isAwaitingTabFocus = Boolean(
+    focusedTab !== null && activeTourTab && focusedTab !== activeTourTab
+  );
+
+  useEffect(() => {
+    if (
+      !isInteractiveTourActive ||
+      isTryModeActive ||
+      !activeTimeoutKey ||
+      !activeTourTab ||
+      (!isActiveTabMounted && !isAwaitingTabFocus) ||
+      hasMeasuredActiveRect
+    ) {
+      return;
+    }
+
+    const settleDelayMs = isTargetRegisteredEarly ? 680 : 320;
+    const timer = setTimeout(() => {
+      requestActiveTargetMeasure(activeTourTab, isAwaitingTabFocus);
+      setSettleTimedOutStepId(activeTimeoutKey);
+    }, settleDelayMs);
+
+    return () => clearTimeout(timer);
+  }, [
+    isInteractiveTourActive,
+    isTryModeActive,
+    activeTimeoutKey,
+    activeTourTab,
+    isActiveTabMounted,
+    isTargetRegisteredEarly,
+    isAwaitingTabFocus,
+    hasMeasuredActiveRect,
+    requestActiveTargetMeasure,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -389,66 +446,178 @@ export const InteractiveTourOverlay: React.FC = () => {
     };
   }, []);
 
+  // Calm overlay entrance fade (respects reduced motion)
   useEffect(() => {
-    if (reduceMotion) {
-      pulseAnim.setValue(1);
-      auraScaleAnim.setValue(1);
-      auraOpacityAnim.setValue(0.35);
+    if (!isInteractiveTourActive || isTryModeActive) {
+      overlayFadeAnim.setValue(0);
+      lastAnimatedStepRef.current = null;
       return;
     }
-    const pulseLoop = Animated.loop(
+    if (reduceMotion) {
+      overlayFadeAnim.setValue(1);
+      return;
+    }
+    overlayFadeAnim.setValue(0);
+    const fadeIn = Animated.timing(overlayFadeAnim, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    fadeIn.start();
+    return () => fadeIn.stop();
+  }, [isInteractiveTourActive, isTryModeActive, reduceMotion, overlayFadeAnim]);
+
+  // Synchronized focus emphasis + restrained card transition (spotlight stays locked to its cutout)
+  useEffect(() => {
+    if (!isInteractiveTourActive || isTryModeActive || !currentTourStep) {
+      return;
+    }
+
+    const stepTargetId = currentTourStep.targetTestID || currentTourStep.id;
+    const isTabMountedNow = hasScrollContainer(currentTourStep.tab);
+    const isAwaitingFocusNow = Boolean(
+      focusedTab !== null && focusedTab !== currentTourStep.tab
+    );
+    const hasRectNow = Boolean(targetRects[stepTargetId]);
+    const isRegisteredNow = hasRegisteredTarget(stepTargetId);
+    const stepTimeoutKeyNow = `${currentStepIndex}:${currentTourStep.id}`;
+    const timedOutNow = settleTimedOutStepId === stepTimeoutKeyNow;
+    const isWaitingNow = (isTabMountedNow || isAwaitingFocusNow) && !hasRectNow && !timedOutNow;
+
+    if (isWaitingNow) {
+      cardOpacityAnim.setValue(0);
+      spotOpacityAnim.setValue(0);
+      return;
+    }
+
+    const spotlightVisibleNow = !(
+      (isTabMountedNow || isAwaitingFocusNow) &&
+      !hasRectNow &&
+      (!isRegisteredNow || isAwaitingFocusNow) &&
+      timedOutNow
+    );
+    const rawSpotlight = getStepSpotlightRect(
+      currentTourStep,
+      targetRects,
+      SCREEN_WIDTH,
+      SCREEN_HEIGHT,
+      insets
+    );
+    const nextFrame = computeHighlightFrame(
+      rawSpotlight,
+      overlayOrigin,
+      SCREEN_WIDTH,
+      SCREEN_HEIGHT
+    );
+    const transitionKey = `${currentTourStep.id}:${spotlightVisibleNow ? '1' : '0'}:${Math.round(nextFrame.x)},${Math.round(nextFrame.y)}`;
+
+    if (reduceMotion) {
+      spotOpacityAnim.setValue(1);
+      pulseAnim.setValue(1);
+      auraScaleAnim.setValue(1);
+      auraOpacityAnim.setValue(0.28);
+      cardOpacityAnim.setValue(1);
+      cardTranslateYAnim.setValue(0);
+      lastAnimatedStepRef.current = transitionKey;
+      return;
+    }
+
+    const prevKey = lastAnimatedStepRef.current;
+    if (prevKey === transitionKey) {
+      return;
+    }
+    const prevStepPrefix = prevKey ? prevKey.split(':')[0] : null;
+
+    if (prevStepPrefix !== currentTourStep.id) {
+      cardOpacityAnim.setValue(0.84);
+      cardTranslateYAnim.setValue(6);
+      spotOpacityAnim.setValue(0.85);
+      pulseAnim.setValue(0.985);
+      auraScaleAnim.setValue(0.975);
+      auraOpacityAnim.setValue(0.5);
+    } else {
+      cardOpacityAnim.setValue(1);
+      cardTranslateYAnim.setValue(0);
+      spotOpacityAnim.setValue(1);
+    }
+
+    const transitionAnim = Animated.parallel([
+      Animated.timing(spotOpacityAnim, {
+        toValue: 1,
+        duration: 140,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
       Animated.sequence([
         Animated.timing(pulseAnim, {
-          toValue: 1.03,
-          duration: 900,
+          toValue: 1.012,
+          duration: 110,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(pulseAnim, {
           toValue: 1.0,
-          duration: 900,
+          duration: 130,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-      ])
-    );
-    pulseLoop.start();
+      ]),
+      Animated.parallel([
+        Animated.timing(auraScaleAnim, {
+          toValue: 1.025,
+          duration: 180,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(auraOpacityAnim, {
+          toValue: 0.28,
+          duration: 200,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.timing(cardOpacityAnim, {
+        toValue: 1,
+        duration: 140,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(cardTranslateYAnim, {
+        toValue: 0,
+        duration: 140,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]);
 
-    const auraLoop = Animated.loop(
-      Animated.sequence([
-        Animated.parallel([
-          Animated.timing(auraScaleAnim, {
-            toValue: 1.15,
-            duration: 1200,
-            useNativeDriver: true,
-          }),
-          Animated.timing(auraOpacityAnim, {
-            toValue: 0.12,
-            duration: 1200,
-            useNativeDriver: true,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.timing(auraScaleAnim, {
-            toValue: 1.0,
-            duration: 1200,
-            useNativeDriver: true,
-          }),
-          Animated.timing(auraOpacityAnim, {
-            toValue: 0.6,
-            duration: 1200,
-            useNativeDriver: true,
-          }),
-        ]),
-      ])
-    );
-    auraLoop.start();
+    lastAnimatedStepRef.current = transitionKey;
+    transitionAnim.start();
+    return () => transitionAnim.stop();
+  }, [
+    isInteractiveTourActive,
+    isTryModeActive,
+    currentStepIndex,
+    currentTourStep,
+    targetRects,
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+    insets,
+    overlayOrigin,
+    hasScrollContainer,
+    hasRegisteredTarget,
+    focusedTab,
+    settleTimedOutStepId,
+    reduceMotion,
+    spotOpacityAnim,
+    pulseAnim,
+    auraScaleAnim,
+    auraOpacityAnim,
+    cardOpacityAnim,
+    cardTranslateYAnim,
+  ]);
 
-    return () => {
-      pulseLoop.stop();
-      auraLoop.stop();
-    };
-  }, [reduceMotion, pulseAnim, auraScaleAnim, auraOpacityAnim]);
-
-  // Enhanced Interactive Tap-to-Try Handler for all 30 steps
+  // Enhanced Interactive Tap-to-Try Handler for all guided steps
   const handleSpotlightPress = useCallback(() => {
     if (!currentTourStep) return;
 
@@ -523,22 +692,26 @@ export const InteractiveTourOverlay: React.FC = () => {
 
       case 'step-planner-tabs':
         triggerHaptic('tap').catch(() => {});
-        toastMsg = isHi ? '🗂️ सब-टैब: मुख्य मुहूर्त • सम्पूर्ण २४h • नियोजित' : '🗂️ Sub-Tabs: Core • All 24h • Planned';
+        toastMsg = isHi ? '🗂️ सब-टैब: मुख्य मुहूर्त • सम्पूर्ण २४ घंटे • नियोजित' : '🗂️ Sub-Tabs: Core • All 24h • Planned';
         break;
 
       case 'step-planner-cards':
         triggerHaptic('tap').catch(() => {});
-        toastMsg = isHi ? '⏰ ब्रह्म मुहूर्त (०५:०० AM - ०५:५२ AM): सर्वोत्तम काल' : '⏰ Brahma Muhurta (5:00 AM - 5:52 AM): Supreme';
+        toastMsg = isHi ? '⏰ ब्रह्म मुहूर्त (प्रातः ०५:०० - ०५:५२): सर्वोत्तम काल' : '⏰ Brahma Muhurta (5:00 AM - 5:52 AM): Supreme';
         break;
 
       case 'step-planner-suggested-chips':
         triggerHaptic('tap').catch(() => {});
-        toastMsg = isHi ? '✨ १-टैप सुझाव: "ध्यान व जप" कार्य जुड़ा!' : '✨ 1-Tap Preset: "Meditation & Japa" Added!';
+        toastMsg = isHi
+          ? '✨ अब स्क्रीन पर किसी भी सुझाव चिप को टैप करके तुरंत कार्य जोड़ें!'
+          : '✨ Now tap any suggested preset chip on the screen to add it!';
         break;
 
       case 'step-planner-custom-tasks':
         triggerHaptic('tap').catch(() => {});
-        toastMsg = isHi ? '📝 नया कार्य: "संध्या वन्दन" प्लानर में नियोजित!' : '📝 Custom Task: "Sandhya Vandanam" Scheduled!';
+        toastMsg = isHi
+          ? '📝 कस्टम कार्य जोड़ें और नीचे प्लान किए गए कार्य देखें!'
+          : '📝 Add a custom task and review your planned tasks below!';
         break;
 
       case 'step-planner-inauspicious':
@@ -896,8 +1069,6 @@ export const InteractiveTourOverlay: React.FC = () => {
   const rangeEnd = sectionStepRange ? sectionStepRange.end : totalSteps - 1;
   const displayIndex = Math.max(0, currentStepIndex - rangeStart);
   const displayTotal = Math.max(1, rangeEnd - rangeStart + 1);
-  const remainingSteps = Math.max(1, displayTotal - displayIndex);
-  const estimatedMins = Math.max(1, Math.ceil((remainingSteps * 5) / 60));
   const conditionInsight = getConditionInsight(
     currentTourStep.conditionType,
     tourRuntimeContext,
@@ -907,6 +1078,17 @@ export const InteractiveTourOverlay: React.FC = () => {
   const progressPercent = Math.round(((displayIndex + 1) / displayTotal) * 100);
   const isFirstStep = currentStepIndex <= rangeStart;
   const isLastStep = currentStepIndex >= rangeEnd;
+
+  const isTargetRegistered = activeTargetId ? hasRegisteredTarget(activeTargetId) : false;
+  const hasSettleTimedOut = activeTimeoutKey !== null && settleTimedOutStepId === activeTimeoutKey;
+  const isWaitingForTarget =
+    (isActiveTabMounted || isAwaitingTabFocus) && !hasMeasuredActiveRect && !hasSettleTimedOut;
+  const isTargetUnavailable =
+    (isActiveTabMounted || isAwaitingTabFocus) &&
+    !hasMeasuredActiveRect &&
+    (!isTargetRegistered || isAwaitingTabFocus) &&
+    hasSettleTimedOut;
+  const showSpotlight = !isWaitingForTarget && !isTargetUnavailable;
 
   const spotlight = getStepSpotlightRect(
     currentTourStep,
@@ -950,11 +1132,11 @@ export const InteractiveTourOverlay: React.FC = () => {
   const { beaconTop, beaconLeft, beaconArrowName } = tooltipLayout;
 
   return (
-    <View
+    <Animated.View
       ref={overlayRef}
       onLayout={measureOverlayOrigin}
       testID="interactive-tour-overlay"
-      style={styles.interactiveOverlay}
+      style={[styles.interactiveOverlay, { opacity: overlayFadeAnim }]}
       pointerEvents="box-none"
     >
       {/* 1. Seamless Rounded Scrim Cutout (Smooth corners, zero white square artifacts) */}
@@ -963,74 +1145,88 @@ export const InteractiveTourOverlay: React.FC = () => {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <View
-          style={[
-            styles.giantBorderCutout,
-            {
-              left: sX - SCRIM_SIZE,
-              top: sY - SCRIM_SIZE,
-              width: sW + SCRIM_SIZE * 2,
-              height: sH + SCRIM_SIZE * 2,
-              borderWidth: SCRIM_SIZE,
-              borderRadius: SCRIM_SIZE + sRadius,
-              borderColor: isDark ? 'rgba(0, 0, 0, 0.78)' : 'rgba(0, 0, 0, 0.68)',
-            },
-          ]}
-        />
+        {showSpotlight ? (
+          <View
+            style={[
+              styles.giantBorderCutout,
+              {
+                left: sX - SCRIM_SIZE,
+                top: sY - SCRIM_SIZE,
+                width: sW + SCRIM_SIZE * 2,
+                height: sH + SCRIM_SIZE * 2,
+                borderWidth: SCRIM_SIZE,
+                borderRadius: SCRIM_SIZE + sRadius,
+                borderColor: isDark ? 'rgba(0, 0, 0, 0.78)' : 'rgba(0, 0, 0, 0.68)',
+              },
+            ]}
+          />
+        ) : (
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.78)' : 'rgba(0, 0, 0, 0.68)',
+            }}
+          />
+        )}
       </View>
 
-      {/* 2. Outer Shimmering Radiant Aura Ring */}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.spotlightAuraRing,
-          {
-            left: sX - 5,
-            top: sY - 5,
-            width: sW + 10,
-            height: sH + 10,
-            borderRadius: sRadius + 5,
-            transform: [{ scale: auraScaleAnim }],
-            opacity: auraOpacityAnim,
-          },
-        ]}
-      />
+      {showSpotlight && (
+        <>
+          {/* 2. Subtle Outer Accent Halo Ring (zero interior tint on Android) */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.spotlightAuraRing,
+              {
+                left: sX - 5,
+                top: sY - 5,
+                width: sW + 10,
+                height: sH + 10,
+                borderRadius: sRadius + 5,
+                transform: [{ scale: auraScaleAnim }],
+                opacity: auraOpacityAnim,
+              },
+            ]}
+          />
 
-      {/* 2b. Glowing Golden Spotlight Border around the active element */}
-      <Animated.View
-        testID="tour-spotlight-box"
-        pointerEvents="none"
-        style={[
-          styles.spotlightBox,
-          {
-            left: sX,
-            top: sY,
-            width: sW,
-            height: sH,
-            borderRadius: sRadius,
-            transform: [{ scale: pulseAnim }],
-          },
-        ]}
-      />
+          {/* 2b. Crisp Transparent Spotlight Border around the active element */}
+          <Animated.View
+            testID="tour-spotlight-box"
+            pointerEvents="none"
+            style={[
+              styles.spotlightBox,
+              {
+                left: sX,
+                top: sY,
+                width: sW,
+                height: sH,
+                borderRadius: sRadius,
+                opacity: spotOpacityAnim,
+                transform: [{ scale: pulseAnim }],
+              },
+            ]}
+          />
 
-      {/* 2c. Interactive Hands-on Touch Target directly over the spotlight */}
-      <TouchableOpacity
-        testID="tour-spotlight-interactive-target"
-        accessibilityRole="button"
-        accessibilityLabel={getStepTryLabel(currentTourStep.id, isHi)}
-        style={[
-          styles.spotlightTouchTarget,
-          {
-            left: sX,
-            top: sY,
-            width: sW,
-            height: sH,
-            borderRadius: sRadius,
-          },
-        ]}
-        onPress={handleSpotlightPress}
-        activeOpacity={0.7}
-      />
+          {/* 2c. Interactive Hands-on Touch Target directly over the spotlight */}
+          <TouchableOpacity
+            testID="tour-spotlight-interactive-target"
+            accessibilityRole="button"
+            accessibilityLabel={getStepTryLabel(currentTourStep.id, isHi)}
+            style={[
+              styles.spotlightTouchTarget,
+              {
+                left: sX,
+                top: sY,
+                width: sW,
+                height: sH,
+                borderRadius: sRadius,
+              },
+            ]}
+            onPress={handleSpotlightPress}
+            activeOpacity={0.7}
+          />
+        </>
+      )}
 
       {/* 2d. Tap-to-try Micro-Toast Celebration */}
       {trySuccessToast && (
@@ -1055,64 +1251,76 @@ export const InteractiveTourOverlay: React.FC = () => {
       )}
 
       {/* 3. Spotlight Beacon Pointer Badge */}
-      <TouchableOpacity
-        testID="tour-spotlight-beacon"
-        accessibilityRole="button"
-        accessibilityLabel={getStepTryLabel(currentTourStep.id, isHi)}
-        activeOpacity={0.85}
-        onPress={handleSpotlightPress}
-        style={[
-          styles.beaconBadge,
-          hasTriedCurrentStep && styles.beaconBadgeTried,
-          {
-            top: beaconTop,
-            left: beaconLeft,
-            transform: [{ scale: pulseAnim }],
-          },
-        ]}
-      >
-        <Ionicons
-          name={hasTriedCurrentStep ? 'checkmark-circle' : beaconArrowName}
-          size={13}
-          color="#ffffff"
-          style={{ marginRight: 5 }}
-        />
-        <Text style={styles.beaconBadgeText} numberOfLines={1}>
-          {hasTriedCurrentStep
-            ? (isHi ? '✓ उत्तम! (अगला दबाएं)' : '✓ Action Tried! (Next →)')
-            : getStepTryLabel(currentTourStep.id, isHi)}
-        </Text>
-      </TouchableOpacity>
+      {showSpotlight && (
+        <Animated.View
+          style={{
+            opacity: spotOpacityAnim,
+            transform: [{ translateY: cardTranslateYAnim }],
+            zIndex: 100000,
+          }}
+          pointerEvents="box-none"
+        >
+          <TouchableOpacity
+            testID="tour-spotlight-beacon"
+            accessibilityRole="button"
+            accessibilityLabel={getStepTryLabel(currentTourStep.id, isHi)}
+            activeOpacity={0.85}
+            onPress={handleSpotlightPress}
+            style={[
+              styles.beaconBadge,
+              hasTriedCurrentStep && styles.beaconBadgeTried,
+              {
+                top: beaconTop,
+                left: beaconLeft,
+              },
+            ]}
+          >
+            <Ionicons
+              name={hasTriedCurrentStep ? 'checkmark-circle' : beaconArrowName}
+              size={13}
+              color="#ffffff"
+              style={{ marginRight: 5 }}
+            />
+            <Text style={styles.beaconBadgeText} numberOfLines={1}>
+              {hasTriedCurrentStep
+                ? (isHi ? '✓ उत्तम! (अगला दबाएं)' : '✓ Action Tried! (Next →)')
+                : getStepTryLabel(currentTourStep.id, isHi)}
+            </Text>
+          </TouchableOpacity>
+        </Animated.View>
+      )}
 
-      {/* 4. Adaptive Guide Card (Dynamic top/bottom/side positioning with non-overlapping max height) */}
-      <View
+      {/* 4. Adaptive Guide Card (Smooth fade/slide + flexible flexShrink body without clipping) */}
+      <Animated.View
         testID="tour-step-card"
         style={[
           styles.guideCardWrapper,
           tooltipLayout.cardStyle,
+          {
+            opacity: cardOpacityAnim,
+            transform: [{ translateY: cardTranslateYAnim }],
+          },
         ]}
         pointerEvents="auto"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
         <View style={[styles.guideCard, isDark && styles.guideCardDark, { maxHeight: tooltipLayout.maxCardHeight }]}>
-          {/* Header Row: Tab badge, time estimate, step counter, skip button */}
+          {/* Compact Single-Row Header: Tab badge + progress counter + Skip */}
           <View style={styles.guideHeaderRow}>
-            <View style={styles.tagBadge}>
+            <View style={[styles.tagBadge, isDark && styles.tagBadgeDark]}>
               <Text style={styles.tagBadgeEmoji}>{currentTourStep.emoji}</Text>
-              <Text style={styles.tagBadgeText}>
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[styles.tagBadgeText, isDark && styles.tagBadgeTextDark]}
+              >
                 {isHi ? currentTourStep.tabNameHi : currentTourStep.tabNameEn} • {isHi ? currentTourStep.badgeHi : currentTourStep.badgeEn}
               </Text>
             </View>
 
             <View style={styles.guideHeaderRight}>
-              <View style={styles.timeEstimateBadge}>
-                <Text style={styles.timeEstimateText}>
-                  {isHi ? `⏱️ ~${estimatedMins} मि.` : `⏱️ ~${estimatedMins} min`}
-                </Text>
-              </View>
-
-              <Text testID="tour-step-progress-text" style={styles.stepProgressText}>
+              <Text testID="tour-step-progress-text" style={[styles.stepProgressText, isDark && styles.subTextDark]}>
                 {`${displayIndex + 1}/${displayTotal}`}
               </Text>
 
@@ -1123,7 +1331,7 @@ export const InteractiveTourOverlay: React.FC = () => {
                 style={[styles.skipBtn, isDark && styles.skipBtnDark]}
                 onPress={requestSkipTour}
                 activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               >
                 <Text style={[styles.skipBtnText, isDark && styles.skipBtnTextDark]}>{isHi ? 'छोड़ें' : 'Skip'}</Text>
               </TouchableOpacity>
@@ -1148,6 +1356,7 @@ export const InteractiveTourOverlay: React.FC = () => {
                   testID={`tour-section-chip-${sec.id}`}
                   accessibilityRole="button"
                   accessibilityLabel={isHi ? `${sec.nameHi} अनुभाग` : `${sec.nameEn} section`}
+                  hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                   style={[
                     styles.sectionChip,
                     isDark && styles.sectionChipDark,
@@ -1179,14 +1388,12 @@ export const InteractiveTourOverlay: React.FC = () => {
             <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
           </View>
 
-          {/* Content Body */}
+          {/* Content Body (pure flexShrink layout so text never slices regardless of fontScale) */}
           <ScrollView
-            style={[
-              styles.guideScrollView,
-              { maxHeight: Math.max(80, tooltipLayout.maxCardHeight - 165) },
-            ]}
+            style={styles.guideScrollView}
             contentContainerStyle={styles.guideScrollContent}
-            showsVerticalScrollIndicator={false}
+            showsVerticalScrollIndicator={true}
+            persistentScrollbar={true}
           >
             <Text style={[styles.guideTitle, isDark && styles.textDark]}>
               {isHi ? currentTourStep.titleHi : currentTourStep.titleEn}
@@ -1214,6 +1421,30 @@ export const InteractiveTourOverlay: React.FC = () => {
                   ]}
                 >
                   {conditionInsight.text}
+                </Text>
+              </View>
+            )}
+
+            {isTargetUnavailable && (
+              <View
+                testID="tour-target-unavailable-notice"
+                style={[
+                  styles.conditionInsightBox,
+                  styles.conditionInsightWarnBox,
+                  isDark && styles.conditionInsightBoxDark,
+                ]}
+              >
+                <Text style={styles.conditionInsightEmoji}>ℹ️</Text>
+                <Text
+                  style={[
+                    styles.conditionInsightText,
+                    styles.conditionInsightWarnText,
+                    isDark && styles.textDark,
+                  ]}
+                >
+                  {isHi
+                    ? 'यह भाग वर्तमान अवस्था में स्क्रीन पर सक्रिय नहीं है — आप सीधे अगला चरण देख सकते हैं।'
+                    : 'This control is not currently active on screen — you can safely proceed to Next.'}
                 </Text>
               </View>
             )}
@@ -1248,7 +1479,7 @@ export const InteractiveTourOverlay: React.FC = () => {
                   <Text style={[styles.tryThisBtnLabel, isDark && styles.tryThisBtnLabelDark]}>
                     {hasTriedCurrentStep
                       ? (isHi ? '✓ आपने आज़माया! (पुनः टैप करें)' : '✓ Action Tried! (Tap to retry)')
-                      : (isHi ? '⚡ अभी आज़माएं (Try This):' : '⚡ Try This Interactive Action:')}
+                      : (isHi ? 'अभी आज़माएं:' : 'Try This Interactive Action:')}
                   </Text>
                   <Text style={[styles.tryThisBtnSub, isDark && styles.tryThisBtnSubDark]}>
                     {getStepTryLabel(currentTourStep.id, isHi)}
@@ -1267,7 +1498,7 @@ export const InteractiveTourOverlay: React.FC = () => {
               <View style={styles.howToUseIconRow}>
                 <Ionicons name="bulb-outline" size={14} color={isDark ? '#fbbf24' : '#b45309'} />
                 <Text style={[styles.howToUseHeading, isDark && styles.howToUseHeadingDark]}>
-                  {isHi ? '💡 कैसे उपयोग करें:' : '💡 How to use:'}
+                  {isHi ? 'कैसे उपयोग करें:' : 'How to use:'}
                 </Text>
               </View>
               <Text style={[styles.howToUseText, isDark && styles.howToUseTextDark]}>
@@ -1276,7 +1507,7 @@ export const InteractiveTourOverlay: React.FC = () => {
             </View>
           </ScrollView>
 
-          {/* Bottom Actions Row: Previous, Swipe hint, Next / Finish */}
+          {/* Bottom Actions Row: Previous & Next / Finish */}
           <View style={[styles.guideActionsRow, isDark && styles.guideActionsRowDark]}>
             <TouchableOpacity
               testID="tour-interactive-back-btn"
@@ -1296,7 +1527,7 @@ export const InteractiveTourOverlay: React.FC = () => {
               <Ionicons
                 name="arrow-back"
                 size={16}
-                color={isFirstStep ? (isDark ? '#52525b' : '#a1a1aa') : (isDark ? '#e4e4e7' : '#52525b')}
+                color={isFirstStep ? (isDark ? '#52525b' : '#a1a1aa') : (isDark ? '#e4e4e7' : '#3f3f46')}
               />
               <Text
                 style={[
@@ -1308,12 +1539,6 @@ export const InteractiveTourOverlay: React.FC = () => {
                 {isHi ? 'पिछला' : 'Previous'}
               </Text>
             </TouchableOpacity>
-
-            <View style={[styles.swipeHintBox, isDark && styles.swipeHintBoxDark]}>
-              <Text style={[styles.swipeHintText, isDark && styles.subTextDark]}>
-                {isHi ? '👈 स्वाइप 👉' : '👈 Swipe 👉'}
-              </Text>
-            </View>
 
             <TouchableOpacity
               testID={isLastStep ? 'tour-interactive-finish-btn' : 'tour-interactive-next-btn'}
@@ -1329,8 +1554,8 @@ export const InteractiveTourOverlay: React.FC = () => {
             </TouchableOpacity>
           </View>
         </View>
-      </View>
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 };
 
@@ -1487,8 +1712,8 @@ const styles = StyleSheet.create({
   },
   spotlightAuraRing: {
     position: 'absolute',
-    borderWidth: 3,
-    borderColor: '#fbbf24',
+    borderWidth: 2,
+    borderColor: 'rgba(245, 158, 11, 0.6)',
     backgroundColor: 'transparent',
     zIndex: 99998,
   },
@@ -1497,11 +1722,14 @@ const styles = StyleSheet.create({
     borderWidth: 2.5,
     borderColor: '#f59e0b',
     backgroundColor: 'transparent',
-    shadowColor: '#d97706',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 14,
-    elevation: 10,
+    ...(Platform.OS === 'ios'
+      ? {
+          shadowColor: '#d97706',
+          shadowOffset: { width: 0, height: 0 },
+          shadowOpacity: 0.65,
+          shadowRadius: 10,
+        }
+      : {}),
     zIndex: 99999,
   },
   spotlightTouchTarget: {
@@ -1536,16 +1764,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#d97706',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: '#b45309',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
     borderRadius: Radius.pill,
     maxWidth: 220,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 8,
+    shadowOpacity: 0.28,
+    shadowRadius: 5,
+    elevation: 4,
     zIndex: 100000,
   },
   beaconBadgeTried: {
@@ -1647,14 +1875,15 @@ const styles = StyleSheet.create({
   guideCard: {
     backgroundColor: '#ffffff',
     borderRadius: Radius.xl,
-    padding: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
     borderWidth: 1.5,
     borderColor: '#f59e0b',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.16,
     shadowRadius: 16,
-    elevation: 12,
+    elevation: 10,
     overflow: 'hidden',
   },
   guideCardDark: {
@@ -1662,33 +1891,43 @@ const styles = StyleSheet.create({
     borderColor: '#d97706',
   },
   guideHeaderRow: {
+    flexShrink: 0,
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 8,
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   tagBadge: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(217, 119, 6, 0.12)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: Radius.pill,
-    flexShrink: 1,
-    marginRight: 6,
+    marginRight: 4,
+  },
+  tagBadgeDark: {
+    backgroundColor: 'rgba(245, 158, 11, 0.18)',
   },
   tagBadgeEmoji: {
-    fontSize: 14,
+    fontSize: 13.5,
     marginRight: 5,
   },
   tagBadgeText: {
+    flexShrink: 1,
     fontSize: 12.5,
     fontWeight: '700',
     color: '#b45309',
   },
+  tagBadgeTextDark: {
+    color: '#fbbf24',
+  },
   guideHeaderRight: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -1697,6 +1936,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: '#52525b',
+    fontVariant: ['tabular-nums'],
   },
   skipBtn: {
     minHeight: MIN_TOUCH_TARGET,
@@ -1712,41 +1952,31 @@ const styles = StyleSheet.create({
   skipBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#52525b',
+    color: '#3f3f46',
   },
   skipBtnTextDark: {
-    color: '#d4d4d8',
-  },
-  timeEstimateBadge: {
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: Radius.pill,
-    marginRight: 2,
-  },
-  timeEstimateText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#b45309',
+    color: '#e4e4e7',
   },
   sectionScroll: {
-    maxHeight: 56,
-    marginBottom: 8,
+    flexShrink: 0,
+    maxHeight: 42,
+    marginBottom: 6,
   },
   sectionScrollContent: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 2,
+    paddingHorizontal: 2,
   },
   sectionChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: 38,
     backgroundColor: '#f4f4f5',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: Radius.pill,
-    marginRight: 8,
+    marginRight: 6,
     borderWidth: 1,
     borderColor: '#e4e4e7',
   },
@@ -1799,55 +2029,58 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   progressBarTrack: {
+    flexShrink: 0,
     height: 3,
     backgroundColor: '#f4f4f5',
     borderRadius: 2,
     overflow: 'hidden',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   progressBarTrackDark: {
     backgroundColor: '#27272a',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     borderRadius: 2,
   },
   guideScrollView: {
     flexShrink: 1,
   },
   guideScrollContent: {
-    paddingBottom: 4,
+    paddingBottom: 6,
   },
   guideTitle: {
-    fontSize: 16,
+    fontSize: 16.5,
     fontWeight: '800',
     color: '#18181b',
     lineHeight: 22,
     marginBottom: 2,
   },
   guideSubtitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#d97706',
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#b45309',
+    lineHeight: 18,
     marginBottom: 6,
   },
   guideSubtitleDark: {
     color: '#fbbf24',
   },
   guideDescription: {
-    fontSize: 12.5,
-    color: '#3f3f46',
-    lineHeight: 18,
+    fontSize: 13.5,
+    color: '#27272a',
+    lineHeight: 19.5,
     marginBottom: 8,
   },
   howToUseBox: {
-    backgroundColor: 'rgba(254, 243, 199, 0.65)',
+    backgroundColor: 'rgba(254, 243, 199, 0.55)',
     borderRadius: Radius.md,
-    padding: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderLeftWidth: 3,
-    borderLeftColor: '#d97706',
-    marginTop: 4,
+    borderLeftColor: '#b45309',
+    marginTop: 6,
   },
   howToUseBoxDark: {
     backgroundColor: 'rgba(245, 158, 11, 0.12)',
@@ -1877,12 +2110,12 @@ const styles = StyleSheet.create({
     color: '#fef3c7',
   },
   guideActionsRow: {
+    flexShrink: 0,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    gap: 10,
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 8,
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: '#f4f4f5',
@@ -1893,7 +2126,7 @@ const styles = StyleSheet.create({
   backActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: Radius.md,
@@ -1916,39 +2149,19 @@ const styles = StyleSheet.create({
   actionBtnTextDisabled: {
     color: '#a1a1aa',
   },
-  swipeHintBox: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: '#fbfbfb',
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: '#e4e4e7',
-  },
-  swipeHintBoxDark: {
-    backgroundColor: '#27272a',
-    borderColor: '#3f3f46',
-  },
-  swipeHintText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#71717a',
-  },
-  swipeHintTextDark: {
-    color: '#a1a1aa',
-  },
   nextActionBtn: {
-    backgroundColor: '#d97706',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    backgroundColor: '#b45309',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     borderRadius: Radius.md,
-    shadowColor: '#d97706',
+    shadowColor: '#b45309',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.22,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 2,
   },
   nextActionBtnText: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
     color: '#ffffff',
   },

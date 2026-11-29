@@ -133,7 +133,9 @@
                       "style": {
                         "color": "#f4f4f5",
                         "fontSize": 20,
-                        "fontWeight": "800"
+                        "fontWeight": "800",
+                        "paddingHorizontal": 4,
+                        "width": "100%"
                       },
                       "children": [
                         "Welcome to Sanatan Dinacharya"
@@ -144,7 +146,9 @@
                       "style": {
                         "color": "#f59e0b",
                         "fontSize": 14.5,
-                        "fontWeight": "600"
+                        "fontWeight": "600",
+                        "paddingHorizontal": 4,
+                        "width": "100%"
                       },
                       "children": [
                         "Your authentic daily Panchang, Muhurta & Sadhana companion"

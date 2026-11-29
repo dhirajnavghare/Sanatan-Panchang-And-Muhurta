@@ -39,12 +39,20 @@ import {
   presentTestNotification,
 } from '@/src/services/sacredNotifications';
 import { calculatePanchang, PRESET_CITIES } from '@/src/core/panchang';
+import { cleanIndianLocation } from '@/src/core/i18n/formatters';
 import { getDayPlans } from '@/src/services/dayplanner';
 import { getDateKey } from '@/src/services/sadhana';
 import { useTour } from '@/src/services/appTourContext';
 import { TourTarget } from '@/src/components/TourTarget';
 import { useTourScroll } from '@/src/hooks/useTourScroll';
-import { COMFORT_TOUCH_TARGET, displayProfileName, getAppTheme, MIN_TOUCH_TARGET } from '@/src/utils/theme';
+import {
+  COMFORT_TOUCH_TARGET,
+  displayGotraName,
+  displayIshtaDevataName,
+  displayProfileName,
+  getAppTheme,
+  MIN_TOUCH_TARGET,
+} from '@/src/utils/theme';
 import { AppButton } from '@/src/components/ui/AppButton';
 import { InlineFeedbackBanner } from '@/src/components/ui/ScreenStateView';
 
@@ -71,6 +79,8 @@ export default function SettingsScreen() {
     onScroll: onTourScroll,
     onMomentumScrollEnd: onTourMomentumScrollEnd,
     onScrollEndDrag: onTourScrollEndDrag,
+    onContentSizeChange: onTourContentSizeChange,
+    onLayout: onTourScrollLayout,
   } = useTourScroll('/(tabs)/settings', scrollRef);
 
   const [userProfile, setUserProfile] = useState<UserSacredProfile>(DEFAULT_USER_PROFILE);
@@ -307,8 +317,8 @@ export default function SettingsScreen() {
     await saveUserProfile(updated);
     showFeedback(
       val
-        ? (isHi ? 'स्पर्श कम्पन (Haptics) चालू' : 'Tactile haptics enabled')
-        : (isHi ? 'स्पर्श कम्पन (Haptics) बंद' : 'Tactile haptics disabled'),
+        ? (isHi ? 'स्पर्श कम्पन चालू' : 'Tactile haptics enabled')
+        : (isHi ? 'स्पर्श कम्पन बंद' : 'Tactile haptics disabled'),
       val ? 'success' : 'info'
     );
   };
@@ -344,6 +354,8 @@ export default function SettingsScreen() {
       onScroll={onTourScroll}
       onMomentumScrollEnd={onTourMomentumScrollEnd}
       onScrollEndDrag={onTourScrollEndDrag}
+      onContentSizeChange={onTourContentSizeChange}
+      onLayout={onTourScrollLayout}
       scrollEventThrottle={16}
       scrollEnabled={!isInteractiveTourActive || isTryModeActive}
     >
@@ -363,7 +375,12 @@ export default function SettingsScreen() {
               {isHi ? 'श्री' : 'Sri'} {displayProfileName(userProfile.name, isHi)} {isHi ? 'जी' : ''}
             </Text>
             <Text style={[styles.profileGotraText, isDark && { color: theme.textSecondary }]}>
-              {userProfile.gotra ? `${isHi ? 'गोत्र:' : 'Gotra:'} ${userProfile.gotra}` : ''} • {userProfile.ishtaDevata}
+              {[
+                userProfile.gotra ? `${isHi ? 'गोत्र:' : 'Gotra:'} ${displayGotraName(userProfile.gotra, isHi)}` : '',
+                displayIshtaDevataName(userProfile.ishtaDevata, isHi),
+              ]
+                .filter(Boolean)
+                .join(' • ')}
             </Text>
             {userProfile.kuldeviOrDevata ? (
               <Text style={[styles.profileKuldeviText, isDark && { color: theme.textSecondary }]}>
@@ -458,7 +475,7 @@ export default function SettingsScreen() {
                 style={[
                   styles.toggleText,
                   isDark && { color: theme.textSecondary },
-                  language === 'hi' && styles.toggleTextActive,
+                  language === 'hi' && [styles.toggleTextActive, isDark && { color: theme.onPrimary }],
                 ]}
               >
                 हिन्दी
@@ -479,7 +496,7 @@ export default function SettingsScreen() {
                 style={[
                   styles.toggleText,
                   isDark && { color: theme.textSecondary },
-                  language === 'en' && styles.toggleTextActive,
+                  language === 'en' && [styles.toggleTextActive, isDark && { color: theme.onPrimary }],
                 ]}
               >
                 EN
@@ -488,102 +505,103 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* Regional Calendar System */}
-        <View style={[styles.settingRow, isCompactLayout && styles.settingRowStacked, isDark && { borderBottomColor: theme.border }, { borderBottomWidth: 0 }]}>
-          <View style={{ backgroundColor: 'transparent', flex: 1, marginRight: isCompactLayout ? 0 : 10 }}>
-            <Text style={[styles.settingTitle, isDark && { color: theme.text }]}>
-              {isHi ? 'चान्द्र मास पद्धति' : 'Lunar Calendar System'}
-            </Text>
-            <Text style={[styles.settingDesc, isDark && { color: theme.textSecondary }]}>
-              {isHi
-                ? 'पूर्णिमान्त (उत्तर भारत) या अमान्त (दक्षिण व पश्चिम भारत)'
-                : 'Purnimanta (North) or Amanta (West/South)'}
-            </Text>
-          </View>
+        {/* Regional Calendar System + Prime Meridian & Location Selection */}
+        <TourTarget targetId="settings-meridian-btn" borderRadius={16}>
+          <View style={{ backgroundColor: 'transparent' }}>
+            <View style={[styles.settingRow, isCompactLayout && styles.settingRowStacked, isDark && { borderBottomColor: theme.border }, { borderBottomWidth: 0 }]}>
+              <View style={{ backgroundColor: 'transparent', flex: 1, marginRight: isCompactLayout ? 0 : 10 }}>
+                <Text style={[styles.settingTitle, isDark && { color: theme.text }]}>
+                  {isHi ? 'चान्द्र मास पद्धति' : 'Lunar Calendar System'}
+                </Text>
+                <Text style={[styles.settingDesc, isDark && { color: theme.textSecondary }]}>
+                  {isHi
+                    ? 'पूर्णिमान्त (उत्तर भारत) या अमान्त (दक्षिण व पश्चिम भारत)'
+                    : 'Purnimanta (North) or Amanta (West/South)'}
+                </Text>
+              </View>
 
-          <View style={[styles.toggleGroup, isCompactLayout && { alignSelf: 'flex-start' }, isDark && { backgroundColor: theme.cardMuted }]}>
+              <View style={[styles.toggleGroup, isCompactLayout && { alignSelf: 'flex-start' }, isDark && { backgroundColor: theme.cardMuted }]}>
+                <TouchableOpacity
+                  testID="cal-toggle-purnimanta"
+                  accessibilityRole="button"
+                  accessibilityLabel={isHi ? 'पूर्णिमान्त' : 'Purnimanta'}
+                  accessibilityState={{ selected: calendarSystem === 'purnimanta' }}
+                  style={[
+                    styles.toggleBtn,
+                    calendarSystem === 'purnimanta' && [styles.toggleBtnActive, isDark && { backgroundColor: theme.primary }],
+                  ]}
+                  onPress={() => handleCalendarSystemSelect('purnimanta')}
+                >
+                  <Text
+                    style={[
+                      styles.toggleText,
+                      isDark && { color: theme.textSecondary },
+                      calendarSystem === 'purnimanta' && [styles.toggleTextActive, isDark && { color: theme.onPrimary }],
+                    ]}
+                  >
+                    {isHi ? 'पूर्णिमान्त' : 'Purnimanta'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="cal-toggle-amanta"
+                  accessibilityRole="button"
+                  accessibilityLabel={isHi ? 'अमान्त' : 'Amanta'}
+                  accessibilityState={{ selected: calendarSystem === 'amanta' }}
+                  style={[
+                    styles.toggleBtn,
+                    calendarSystem === 'amanta' && [styles.toggleBtnActive, isDark && { backgroundColor: theme.primary }],
+                  ]}
+                  onPress={() => handleCalendarSystemSelect('amanta')}
+                >
+                  <Text
+                    style={[
+                      styles.toggleText,
+                      isDark && { color: theme.textSecondary },
+                      calendarSystem === 'amanta' && [styles.toggleTextActive, isDark && { color: theme.onPrimary }],
+                    ]}
+                  >
+                    {isHi ? 'अमान्त' : 'Amanta'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             <TouchableOpacity
-              testID="cal-toggle-purnimanta"
+              testID="settings-meridian-btn"
               accessibilityRole="button"
-              accessibilityLabel={isHi ? 'पूर्णिमान्त' : 'Purnimanta'}
-              accessibilityState={{ selected: calendarSystem === 'purnimanta' }}
-              style={[
-                styles.toggleBtn,
-                calendarSystem === 'purnimanta' && [styles.toggleBtnActive, isDark && { backgroundColor: theme.primary }],
-              ]}
-              onPress={() => handleCalendarSystemSelect('purnimanta')}
+              accessibilityLabel={isHi ? 'प्रधान देशान्तर अथवा नगर बदलें' : 'Change Prime Meridian and City'}
+              style={[styles.settingRow, { minHeight: MIN_TOUCH_TARGET }, isDark && { borderBottomColor: theme.border }]}
+              onPress={() => {
+                triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
+                setIsCityModalVisible(true);
+              }}
+              activeOpacity={0.7}
             >
-              <Text
+              <View style={{ backgroundColor: 'transparent', flex: 1, marginRight: 10 }}>
+                <Text style={[styles.settingTitle, isDark && { color: theme.text }]}>
+                  {isHi ? 'प्रधान देशान्तर एवं नगर' : 'Prime Meridian & City Location'}
+                </Text>
+                <Text style={[styles.settingDesc, isDark && { color: theme.textSecondary }]}>
+                  📍 {cleanIndianLocation(userLocation.name, isHi)} ({userLocation.latitude.toFixed(2)}°, {userLocation.longitude.toFixed(2)}°)
+                </Text>
+              </View>
+              <View
                 style={[
-                  styles.toggleText,
-                  isDark && { color: theme.textSecondary },
-                  calendarSystem === 'purnimanta' && styles.toggleTextActive,
+                  styles.meridianPill,
+                  isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder },
                 ]}
               >
-                {isHi ? 'पूर्णिमान्त' : 'Purnimanta'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              testID="cal-toggle-amanta"
-              accessibilityRole="button"
-              accessibilityLabel={isHi ? 'अमान्त' : 'Amanta'}
-              accessibilityState={{ selected: calendarSystem === 'amanta' }}
-              style={[
-                styles.toggleBtn,
-                calendarSystem === 'amanta' && [styles.toggleBtnActive, isDark && { backgroundColor: theme.primary }],
-              ]}
-              onPress={() => handleCalendarSystemSelect('amanta')}
-            >
-              <Text
-                style={[
-                  styles.toggleText,
-                  isDark && { color: theme.textSecondary },
-                  calendarSystem === 'amanta' && styles.toggleTextActive,
-                ]}
-              >
-                {isHi ? 'अमान्त' : 'Amanta'}
-              </Text>
+                <Ionicons name="compass-outline" size={16} color={theme.primary} />
+                <Text style={[styles.meridianPillText, isDark && { color: theme.primary }]}>
+                  {isHi ? 'बदलें' : 'Change'}
+                </Text>
+              </View>
             </TouchableOpacity>
           </View>
-        </View>
-
-        {/* Prime Meridian & Location Selection */}
-        <TourTarget targetId="settings-meridian-btn" borderRadius={14}>
-          <TouchableOpacity
-            testID="settings-meridian-btn"
-            accessibilityRole="button"
-            accessibilityLabel={isHi ? 'प्रधान देशान्तर अथवा नगर बदलें' : 'Change Prime Meridian and City'}
-            style={[styles.settingRow, { minHeight: MIN_TOUCH_TARGET }, isDark && { borderBottomColor: theme.border }]}
-            onPress={() => {
-              triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
-              setIsCityModalVisible(true);
-            }}
-            activeOpacity={0.7}
-          >
-            <View style={{ backgroundColor: 'transparent', flex: 1, marginRight: 10 }}>
-              <Text style={[styles.settingTitle, isDark && { color: theme.text }]}>
-                {isHi ? 'प्रधान देशान्तर एवं नगर (Location)' : 'Prime Meridian & City Location'}
-              </Text>
-              <Text style={[styles.settingDesc, isDark && { color: theme.textSecondary }]}>
-                📍 {userLocation.name} ({userLocation.latitude.toFixed(2)}°, {userLocation.longitude.toFixed(2)}°)
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.meridianPill,
-                isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder },
-              ]}
-            >
-              <Ionicons name="compass-outline" size={16} color={theme.primary} />
-              <Text style={[styles.meridianPillText, isDark && { color: theme.primary }]}>
-                {isHi ? 'बदलें' : 'Change'}
-              </Text>
-            </View>
-          </TouchableOpacity>
         </TourTarget>
 
-        {/* Resume Tour (if interrupted mid-way) */}
-        {savedProgressStep > 0 && savedProgressStep < totalSteps && (
+        {/* Resume Tour (if interrupted mid-way, hidden while a walkthrough is actively running so layout never shifts) */}
+        {!isInteractiveTourActive && savedProgressStep > 0 && savedProgressStep < totalSteps && (
           <TouchableOpacity
             testID="settings-resume-tour-btn"
             accessibilityRole="button"
@@ -735,7 +753,7 @@ export default function SettingsScreen() {
             <View style={[styles.settingRow, isDark && { borderBottomColor: theme.border }]}>
               <View style={{ backgroundColor: 'transparent', flex: 1, marginRight: 10 }}>
                 <Text style={[styles.settingTitle, isDark && { color: theme.text }]}>
-                  {isHi ? '📝 दिनचर्या कार्य (To-Do) अलर्ट' : '📝 Day Planner To-Dos Alert'}
+                  {isHi ? '📝 दिनचर्या कार्य अलर्ट' : '📝 Day Planner To-Dos Alert'}
                 </Text>
                 <Text style={[styles.settingDesc, isDark && { color: theme.textSecondary }]}>
                   {isHi
@@ -933,7 +951,7 @@ export default function SettingsScreen() {
         ]}
       >
         <Text style={[styles.cardHeader, isDark && { color: theme.text }]}>
-          {isHi ? '🔔 ध्वनि एवं स्पर्श (Audio & Haptics)' : '🔔 Audio & Tactile Haptics'}
+          {isHi ? '🔔 ध्वनि एवं स्पर्श' : '🔔 Audio & Tactile Haptics'}
         </Text>
 
         <View style={[styles.settingRow, isDark && { borderBottomColor: theme.border }]}>
@@ -958,7 +976,7 @@ export default function SettingsScreen() {
         <View style={[styles.settingRow, { borderBottomWidth: 0 }]}>
           <View style={{ backgroundColor: 'transparent', flex: 1, marginRight: 8 }}>
             <Text style={[styles.settingTitle, isDark && { color: theme.text }]}>
-              {isHi ? 'जप माला स्पर्श कम्पन (Haptics)' : 'Tactile Haptic Feedback'}
+              {isHi ? 'जप माला स्पर्श कम्पन' : 'Tactile Haptic Feedback'}
             </Text>
             <Text style={[styles.settingDesc, isDark && { color: theme.textMuted }]}>
               {isHi ? '१०८ मनके व गुरु मनके पर सूक्ष्म कम्पन' : 'Gentle physical pulse on japa mala beads'}
@@ -985,7 +1003,7 @@ export default function SettingsScreen() {
       >
         <View style={styles.offlineHeaderRow}>
           <View style={styles.offlineBadge}>
-            <Text style={styles.offlineBadgeText}>⚡ 100% OFFLINE</Text>
+            <Text style={styles.offlineBadgeText}>{isHi ? '⚡ १००% ऑफ़लाइन' : '⚡ 100% OFFLINE'}</Text>
           </View>
           <Text style={[styles.offlineHeaderTitle, isDark && { color: theme.text }]}>
             {isHi ? 'पूर्णतः ऑफ़लाइन कार्य प्रणाली' : 'Full Offline Autonomy'}
@@ -1042,7 +1060,7 @@ export default function SettingsScreen() {
             : 'Pure mathematical ephemeris with zero approximations, computed from NASA JPL & Jean Meeus first principles. 100% Free & Ad-free.'}
         </Text>
         <Text style={[styles.aboutVersion, isDark && { color: theme.textSubtle }]}>
-          Version 1.0.0 • 100% Free Dharma
+          {isHi ? 'संस्करण 1.0.0 • पूर्णतः निःशुल्क धर्म सेवा' : 'Version 1.0.0 • 100% Free Dharma'}
         </Text>
       </View>
 
@@ -1057,7 +1075,7 @@ export default function SettingsScreen() {
         <View style={styles.feedbackHeaderRow}>
           <Ionicons name="chatbubbles-outline" size={18} color={theme.primary} />
           <Text style={[styles.feedbackHeaderTitle, isDark && { color: theme.text }]}>
-            {isHi ? 'प्रतिक्रिया एवं सुझाव (Feedback & Contact)' : 'Feedback & Contact'}
+            {isHi ? 'प्रतिक्रिया एवं सुझाव' : 'Feedback & Contact'}
           </Text>
         </View>
 
@@ -1077,7 +1095,7 @@ export default function SettingsScreen() {
           onPress={() => handleOpenFeedback('https://sanatan.cc/contact')}
           activeOpacity={0.7}
           accessibilityRole="link"
-          accessibilityLabel="Sanatan Portal Feedback"
+          accessibilityLabel={isHi ? 'सनातन सम्पर्क एवं सुझाव' : 'Sanatan Portal Feedback'}
         >
           <View style={[styles.feedbackLinkIconBox, isDark && { backgroundColor: theme.cardMuted }]}>
             <Ionicons name="globe-outline" size={18} color={theme.primary} />
@@ -1101,14 +1119,14 @@ export default function SettingsScreen() {
           onPress={() => handleOpenFeedback('https://dhirajnavghare.com/contact')}
           activeOpacity={0.7}
           accessibilityRole="link"
-          accessibilityLabel="Developer Contact"
+          accessibilityLabel={isHi ? 'डेवलपर सम्पर्क धीरज नवघरे' : 'Developer Contact'}
         >
           <View style={[styles.feedbackLinkIconBox, isDark && { backgroundColor: theme.cardMuted }]}>
             <Ionicons name="person-circle-outline" size={18} color={theme.primary} />
           </View>
           <View style={styles.feedbackLinkTextBox}>
             <Text style={[styles.feedbackLinkTitle, isDark && { color: theme.text }]}>
-              {isHi ? 'डेवलपर सम्पर्क (Dhiraj Navghare)' : 'Developer Contact (Dhiraj Navghare)'}
+              {isHi ? 'डेवलपर सम्पर्क (धीरज नवघरे)' : 'Developer Contact (Dhiraj Navghare)'}
             </Text>
             <Text style={styles.feedbackLinkUrl}>https://dhirajnavghare.com/contact</Text>
           </View>
@@ -1125,14 +1143,14 @@ export default function SettingsScreen() {
           onPress={() => handleOpenFeedback('https://sanatan.cc/privacy')}
           activeOpacity={0.7}
           accessibilityRole="link"
-          accessibilityLabel="Privacy Policy"
+          accessibilityLabel={isHi ? 'गोपनीयता नीति एवं डेटा सुरक्षा' : 'Privacy Policy'}
         >
           <View style={[styles.feedbackLinkIconBox, isDark && { backgroundColor: theme.cardMuted }]}>
             <Ionicons name="shield-checkmark-outline" size={18} color={isDark ? theme.successText : '#15803d'} />
           </View>
           <View style={styles.feedbackLinkTextBox}>
             <Text style={[styles.feedbackLinkTitle, isDark && { color: theme.text }]}>
-              {isHi ? 'गोपनीयता नीति (Privacy Policy)' : 'Privacy Policy & Data Safety'}
+              {isHi ? 'गोपनीयता नीति' : 'Privacy Policy & Data Safety'}
             </Text>
             <Text style={styles.feedbackLinkUrl}>https://sanatan.cc/privacy</Text>
           </View>
@@ -1225,11 +1243,12 @@ export default function SettingsScreen() {
               renderItem={({ item }) => {
                 const isSelected = item.name === userLocation.name;
                 const isPrimeMeridian = item.name.includes('Standard Meridian') || item.name.includes('Ujjain');
+                const localizedCityLabel = cleanIndianLocation(item.name, isHi);
                 return (
                   <TouchableOpacity
                     testID={`city-option-${item.name.split(',')[0].replace(/\s+/g, '-').toLowerCase()}`}
                     accessibilityRole="button"
-                    accessibilityLabel={item.name}
+                    accessibilityLabel={localizedCityLabel}
                     accessibilityState={{ selected: isSelected }}
                     style={[
                       styles.cityRow,
@@ -1248,12 +1267,12 @@ export default function SettingsScreen() {
                             isSelected && [styles.cityNameSelected, isDark && { color: theme.primary }],
                           ]}
                         >
-                          {item.name}
+                          {localizedCityLabel}
                         </Text>
                         {isPrimeMeridian && (
                           <View style={[styles.meridianTag, isDark && { backgroundColor: theme.primaryBg }]}>
                             <Text style={[styles.meridianTagText, isDark && { color: theme.primary }]}>
-                              0° MERIDIAN
+                              {isHi ? '०° मुख्य याम्योत्तर' : '0° MERIDIAN'}
                             </Text>
                           </View>
                         )}

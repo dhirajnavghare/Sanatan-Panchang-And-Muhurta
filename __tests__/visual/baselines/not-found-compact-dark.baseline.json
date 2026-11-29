@@ -67,7 +67,7 @@
         {
           "type": "Text",
           "style": {
-            "color": "#ffffff",
+            "color": "#18181b",
             "fontSize": 20,
             "fontWeight": "normal"
           },
@@ -78,7 +78,7 @@
         {
           "type": "Text",
           "style": {
-            "color": "#ffffff",
+            "color": "#18181b",
             "fontSize": 15,
             "fontWeight": "700"
           },

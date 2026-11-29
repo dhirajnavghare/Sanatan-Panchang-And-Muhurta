@@ -12,7 +12,11 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import { getFestivalTimeline } from '@/src/core/festivals/timeline';
+import {
+  getFestivalTimeline,
+  getFestivalTimelineAsync,
+  hasFestivalYearCached,
+} from '@/src/core/festivals/timeline';
 import {
   FestivalCategory,
   FestivalTimelineItem,
@@ -44,11 +48,14 @@ export default function FestivalsScreen() {
     onScroll: onTourScroll,
     onMomentumScrollEnd: onTourMomentumScrollEnd,
     onScrollEndDrag: onTourScrollEndDrag,
+    onContentSizeChange: onTourContentSizeChange,
+    onLayout: onTourScrollLayout,
   } = useTourScroll('/(tabs)/festivals', listRef);
   const {
     onHorizontalScroll,
     onHorizontalMomentumScrollEnd,
     onHorizontalScrollEndDrag,
+    onHorizontalContentSizeChange,
   } = useTourHorizontalScroll(
     '/(tabs)/festivals',
     hScrollRef,
@@ -95,10 +102,32 @@ export default function FestivalsScreen() {
   const isCalculating = timelineState.key !== currentQueryKey;
   const timeline = useMemo(() => timelineState.response, [timelineState.response]);
 
-  // Defer timeline generation off the critical render path
+  // Defer timeline generation off the critical render path; chunked yielding prevents UI freezes during tour transitions
   useEffect(() => {
     let isMounted = true;
+    const isTourNavigating = isInteractiveTourActive && !isTryModeActive;
+    const isWarm = hasFestivalYearCached(year, userLocation);
+
     const timer = setTimeout(() => {
+      if (isTourNavigating && !isWarm) {
+        getFestivalTimelineAsync(
+          { year, category: selectedCategory, searchQuery },
+          userLocation,
+          () => !isMounted
+        )
+          .then((res) => {
+            if (isMounted && res) {
+              setTimelineState({ key: currentQueryKey, response: res });
+            }
+          })
+          .catch(() => {
+            if (isMounted) {
+              setTimelineState((prev) => ({ ...prev, key: currentQueryKey }));
+            }
+          });
+        return;
+      }
+
       try {
         const res = getFestivalTimeline(
           { year, category: selectedCategory, searchQuery },
@@ -118,7 +147,7 @@ export default function FestivalsScreen() {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [year, selectedCategory, searchQuery, userLocation, currentQueryKey]);
+  }, [year, selectedCategory, searchQuery, userLocation, currentQueryKey, isInteractiveTourActive, isTryModeActive]);
 
   const handleYearSelect = (y: number) => {
     if (y === year) return;
@@ -149,33 +178,35 @@ export default function FestivalsScreen() {
       <View style={styles.topControls}>
         <View style={styles.topHeaderRow}>
           {/* Year Pills */}
-          <View style={[styles.yearRow, isDark && { backgroundColor: theme.cardMuted }]}>
-            {[2025, 2026, 2027].map((y) => (
-              <TouchableOpacity
-                key={y}
-                testID={`year-btn-${y}`}
-                accessibilityRole="button"
-                accessibilityLabel={String(y)}
-                accessibilityState={{ selected: year === y }}
-                style={[
-                  styles.yearBtn,
-                  year === y && [styles.yearBtnActive, isDark && { backgroundColor: theme.primary }],
-                ]}
-                onPress={() => handleYearSelect(y)}
-                activeOpacity={0.8}
-              >
-                <Text
+          <TourTarget targetId="festivals-year-switcher" borderRadius={14} style={{ flex: 1, minWidth: 180 }}>
+            <View style={[styles.yearRow, { width: '100%' }, isDark && { backgroundColor: theme.cardMuted }]}>
+              {[2025, 2026, 2027].map((y) => (
+                <TouchableOpacity
+                  key={y}
+                  testID={`year-btn-${y}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={String(y)}
+                  accessibilityState={{ selected: year === y }}
                   style={[
-                    styles.yearText,
-                    isDark && { color: theme.textMuted },
-                    year === y && styles.yearTextActive,
+                    styles.yearBtn,
+                    year === y && [styles.yearBtnActive, isDark && { backgroundColor: theme.primary }],
                   ]}
+                  onPress={() => handleYearSelect(y)}
+                  activeOpacity={0.8}
                 >
-                  {y}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+                  <Text
+                    style={[
+                      styles.yearText,
+                      isDark && { color: theme.textMuted },
+                      year === y && [styles.yearTextActive, isDark && { color: theme.onPrimary }],
+                    ]}
+                  >
+                    {y}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </TourTarget>
           <View
             style={[
               styles.cityPill,
@@ -249,6 +280,7 @@ export default function FestivalsScreen() {
           onScroll={onHorizontalScroll}
           onMomentumScrollEnd={onHorizontalMomentumScrollEnd}
           onScrollEndDrag={onHorizontalScrollEndDrag}
+          onContentSizeChange={onHorizontalContentSizeChange}
           scrollEventThrottle={16}
         >
           {categories.map((c) => {
@@ -273,7 +305,7 @@ export default function FestivalsScreen() {
                   style={[
                     styles.chipText,
                     isDark && { color: theme.textSecondary },
-                    isSelected && styles.chipTextActive,
+                    isSelected && [styles.chipTextActive, isDark && { color: theme.onPrimary }],
                   ]}
                 >
                   {isHi ? c.labelHi : c.labelEn}
@@ -464,7 +496,7 @@ export default function FestivalsScreen() {
         </View>
 
         {/* Puja Muhurta Highlight Box */}
-        {f.pujaMuhurta ? (
+        {(isHi ? (f.pujaMuhurtaHi || f.pujaMuhurta) : f.pujaMuhurta) ? (
           <View
             style={[
               styles.pujaBox,
@@ -475,14 +507,15 @@ export default function FestivalsScreen() {
             <Text style={[styles.pujaLabel, isDark && { color: theme.successText }]}>
               {isHi ? 'पूजा मुहूर्त:' : 'Puja Muhurta:'}{' '}
               <Text style={[styles.pujaVal, isDark && { color: theme.text }]}>
-                {cleanPujaMuhurta(f.pujaMuhurta, isHi)}
+                {isHi ? (f.pujaMuhurtaHi || cleanPujaMuhurta(f.pujaMuhurta, true)) : cleanPujaMuhurta(f.pujaMuhurta, false)}
               </Text>
             </Text>
           </View>
         ) : null}
 
         {/* Expand / Collapse Details Button */}
-        {(f.significance || (f.rituals && f.rituals.length > 0)) && (
+        {((isHi ? (f.significanceHi || f.significance) : f.significance) ||
+          ((isHi ? (f.ritualsHi || f.rituals) : f.rituals)?.length ?? 0) > 0) && (
           <TouchableOpacity
             testID={`fest-expand-${f.id}`}
             accessibilityRole="button"
@@ -513,7 +546,7 @@ export default function FestivalsScreen() {
         {/* Expanded Content */}
         {isExpanded && (
           <View style={[styles.expandedContentBox, isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }]}>
-            {f.significance ? (
+            {(isHi ? (f.significanceHi || f.significance) : f.significance) ? (
               <View
                 style={[
                   styles.significanceBox,
@@ -524,12 +557,13 @@ export default function FestivalsScreen() {
                   {isHi ? '📜 शास्त्रीय माहात्म्य:' : '📜 Scriptural Significance:'}
                 </Text>
                 <Text style={[styles.significanceText, isDark && { color: theme.textSecondary }]}>
-                  {f.significance}
+                  {isHi ? (f.significanceHi || f.significance) : f.significance}
                 </Text>
               </View>
             ) : null}
 
-            {f.rituals && f.rituals.length > 0 ? (
+            {(isHi ? (f.ritualsHi || f.rituals) : f.rituals) &&
+            (isHi ? (f.ritualsHi || f.rituals) : f.rituals).length > 0 ? (
               <View
                 style={[
                   styles.rulesBox,
@@ -539,7 +573,7 @@ export default function FestivalsScreen() {
                 <Text style={[styles.rulesHeading, isDark && { color: theme.primary }]}>
                   {isHi ? '🪔 पूजा विधान व अनुष्ठान:' : '🪔 Rituals & Worship:'}
                 </Text>
-                {f.rituals.map((r, rIdx) => (
+                {(isHi ? (f.ritualsHi || f.rituals) : f.rituals).map((r, rIdx) => (
                   <Text key={rIdx} style={[styles.rulesText, isDark && { color: theme.textSecondary }]}>
                     • {r}
                   </Text>
@@ -571,6 +605,8 @@ export default function FestivalsScreen() {
       onScroll={onTourScroll}
       onMomentumScrollEnd={onTourMomentumScrollEnd}
       onScrollEndDrag={onTourScrollEndDrag}
+      onContentSizeChange={onTourContentSizeChange}
+      onLayout={onTourScrollLayout}
       scrollEventThrottle={16}
       scrollEnabled={!isInteractiveTourActive || isTryModeActive}
     />
@@ -636,7 +672,7 @@ const styles = StyleSheet.create({
   },
   yearBtn: {
     flex: 1,
-    minHeight: MIN_TOUCH_TARGET - 4,
+    minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     paddingVertical: 8,
     alignItems: 'center',
@@ -674,8 +710,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   clearSearchBtn: {
-    minWidth: 40,
-    minHeight: 40,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
   },

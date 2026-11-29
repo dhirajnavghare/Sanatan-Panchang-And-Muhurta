@@ -30,82 +30,88 @@
                       "children": [
                         {
                           "type": "View",
-                          "style": {
-                            "backgroundColor": "#f4f4f5",
-                            "borderRadius": 14,
-                            "flexDirection": "row",
-                            "padding": 4
-                          },
                           "children": [
                             {
                               "type": "View",
-                              "testID": "year-btn-2025",
-                              "role": "button",
                               "style": {
-                                "borderRadius": 10,
-                                "minHeight": 40,
-                                "opacity": 1,
-                                "paddingVertical": 8
+                                "backgroundColor": "#f4f4f5",
+                                "borderRadius": 14,
+                                "flexDirection": "row",
+                                "padding": 4,
+                                "width": "100%"
                               },
                               "children": [
                                 {
-                                  "type": "Text",
+                                  "type": "View",
+                                  "testID": "year-btn-2025",
+                                  "role": "button",
                                   "style": {
-                                    "color": "#52525b",
-                                    "fontSize": 14.5,
-                                    "fontWeight": "700"
+                                    "borderRadius": 10,
+                                    "minHeight": 44,
+                                    "opacity": 1,
+                                    "paddingVertical": 8
                                   },
                                   "children": [
-                                    "2025"
+                                    {
+                                      "type": "Text",
+                                      "style": {
+                                        "color": "#52525b",
+                                        "fontSize": 14.5,
+                                        "fontWeight": "700"
+                                      },
+                                      "children": [
+                                        "2025"
+                                      ]
+                                    }
                                   ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "testID": "year-btn-2026",
-                              "role": "button",
-                              "style": {
-                                "backgroundColor": "#d97706",
-                                "borderRadius": 10,
-                                "minHeight": 40,
-                                "opacity": 1,
-                                "paddingVertical": 8
-                              },
-                              "children": [
+                                },
                                 {
-                                  "type": "Text",
+                                  "type": "View",
+                                  "testID": "year-btn-2026",
+                                  "role": "button",
                                   "style": {
-                                    "color": "#ffffff",
-                                    "fontSize": 14.5,
-                                    "fontWeight": "700"
+                                    "backgroundColor": "#d97706",
+                                    "borderRadius": 10,
+                                    "minHeight": 44,
+                                    "opacity": 1,
+                                    "paddingVertical": 8
                                   },
                                   "children": [
-                                    "2026"
+                                    {
+                                      "type": "Text",
+                                      "style": {
+                                        "color": "#ffffff",
+                                        "fontSize": 14.5,
+                                        "fontWeight": "700"
+                                      },
+                                      "children": [
+                                        "2026"
+                                      ]
+                                    }
                                   ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "testID": "year-btn-2027",
-                              "role": "button",
-                              "style": {
-                                "borderRadius": 10,
-                                "minHeight": 40,
-                                "opacity": 1,
-                                "paddingVertical": 8
-                              },
-                              "children": [
+                                },
                                 {
-                                  "type": "Text",
+                                  "type": "View",
+                                  "testID": "year-btn-2027",
+                                  "role": "button",
                                   "style": {
-                                    "color": "#52525b",
-                                    "fontSize": 14.5,
-                                    "fontWeight": "700"
+                                    "borderRadius": 10,
+                                    "minHeight": 44,
+                                    "opacity": 1,
+                                    "paddingVertical": 8
                                   },
                                   "children": [
-                                    "2027"
+                                    {
+                                      "type": "Text",
+                                      "style": {
+                                        "color": "#52525b",
+                                        "fontSize": 14.5,
+                                        "fontWeight": "700"
+                                      },
+                                      "children": [
+                                        "2027"
+                                      ]
+                                    }
                                   ]
                                 }
                               ]
@@ -491,7 +497,7 @@
                             "fontWeight": "700"
                           },
                           "children": [
-                            "अगला: Kalabhairav Jayanti"
+                            "अगला: श्री कालभैरव जयन्ती"
                           ]
                         }
                       ]
@@ -606,7 +612,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Shukla Pradosh Vrat"
+                            "शुक्ल प्रदोष व्रत"
                           ]
                         },
                         {
@@ -820,7 +826,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Sankashti Chaturthi"
+                            "संकष्टी चतुर्थी"
                           ]
                         },
                         {
@@ -1034,7 +1040,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Shattila Ekadashi"
+                            "षट्तिला एकादशी"
                           ]
                         },
                         {
@@ -1462,7 +1468,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Krishna Pradosh Vrat"
+                            "कृष्ण प्रदोष व्रत"
                           ]
                         },
                         {
@@ -1676,7 +1682,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Masik Shivaratri"
+                            "मासिक शिवरात्रि"
                           ]
                         },
                         {
@@ -1953,7 +1959,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Madhyahna / अपराह्न काल"
+                            "मध्याह्न / अपराह्न काल"
                           ]
                         }
                       ]
@@ -2104,7 +2110,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Vinayaka Chaturthi"
+                            "विनायक चतुर्थी"
                           ]
                         },
                         {
@@ -2746,7 +2752,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Jaya Ekadashi"
+                            "जया एकादशी"
                           ]
                         },
                         {
@@ -2960,7 +2966,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Shukla Pradosh Vrat"
+                            "शुक्ल प्रदोष व्रत"
                           ]
                         },
                         {
@@ -3174,7 +3180,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Purnima Vrat"
+                            "पूर्णिमा व्रत"
                           ]
                         },
                         {
@@ -3388,7 +3394,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Sankashti Chaturthi"
+                            "संकष्टी चतुर्थी"
                           ]
                         },
                         {
@@ -3602,7 +3608,7 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "Vijaya Ekadashi"
+                            "विजया एकादशी"
                           ]
                         },
                         {

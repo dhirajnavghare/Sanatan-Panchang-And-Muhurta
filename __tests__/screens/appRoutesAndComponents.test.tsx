@@ -1,4 +1,5 @@
 import React from 'react';
+import * as ReactNative from 'react-native';
 import { AccessibilityInfo, Linking, Text, View } from 'react-native';
 import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react-native';
 import AboutModalScreen from '@/app/modal';
@@ -12,9 +13,14 @@ import { MonoText } from '@/components/StyledText';
 import { ExternalLink } from '@/components/ExternalLink';
 import { useClientOnlyValue } from '@/components/useClientOnlyValue';
 import { AppButton } from '@/src/components/ui/AppButton';
+import { AppTourModal } from '@/src/components/AppTourModal';
+import { DailyPanchangCardModal } from '@/src/components/DailyPanchangCardModal';
 import { InlineFeedbackBanner, ScreenStateView } from '@/src/components/ui/ScreenStateView';
 import { SectionHeader } from '@/src/components/ui/SectionHeader';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
+import { calculatePanchang, PRESET_CITIES } from '@/src/core/panchang';
+import { WEEKDAY_DEVATAS, SACRED_DAILY_VERSES } from '@/src/services/dinacharya';
+import { displayIshtaDevataName, getAppTheme } from '@/src/utils/theme';
 import { router } from 'expo-router';
 
 const mockVrat: VratGuidance = {
@@ -251,5 +257,60 @@ describe('Standalone Routes, VratDetailModal & TourTarget Tests', () => {
 
     isReduceSpy.mockRestore();
     addListenerSpy.mockRestore();
+  });
+
+  it('displays panchang.date in DailyPanchangCardModal, resets AppTourModal slide on interactive start, localizes Ishta Devata, and uses accessible dark onPrimary contrast', async () => {
+    // 1. DailyPanchangCardModal renders selected future date, not current wall-clock year
+    const futureDate = new Date('2027-03-15T12:00:00+05:30');
+    const futurePanchang = calculatePanchang(futureDate, PRESET_CITIES[0]);
+    await render(
+      <DailyPanchangCardModal
+        visible={true}
+        onClose={jest.fn()}
+        panchang={futurePanchang}
+        cityName={PRESET_CITIES[0].name}
+        devataInfo={WEEKDAY_DEVATAS[futureDate.getDay()]}
+        verse={SACRED_DAILY_VERSES[0]}
+      />
+    );
+    expect(screen.getByText(/2027/)).toBeTruthy();
+    await cleanup();
+
+    // 2. AppTourModal resets slide back to 1 when closed via interactive launch button
+    const onCloseTour = jest.fn();
+    const tourRender = await render(
+      <LanguageProvider>
+        <TourProvider>
+          <AppTourModal visible={true} onClose={onCloseTour} isHi={false} />
+        </TourProvider>
+      </LanguageProvider>
+    );
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tour-next-btn'));
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tour-start-interactive-btn'));
+    expect(onCloseTour).toHaveBeenCalledTimes(1);
+    await tourRender.rerender(
+      <LanguageProvider>
+        <TourProvider>
+          <AppTourModal visible={true} onClose={onCloseTour} isHi={false} />
+        </TourProvider>
+      </LanguageProvider>
+    );
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+    await cleanup();
+
+    // 3. Bilingual Ishta Devata helper + dark mode WCAG primary contrast
+    expect(displayIshtaDevataName('Lord Shiva / Mahadeva', true)).toBe('भगवान शिव / महादेव');
+    expect(displayIshtaDevataName('भगवान शिव / महादेव', false)).toBe('Lord Shiva / Mahadeva');
+    expect(displayIshtaDevataName('Kulbhairav Baba', true)).toBe('Kulbhairav Baba');
+
+    const darkSchemeSpy = jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('dark');
+    expect(getAppTheme(true).onPrimary).toBe('#18181b');
+    await render(<AppButton testID="dark-primary-btn" label="Confirm" onPress={jest.fn()} />);
+    expect(screen.getByText('Confirm').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ color: '#18181b' })])
+    );
+    darkSchemeSpy.mockRestore();
   });
 });

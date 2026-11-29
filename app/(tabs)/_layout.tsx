@@ -25,7 +25,7 @@ export default function TabLayout() {
         tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarLabelStyle: styles.tabLabel,
+        tabBarLabelStyle: [styles.tabLabel, { fontSize: isHi ? 11.5 : 9.8, letterSpacing: isHi ? 0 : -0.2 }],
         tabBarItemStyle: styles.tabItem,
         tabBarIconStyle: {
           marginTop: 2,
@@ -66,7 +66,7 @@ export default function TabLayout() {
             <Ionicons
               name={focused ? 'today' : 'today-outline'}
               size={23}
-              color={focused ? theme.primary : theme.textMuted}
+              color={focused ? theme.primary : theme.textSecondary}
             />
           ),
         }}
@@ -161,7 +161,7 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabItem: {
-    paddingHorizontal: 1,
+    paddingHorizontal: 0,
     paddingVertical: 2,
     minWidth: 0,
     minHeight: 50,

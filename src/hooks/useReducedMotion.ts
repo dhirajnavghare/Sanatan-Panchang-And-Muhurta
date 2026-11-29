@@ -10,11 +10,14 @@ export function useReducedMotion(): boolean {
   useEffect(() => {
     let mounted = true;
     if (typeof AccessibilityInfo?.isReduceMotionEnabled === 'function') {
-      AccessibilityInfo.isReduceMotionEnabled()
-        .then((enabled) => {
-          if (mounted) setReduceMotion(Boolean(enabled));
-        })
-        .catch(() => {});
+      const pending = AccessibilityInfo.isReduceMotionEnabled();
+      if (pending && typeof pending.then === 'function') {
+        pending
+          .then((enabled) => {
+            if (mounted) setReduceMotion(Boolean(enabled));
+          })
+          .catch(() => {});
+      }
     }
 
     const sub =

@@ -81,7 +81,7 @@ export const AppButton: React.FC<AppButtonProps> = ({
         return { bg: 'transparent', border: 'transparent', fg: theme.primary };
       case 'primary':
       default:
-        return { bg: theme.primary, border: theme.primary, fg: '#ffffff' };
+        return { bg: theme.primary, border: theme.primary, fg: theme.onPrimary };
     }
   })();
 
@@ -98,6 +98,7 @@ export const AppButton: React.FC<AppButtonProps> = ({
         onPressOut={() => animatePress(1)}
         style={({ pressed }) => [
           styles.base,
+          iconName ? styles.baseRow : undefined,
           {
             backgroundColor: palette.bg,
             borderColor: palette.border,
@@ -111,7 +112,16 @@ export const AppButton: React.FC<AppButtonProps> = ({
         ) : (
           <>
             {iconName ? <Ionicons name={iconName} size={18} color={palette.fg} /> : null}
-            <Text style={[Typography.button, styles.label, { color: palette.fg }, textStyle]}>
+            <Text
+              textBreakStrategy="simple"
+              style={[
+                Typography.button,
+                styles.label,
+                iconName ? styles.labelShrink : undefined,
+                { color: palette.fg },
+                textStyle,
+              ]}
+            >
               {label}
             </Text>
           </>
@@ -128,13 +138,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 11,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
+  baseRow: {
+    flexDirection: 'row',
+  },
   label: {
     textAlign: 'center',
+    lineHeight: 22,
+    paddingHorizontal: 2,
+  },
+  labelShrink: {
     flexShrink: 1,
   },
 });

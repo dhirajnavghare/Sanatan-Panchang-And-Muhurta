@@ -275,7 +275,7 @@ const RAW_TOUR_STEPS: TourStep[] = [
     badgeHi: 'दिन योजना विशेष गाइड',
     badgeEn: 'Day Planner Deep Dive',
     emoji: '🎯',
-    titleHi: 'हिन्दू दिन योजना (Day Planner)',
+    titleHi: 'हिन्दू दिन योजना',
     titleEn: 'Vedic Day Planner & Schedule',
     subtitleHi: 'सुबह 4:00 से रात्रि विश्राम तक की अविरल समय-सारणी',
     subtitleEn: 'Hour-by-hour schedule from 4 AM to sleep',
@@ -329,7 +329,7 @@ const RAW_TOUR_STEPS: TourStep[] = [
       'Each card specifies the exact astronomical start and end times, along with its energetic quality (Amrit, Shubh, Chara). These calculate dynamically from real sunrise/sunset.',
     howToUseHi: 'समय देखें: अपने दैनिक कार्यों को अनुकूल मुहूर्त में रखें',
     howToUseEn: 'Check time ranges: align important activities',
-    targetTestID: 'planner-tab-all',
+    targetTestID: 'planner-slot-summary',
     viewMode: 'planner',
     plannerSubTab: 'all',
   },
@@ -485,8 +485,8 @@ const RAW_TOUR_STEPS: TourStep[] = [
       'Complete, authentic almanac of all major Hindu festivals, Ekadashis, Purnimas, and Pradoshas. Use the year selector to browse any year.',
     howToUseHi: 'सूची स्क्रॉल करें: आगामी त्योहार व व्रत देखें',
     howToUseEn: 'Scroll list: explore upcoming sacred celebrations',
-    targetTestID: 'festival-search-input',
-    shape: 'rect',
+    targetTestID: 'festivals-year-switcher',
+    shape: 'rounded-rect',
   },
   {
     id: 'step-festivals-search',
@@ -506,7 +506,8 @@ const RAW_TOUR_STEPS: TourStep[] = [
       'Type any festival name in the search bar or filter by Major, Vrat, or Jayanti. Tap any card to open detailed puja vidhi, fast guidelines, and calendar integration.',
     howToUseHi: 'सर्च बार या चिप्स का उपयोग करें: कार्ड पर टैप करें',
     howToUseEn: 'Use search bar or chips: tap card to read details',
-    targetTestID: 'category-chip-all',
+    targetTestID: 'festival-search-input',
+    shape: 'rect',
   },
 
   // ==========================================
@@ -881,7 +882,7 @@ export const CONTEXTUAL_HELP_TOPICS: Record<string, ContextualHelpTopic> = {
   },
   dayplanner: {
     id: 'dayplanner',
-    titleHi: 'दिन योजना (Day Planner) गाइड',
+    titleHi: 'दिन योजना गाइड',
     titleEn: 'Day Planner Detailed Guide',
     subtitleHi: 'मुहूर्त-आधारित २४ घंटे की कार्य योजना व To-Do',
     subtitleEn: '24-hour Muhurta timeline and To-Do management',
@@ -895,7 +896,7 @@ export const CONTEXTUAL_HELP_TOPICS: Record<string, ContextualHelpTopic> = {
       },
       {
         emoji: '⏱️',
-        labelHi: '२४h सम्पूर्ण',
+        labelHi: '२४ घंटे सम्पूर्ण',
         labelEn: '24h All Timeline',
         descriptionHi: 'सुबह ब्रह्म मुहूर्त से रात्रि शयन तक २४ घंटे की अविरल समय-सारणी दिखाता है।',
         descriptionEn: 'Hour-by-hour contiguous 24-hour timeline ordered by Vedic Muhurtas and Choghadiyas.',
@@ -955,7 +956,7 @@ export const CONTEXTUAL_HELP_TOPICS: Record<string, ContextualHelpTopic> = {
         emoji: '🌟',
         labelHi: 'उत्तम व श्रेष्ठ फ़िल्टर',
         labelEn: 'Suitability Quality Filter',
-        descriptionHi: 'केवल सर्वोच्च शुभता (Optimal) वाले दिन देखने के लिए "श्रेष्ठ" फ़िल्टर लगाएं।',
+        descriptionHi: 'केवल सर्वोच्च शुभता वाले दिन देखने के लिए "श्रेष्ठ" फ़िल्टर लगाएं।',
         descriptionEn: 'Toggle between Good and Optimal to narrow down the absolute best astrological dates.',
       },
       {
@@ -1087,7 +1088,7 @@ export const CONTEXTUAL_HELP_TOPICS: Record<string, ContextualHelpTopic> = {
       },
       {
         emoji: '🧭',
-        labelHi: 'पुनः टूर देखें (Replay Tour)',
+        labelHi: 'पुनः टूर देखें',
         labelEn: 'Replay App Walkthrough',
         descriptionHi: 'इस बटन पर टैप करके आप पूरी ऍप का यह मार्गदर्शित टूर कभी भी दोबारा देख सकते हैं।',
         descriptionEn: 'Tap this button anytime to restart this complete guided tour from the beginning.',
@@ -1103,7 +1104,7 @@ export const CONTEXTUAL_HELP_TOPICS: Record<string, ContextualHelpTopic> = {
     items: [
       {
         emoji: '🚀',
-        labelHi: 'वर्ज़न अपडेट्स (Releases)',
+        labelHi: 'वर्ज़न अपडेट्स',
         labelEn: 'Release Changelog',
         descriptionHi: 'ऍप के हर नए संस्करण में जुड़े फ़ीचर्स व सुधार देखें।',
         descriptionEn: 'Browse every app update, newly added modules, and refinements.',

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, ActivityIndicator, ViewStyle, Text, View, useColorScheme } from 'react-native';
 import { Radius } from '@/constants/Colors';
+import { useOptionalLanguage } from '@/src/core/i18n/LanguageContext';
 import { getAppTheme, Typography } from '@/src/utils/theme';
 
 interface LoadingIndicatorProps {
@@ -16,15 +17,18 @@ export function LoadingIndicator({
   style,
   inline = false,
 }: LoadingIndicatorProps) {
+  const isHi = (useOptionalLanguage()?.language ?? 'hi') === 'hi';
+  const defaultLabel = isHi ? 'लोड हो रहा है' : 'Loading';
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
 
   if (inline) {
     return (
       <View
+        accessible={true}
         accessibilityRole="progressbar"
         accessibilityLiveRegion="polite"
-        accessibilityLabel={message || 'Loading'}
+        accessibilityLabel={message || defaultLabel}
         style={[styles.inlineContainer, style]}
       >
         <ActivityIndicator size={size} color={theme.primary} />
@@ -39,9 +43,10 @@ export function LoadingIndicator({
 
   return (
     <View
+      accessible={true}
       accessibilityRole="progressbar"
       accessibilityLiveRegion="polite"
-      accessibilityLabel={message || 'Loading'}
+      accessibilityLabel={message || defaultLabel}
       style={[
         styles.cardContainer,
         { backgroundColor: theme.card, borderColor: theme.border },

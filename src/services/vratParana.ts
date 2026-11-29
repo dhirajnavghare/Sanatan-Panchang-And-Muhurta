@@ -94,8 +94,19 @@ export function calculateEkadashiParana(
       paranaEnd = new Date(paranaStart.getTime() + 90 * 60 * 1000);
     }
 
-    const formatT = (d: Date) =>
-      d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const tz = location.timezone || 'Asia/Kolkata';
+    const formatT = (d: Date) => {
+      try {
+        return new Intl.DateTimeFormat('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+          timeZone: tz,
+        }).format(d);
+      } catch {
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+    };
 
     const vratNameHi = `${panchang.tithi.current.pakshaDevanagari} एकादशी`;
     const vratNameEn = `${panchang.tithi.current.paksha} Ekadashi`;

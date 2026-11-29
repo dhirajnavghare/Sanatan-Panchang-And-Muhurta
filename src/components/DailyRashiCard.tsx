@@ -17,6 +17,7 @@ import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { ALL_RASHIS, getDailyRashiOutlook } from '../services/rashiBhavishya';
 import { triggerHaptic } from '../services/sacredAudio';
+import { parseCivilDate } from '../core/panchang/festivals';
 import { COMFORT_TOUCH_TARGET, getAppTheme, MIN_TOUCH_TARGET, Typography } from '../utils/theme';
 
 export const SELECTED_RASHI_STORAGE_KEY = '@sanatan_selected_rashi_v1';
@@ -27,6 +28,8 @@ interface DailyRashiCardProps {
   onSaveRashi?: (rashiIdx: number) => void;
   isHi: boolean;
   hapticsEnabled?: boolean;
+  referenceDate?: Date;
+  timezone?: string;
 }
 
 export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
@@ -35,6 +38,8 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
   onSaveRashi,
   isHi,
   hapticsEnabled = true,
+  referenceDate,
+  timezone = 'Asia/Kolkata',
 }) => {
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
@@ -72,27 +77,44 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
         ? savedRashiIndex
         : loadedStorageRashi ?? (moonRashiIndex || 0);
 
+  const effectiveDate = useMemo(
+    () => (referenceDate ? new Date(referenceDate) : new Date()),
+    [referenceDate]
+  );
+
   const outlook = useMemo(() => {
-    return getDailyRashiOutlook(selectedRashi, moonRashiIndex, new Date());
-  }, [selectedRashi, moonRashiIndex]);
+    return getDailyRashiOutlook(selectedRashi, moonRashiIndex, effectiveDate);
+  }, [selectedRashi, moonRashiIndex, effectiveDate]);
 
   const formattedDate = useMemo(() => {
-    const d = new Date();
+    const d = effectiveDate;
     if (isHi) {
+      const civil = parseCivilDate(d, timezone);
       const monthsHi = [
         'जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
         'जुलाई', 'अगस्त', 'सितम्बर', 'अक्टूबर', 'नवम्बर', 'दिसम्बर'
       ];
       const daysHi = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
-      return `${daysHi[d.getDay()]}, ${d.getDate()} ${monthsHi[d.getMonth()]} ${d.getFullYear()}`;
+      const weekday = new Date(Date.UTC(civil.year, civil.month - 1, civil.day, 12, 0, 0)).getUTCDay();
+      return `${daysHi[weekday]}, ${civil.day} ${monthsHi[civil.month - 1]} ${civil.year}`;
     }
-    return d.toLocaleDateString('en-US', {
-      weekday: 'short',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  }, [isHi]);
+    try {
+      return d.toLocaleDateString('en-US', {
+        weekday: 'short',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        timeZone: timezone,
+      });
+    } catch {
+      return d.toLocaleDateString('en-US', {
+        weekday: 'short',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+    }
+  }, [isHi, effectiveDate, timezone]);
 
   const handleSelectRashi = (idx: number) => {
     triggerHaptic('tap', hapticsEnabled).catch(() => {});

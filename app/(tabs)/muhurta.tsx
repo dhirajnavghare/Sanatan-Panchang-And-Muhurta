@@ -18,7 +18,7 @@ import { MuhurtaCategoryId, MuhurtaDayEvaluation } from '@/src/core/muhurta-find
 import { calculatePanchang, GeoLocation, PRESET_CITIES } from '@/src/core/panchang';
 import { loadUserLocation } from '@/src/services/userProfile';
 import { useLanguage } from '@/src/core/i18n/LanguageContext';
-import { cleanBilingualTitle, formatHumanIsoDate } from '@/src/core/i18n/formatters';
+import { cleanBilingualTitle, cleanIndianLocation, formatHumanIsoDate } from '@/src/core/i18n/formatters';
 import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { Palette, Radius, Spacing } from '@/constants/Colors';
 import { useTour } from '@/src/services/appTourContext';
@@ -202,7 +202,7 @@ export default function MuhurtaScreen() {
                   style={[
                     styles.categoryText,
                     isDark && { color: theme.textSecondary },
-                    isSelected && styles.categoryTextSelected,
+                    isSelected && [styles.categoryTextSelected, isDark && { color: theme.onPrimary }],
                   ]}
                 >
                   {isHi ? item.titleDevanagari : item.title}
@@ -229,7 +229,7 @@ export default function MuhurtaScreen() {
         ]}
       >
         <View style={styles.bannerHeader}>
-          <Text style={[styles.bannerTitle, isDark && { color: theme.primary }]}>
+          <Text textBreakStrategy="simple" style={[styles.bannerTitle, isDark && { color: theme.primary }]}>
             {isHi ? activeCategoryMeta.titleDevanagari : activeCategoryMeta.title}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -241,7 +241,7 @@ export default function MuhurtaScreen() {
             >
               <Ionicons name="location-sharp" size={13} color={theme.primary} />
               <Text style={[styles.cityBadgeText, isDark && { color: theme.primary }]}>
-                {userLocation.name}
+                {cleanIndianLocation(userLocation.name.split(',')[0], isHi)}
               </Text>
             </View>
             <TouchableOpacity
@@ -260,11 +260,11 @@ export default function MuhurtaScreen() {
           </View>
         </View>
         <Text style={[styles.bannerDesc, isDark && { color: theme.textSecondary }]}>
-          {activeCategoryMeta.description}
+          {isHi ? (activeCategoryMeta.descriptionHi || activeCategoryMeta.description) : activeCategoryMeta.description}
         </Text>
         <View style={[styles.scriptureBadge, isDark && { backgroundColor: theme.card }]}>
           <Text style={[styles.scriptureBadgeText, isDark && { color: theme.primary }]}>
-            📜 {activeCategoryMeta.traditionalReference}
+            📜 {isHi ? (activeCategoryMeta.traditionalReferenceHi || activeCategoryMeta.traditionalReference) : activeCategoryMeta.traditionalReference}
           </Text>
         </View>
       </View>
@@ -632,14 +632,25 @@ export default function MuhurtaScreen() {
               {isHi ? 'पञ्चाङ्ग शुद्धि:' : 'Panchang Purity:'}
             </Text>
             <Text style={[styles.expandedDetailText, isDark && { color: theme.textSecondary }]}>
-              • {isHi ? 'तिथि:' : 'Tithi:'} {item.panchangSummary.tithiName} (
-              {item.panchangSummary.tithiPaksha} Paksha)
+              • {isHi ? 'तिथि:' : 'Tithi:'}{' '}
+              {isHi
+                ? (item.panchangSummary.tithiNameDevanagari || item.panchangSummary.tithiName)
+                : item.panchangSummary.tithiName}{' '}
+              ({isHi
+                ? `${item.panchangSummary.tithiPakshaDevanagari || item.panchangSummary.tithiPaksha} पक्ष`
+                : `${item.panchangSummary.tithiPaksha} Paksha`})
             </Text>
             <Text style={[styles.expandedDetailText, isDark && { color: theme.textSecondary }]}>
-              • {isHi ? 'नक्षत्र:' : 'Nakshatra:'} {item.panchangSummary.nakshatraName}
+              • {isHi ? 'नक्षत्र:' : 'Nakshatra:'}{' '}
+              {isHi
+                ? (item.panchangSummary.nakshatraNameDevanagari || item.panchangSummary.nakshatraName)
+                : item.panchangSummary.nakshatraName}
             </Text>
             <Text style={[styles.expandedDetailText, isDark && { color: theme.textSecondary }]}>
-              • {isHi ? 'सौर वार:' : 'Weekday:'} {item.panchangSummary.varaName}
+              • {isHi ? 'सौर वार:' : 'Weekday:'}{' '}
+              {isHi
+                ? (item.panchangSummary.varaNameDevanagari || item.panchangSummary.varaName)
+                : item.panchangSummary.varaName}
             </Text>
           </View>
         )}
@@ -735,8 +746,9 @@ const styles = StyleSheet.create({
   },
   bannerTitle: {
     ...Typography.sectionHeading,
+    lineHeight: 28,
+    paddingRight: 4,
     color: '#92400e',
-    flexShrink: 1,
   },
   cityBadge: {
     flexDirection: 'row',

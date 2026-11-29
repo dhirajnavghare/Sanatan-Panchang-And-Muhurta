@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
+  LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
@@ -91,6 +92,39 @@ export function useTourScroll<T extends ScrollableContainer>(
     [scheduleSettleMeasure]
   );
 
+  const onContentSizeChange = useCallback((_width: number, height: number) => {
+    contentHeightRef.current = height;
+    const effectiveViewport = viewportHeightRef.current;
+    if (effectiveViewport > 0) {
+      const maxY = Math.max(0, height - effectiveViewport);
+      if (scrollYRef.current > maxY) {
+        scrollYRef.current = maxY;
+      }
+    }
+  }, []);
+
+  const onLayout = useCallback((event: LayoutChangeEvent) => {
+    const height = event.nativeEvent.layout.height;
+    if (height > 0) {
+      viewportHeightRef.current = height;
+      if (contentHeightRef.current > 0) {
+        const maxY = Math.max(0, contentHeightRef.current - height);
+        if (scrollYRef.current > maxY) {
+          scrollYRef.current = maxY;
+        }
+      }
+    }
+  }, []);
+
+  const resetScrollOffset = useCallback(() => {
+    scrollYRef.current = 0;
+    expectingPostScrollMeasureRef.current = false;
+    if (settleTimerRef.current) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     return registerScrollContainer(tabRoute, (rect: SpotlightRect) => {
       const node = scrollRef.current;
@@ -102,10 +136,10 @@ export function useTourScroll<T extends ScrollableContainer>(
           : Math.max((insets.top || 0) + 52, 84);
       const bottomChrome = (insets.bottom || 0) + (Platform.OS === 'ios' ? 66 : 68);
       // Reserve comfortable space below or above so target & tooltip fit without colliding
-      const minTooltipReserve = Math.max(220, Math.round(winHeight * 0.3));
+      const minTooltipReserve = Math.max(250, Math.round(winHeight * 0.35));
       const safeBottom = Math.max(
         topSafe + 120,
-        Math.min(winHeight - bottomChrome - minTooltipReserve, Math.round(winHeight * 0.62))
+        Math.min(winHeight - bottomChrome - minTooltipReserve, Math.round(winHeight * 0.56))
       );
 
       const isAlreadyVisible =
@@ -124,9 +158,18 @@ export function useTourScroll<T extends ScrollableContainer>(
           : Math.max(topSafe + 10, Math.round(winHeight * 0.2));
 
       const rawOffset = Math.round(scrollYRef.current + (rect.y - desiredY));
+      const effectiveViewport =
+        viewportHeightRef.current > 0
+          ? viewportHeightRef.current
+          : Math.max(0, winHeight - bottomChrome - topSafe);
+      // Only bound against content height once measured; expand floor if newly rendered content grew below fold
+      const observedContentHeight =
+        contentHeightRef.current > 0
+          ? Math.max(contentHeightRef.current, scrollYRef.current + rect.y + rect.height + 16)
+          : 0;
       const maxScrollY =
-        contentHeightRef.current > 0 && viewportHeightRef.current > 0
-          ? Math.max(0, contentHeightRef.current - viewportHeightRef.current)
+        observedContentHeight > 0 && effectiveViewport > 0
+          ? Math.max(0, observedContentHeight - effectiveViewport)
           : Number.POSITIVE_INFINITY;
       const nextOffset = Math.min(maxScrollY, Math.max(0, rawOffset));
 
@@ -151,6 +194,9 @@ export function useTourScroll<T extends ScrollableContainer>(
     onScroll,
     onMomentumScrollEnd: flushPostScrollMeasure,
     onScrollEndDrag: flushPostScrollMeasure,
+    onContentSizeChange,
+    onLayout,
+    resetScrollOffset,
     scrollYRef,
   };
 }
@@ -221,6 +267,21 @@ export function useTourHorizontalScroll<T extends ScrollableContainer>(
     [scheduleHorizontalSettle]
   );
 
+  const onHorizontalContentSizeChange = useCallback(
+    (width: number) => {
+      contentWidthRef.current = width;
+      if (width <= winWidth) {
+        scrollXRef.current = 0;
+      } else {
+        const maxX = Math.max(0, width - winWidth);
+        if (scrollXRef.current > maxX) {
+          scrollXRef.current = maxX;
+        }
+      }
+    },
+    [winWidth]
+  );
+
   useEffect(() => {
     return registerScrollContainer(tabRoute, (rect: SpotlightRect) => {
       const node = scrollRef.current;
@@ -280,6 +341,7 @@ export function useTourHorizontalScroll<T extends ScrollableContainer>(
     onHorizontalScroll,
     onHorizontalMomentumScrollEnd: flushHorizontalMeasure,
     onHorizontalScrollEndDrag: flushHorizontalMeasure,
+    onHorizontalContentSizeChange,
     scrollXRef,
   };
 }

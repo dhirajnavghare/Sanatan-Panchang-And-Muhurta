@@ -56,7 +56,7 @@ const TOUR_SLIDES: TourSlide[] = [
     badge: 'Plan Your Day Calmly',
     badgeHi: 'दिन योजना व नित्य साधना',
     title: '24h Muhurta Planner & 5 Habits',
-    titleHi: '२४h मुहूर्त दिनचर्या व दैनिक साधना',
+    titleHi: '२४ घंटे मुहूर्त दिनचर्या व दैनिक साधना',
     subtitle: 'Align everyday work with fruitful Vedic windows',
     subtitleHi: 'हर कार्य को उसके अनुकूल शुभ काल में नियोजित करें',
     description:
@@ -145,7 +145,7 @@ export const AppTourModal: React.FC<AppTourModalProps> = ({
             isDark && styles.tourCardDark,
             {
               width: Math.min(Math.max(260, width - 32), 420),
-              maxHeight: Math.min(height * 0.88, 640),
+              maxHeight: Math.min(height * 0.88, 760),
             },
           ]}
         >
@@ -220,6 +220,7 @@ export const AppTourModal: React.FC<AppTourModalProps> = ({
                 style={[styles.liveTourBtn, { backgroundColor: '#b45309', marginBottom: 4, minHeight: MIN_TOUCH_TARGET }]}
                 onPress={() => {
                   triggerHaptic('tap').catch(() => {});
+                  setCurrentStep(0);
                   onClose();
                   resumeTour();
                 }}
@@ -241,6 +242,7 @@ export const AppTourModal: React.FC<AppTourModalProps> = ({
               style={[styles.liveTourBtn, { minHeight: MIN_TOUCH_TARGET }]}
               onPress={() => {
                 triggerHaptic('tap').catch(() => {});
+                setCurrentStep(0);
                 onClose();
                 startTour(0);
               }}
@@ -273,6 +275,7 @@ export const AppTourModal: React.FC<AppTourModalProps> = ({
                     ]}
                     onPress={() => {
                       triggerHaptic('tap').catch(() => {});
+                      setCurrentStep(0);
                       onClose();
                       startSectionTour(sec.id);
                     }}
@@ -446,6 +449,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   slideTitle: {
+    width: '100%',
+    paddingHorizontal: 4,
+    flexShrink: 1,
     fontSize: 20,
     fontWeight: '800',
     color: '#18181b',
@@ -454,6 +460,9 @@ const styles = StyleSheet.create({
     lineHeight: 27,
   },
   slideSubtitle: {
+    width: '100%',
+    paddingHorizontal: 4,
+    flexShrink: 1,
     fontSize: 14.5,
     fontWeight: '600',
     color: '#b45309',

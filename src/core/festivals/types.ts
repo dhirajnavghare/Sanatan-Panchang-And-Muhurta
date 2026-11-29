@@ -23,9 +23,13 @@ export interface FestivalTimelineItem {
   ritu: string;
   rituDevanagari: string;
   deity?: string;
+  deityDevanagari?: string;
   pujaMuhurta?: string;
+  pujaMuhurtaHi?: string;
   significance: string;
+  significanceHi?: string;
   rituals: string[];
+  ritualsHi?: string[];
   panchangUrl: string; // e.g. "/panchang?date=2026-11-08"
 }
 

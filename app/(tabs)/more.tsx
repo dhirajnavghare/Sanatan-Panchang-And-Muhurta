@@ -20,11 +20,14 @@ import { DeityRecord } from '@/src/core/devatas/types';
 import { VRAT_KATHAS_DATABASE } from '@/src/core/vrat-katha/data';
 import { useLanguage } from '@/src/core/i18n/LanguageContext';
 import {
+  cleanAyudha,
   cleanBilingualTitle,
   cleanDarshanTimings,
+  cleanIndianLocation,
+  cleanTempleName,
   cleanTempleSignificance,
+  cleanTraditionName,
 } from '@/src/core/i18n/formatters';
-import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { Radius, Spacing } from '@/constants/Colors';
 import {
   loadUserProfile,
@@ -42,7 +45,14 @@ import { getDateKey } from '@/src/services/sadhana';
 import { useTour } from '@/src/services/appTourContext';
 import { TourTarget } from '@/src/components/TourTarget';
 import { useTourScroll } from '@/src/hooks/useTourScroll';
-import { COMFORT_TOUCH_TARGET, displayProfileName, getAppTheme, MIN_TOUCH_TARGET } from '@/src/utils/theme';
+import {
+  COMFORT_TOUCH_TARGET,
+  displayGotraName,
+  displayIshtaDevataName,
+  displayProfileName,
+  getAppTheme,
+  MIN_TOUCH_TARGET,
+} from '@/src/utils/theme';
 import { AppButton } from '@/src/components/ui/AppButton';
 
 type MoreSection = 'temples' | 'devatas' | 'vrat_katha';
@@ -110,7 +120,6 @@ export default function MoreScreen() {
     manualSectionStepId !== currentTourStep.id
       ? currentTourStep.moreSection
       : activeSection;
-  const [isCalculating, setIsCalculating] = useState(false);
 
   // Temples state
   const [circuitFilter, setCircuitFilter] = useState<'jyotirlinga' | 'char_dham' | 'pancha_bhoota'>('jyotirlinga');
@@ -137,38 +146,22 @@ export default function MoreScreen() {
       setManualSectionStepId(currentTourStep.id);
     }
     if (s === effectiveSection) return;
-    setIsCalculating(true);
-    setTimeout(() => {
-      setActiveSection(s);
-      setIsCalculating(false);
-    }, 120);
+    setActiveSection(s);
   };
 
   const handleCircuitSelect = (c: 'jyotirlinga' | 'char_dham' | 'pancha_bhoota') => {
     if (c === circuitFilter) return;
-    setIsCalculating(true);
-    setTimeout(() => {
-      setCircuitFilter(c);
-      setIsCalculating(false);
-    }, 120);
+    setCircuitFilter(c);
   };
 
   const handleDevataTraditionSelect = (t: string) => {
     if (t === devataTradition) return;
-    setIsCalculating(true);
-    setTimeout(() => {
-      setDevataTradition(t);
-      setIsCalculating(false);
-    }, 120);
+    setDevataTradition(t);
   };
 
   const handleVratSelect = (id: string) => {
     if (id === selectedVratId) return;
-    setIsCalculating(true);
-    setTimeout(() => {
-      setSelectedVratId(id);
-      setIsCalculating(false);
-    }, 120);
+    setSelectedVratId(id);
   };
 
   return (
@@ -210,7 +203,9 @@ export default function MoreScreen() {
               {isHi ? 'श्री' : 'Sri'} {displayProfileName(userProfile.name, isHi)} {isHi ? 'जी' : ''}
             </Text>
             <Text style={[styles.quickProfileMeta, isDark && { color: theme.textSecondary }]}>
-              {userProfile.gotra ? `${userProfile.gotra} • ` : ''}{userProfile.ishtaDevata}
+              {[displayGotraName(userProfile.gotra, isHi), displayIshtaDevataName(userProfile.ishtaDevata, isHi)]
+                .filter(Boolean)
+                .join(' • ')}
             </Text>
           </View>
           <Ionicons name="create-outline" size={18} color={theme.primary} />
@@ -312,16 +307,6 @@ export default function MoreScreen() {
         })}
       </View>
 
-      {isCalculating ? (
-        <LoadingIndicator
-          message={
-            isHi
-              ? 'जानकारी लोड हो रही है...'
-              : 'Loading details...'
-          }
-        />
-      ) : (
-        <>
           {/* SECTION 1: TEMPLES */}
           {effectiveSection === 'temples' && (
             <View style={styles.sectionContainer}>
@@ -376,7 +361,7 @@ export default function MoreScreen() {
                     </Text>
                     <View style={styles.templeLocationRow}>
                       <Text style={[styles.cardLocation, isDark && { color: theme.primary }]}>
-                        📍 {temple.location.city}, {temple.location.state}
+                        📍 {cleanIndianLocation(temple.location.city, isHi)}, {cleanIndianLocation(temple.location.state, isHi)}
                       </Text>
                     </View>
                   </View>
@@ -447,7 +432,7 @@ export default function MoreScreen() {
                   style={[
                     styles.circuitText,
                     isDark && { color: theme.textSecondary },
-                    devataTradition === t.id && styles.circuitTextActive,
+                    devataTradition === t.id && [styles.circuitTextActive, isDark && { color: theme.onPrimary }],
                   ]}
                 >
                   {isHi ? t.labelHi : t.labelEn}
@@ -471,7 +456,9 @@ export default function MoreScreen() {
                   {isHi ? deity.nameDevanagari : deity.name}
                 </Text>
                 <View style={[styles.badgeTradition, isDark && { backgroundColor: theme.primaryBg }]}>
-                  <Text style={[styles.badgeTraditionText, isDark && { color: theme.primary }]}>{deity.tradition}</Text>
+                  <Text style={[styles.badgeTraditionText, isDark && { color: theme.primary }]}>
+                    {cleanTraditionName(deity.tradition, isHi)}
+                  </Text>
                 </View>
               </View>
 
@@ -482,20 +469,22 @@ export default function MoreScreen() {
               {deity.consort && (
                 <Text style={[styles.cardSubText, isDark && { color: theme.textSecondary }]}>
                   {isHi ? 'शक्ति / सहचरी:' : 'Consort:'}{' '}
-                  <Text style={{ fontWeight: '600' }}>{deity.consort}</Text>
+                  <Text style={{ fontWeight: '600' }}>{cleanBilingualTitle(deity.consort, isHi)}</Text>
                 </Text>
               )}
 
               {deity.vahana && (
                 <Text style={[styles.cardSubText, isDark && { color: theme.textSecondary }]}>
                   {isHi ? 'दिव्य वाहन:' : 'Vahana:'}{' '}
-                  <Text style={{ fontWeight: '600' }}>{deity.vahana}</Text>
+                  <Text style={{ fontWeight: '600' }}>
+                    {isHi ? (deity.vahanaHi || cleanBilingualTitle(deity.vahana, true)) : cleanBilingualTitle(deity.vahana, false)}
+                  </Text>
                 </Text>
               )}
 
               {deity.tatva && (
                 <Text style={[styles.cardDesc, isDark && { color: theme.textSecondary }]}>
-                  {deity.tatva}
+                  {isHi ? (deity.tatvaHi || deity.tatva) : deity.tatva}
                 </Text>
               )}
 
@@ -507,7 +496,7 @@ export default function MoreScreen() {
                   ]}
                 >
                   <Text style={[styles.mantraTitle, isDark && { color: theme.primary }]}>
-                    {deity.keyMantras[0].title}
+                    {isHi ? (deity.keyMantras[0].titleHi || deity.keyMantras[0].title) : deity.keyMantras[0].title}
                   </Text>
                   <Text style={[styles.mantraDevanagari, isDark && { color: theme.text }]}>
                     {deity.keyMantras[0].devanagari}
@@ -553,7 +542,7 @@ export default function MoreScreen() {
                     style={[
                       styles.circuitText,
                       isDark && { color: theme.textSecondary },
-                      isSelected && styles.circuitTextActive,
+                      isSelected && [styles.circuitTextActive, isDark && { color: theme.onPrimary }],
                     ]}
                   >
                     {isHi ? vrat.titleDevanagari : vrat.title}
@@ -577,14 +566,17 @@ export default function MoreScreen() {
             </Text>
 
             <Text style={[styles.cardDesc, isDark && { color: theme.textSecondary }]}>
-              {activeVrat.significance}
+              {isHi ? (activeVrat.significanceHi || activeVrat.significance) : activeVrat.significance}
             </Text>
 
             {/* Puja Steps */}
             <Text style={[styles.subHeading, isDark && { color: theme.text }]}>
-              {isHi ? '🙏 प्रामाणिक पूजा विधि (Puja Steps)' : '🙏 Sacred Puja Vidhi'}
+              {isHi ? '🙏 प्रामाणिक पूजा विधि' : '🙏 Sacred Puja Vidhi'}
             </Text>
-            {activeVrat.pujaVidhiSteps.map((step, idx) => (
+            {(isHi
+              ? activeVrat.pujaVidhiSteps
+              : (activeVrat.pujaVidhiStepsEn || activeVrat.pujaVidhiSteps)
+            ).map((step, idx) => (
               <View key={idx} style={styles.stepRow}>
                 <Text style={[styles.stepNum, isDark && { color: theme.primary }]}>{idx + 1}.</Text>
                 <Text style={[styles.stepText, isDark && { color: theme.textSecondary }]}>{step}</Text>
@@ -602,7 +594,10 @@ export default function MoreScreen() {
                 <Text style={[styles.rulesHeadingAllowed, isDark && { color: '#6ee7b7' }]}>
                   {isHi ? '✅ फलाहार में ग्राह्य' : '✅ Allowed Foods'}
                 </Text>
-                {activeVrat.fastingRules.allowed.map((item, idx) => (
+                {(isHi
+                  ? activeVrat.fastingRules.allowed
+                  : (activeVrat.fastingRulesEn?.allowed || activeVrat.fastingRules.allowed)
+                ).map((item, idx) => (
                   <Text key={idx} style={[styles.ruleItem, isDark && { color: '#d1fae5' }]}>
                     • {item}
                   </Text>
@@ -618,7 +613,10 @@ export default function MoreScreen() {
                 <Text style={[styles.rulesHeadingProhibited, isDark && { color: '#fca5a5' }]}>
                   {isHi ? '⛔ पूर्णतः वर्जित' : '⛔ Prohibited'}
                 </Text>
-                {activeVrat.fastingRules.prohibited.map((item, idx) => (
+                {(isHi
+                  ? activeVrat.fastingRules.prohibited
+                  : (activeVrat.fastingRulesEn?.prohibited || activeVrat.fastingRules.prohibited)
+                ).map((item, idx) => (
                   <Text key={idx} style={[styles.ruleItem, isDark && { color: '#fee2e2' }]}>
                     • {item}
                   </Text>
@@ -637,7 +635,9 @@ export default function MoreScreen() {
                 {isHi ? '⏳ पारण समय व शास्त्र सम्मत विधि' : '⏳ Auspicious Parana Timing & Guidance'}
               </Text>
               <Text style={[styles.paranaText, isDark && { color: theme.text }]}>
-                {activeVrat.paranaTimingGuidance}
+                {isHi
+                  ? activeVrat.paranaTimingGuidance
+                  : (activeVrat.paranaTimingGuidanceEn || activeVrat.paranaTimingGuidance)}
               </Text>
             </View>
 
@@ -652,7 +652,9 @@ export default function MoreScreen() {
               ]}
             >
               <Text style={[styles.kathaText, isDark && { color: theme.textSecondary }]}>
-                {activeVrat.sacredKathaText}
+                {isHi
+                  ? activeVrat.sacredKathaText
+                  : (activeVrat.sacredKathaTextEn || activeVrat.sacredKathaText)}
               </Text>
             </View>
 
@@ -676,8 +678,6 @@ export default function MoreScreen() {
             ) : null}
           </View>
         </View>
-      )}
-        </>
       )}
 
       {/* About & Shastra Foundation */}
@@ -770,38 +770,40 @@ export default function MoreScreen() {
                   {selectedDeityModal.consort && (
                     <Text style={[styles.attrRow, isDark && { color: theme.text }]}>
                       <Text style={[styles.attrLabel, isDark && { color: theme.textSecondary }]}>{isHi ? 'शक्ति:' : 'Consort:'} </Text>
-                      {selectedDeityModal.consort}
+                      {cleanBilingualTitle(selectedDeityModal.consort, isHi)}
                     </Text>
                   )}
                   {selectedDeityModal.vahana && (
                     <Text style={[styles.attrRow, isDark && { color: theme.text }]}>
                       <Text style={[styles.attrLabel, isDark && { color: theme.textSecondary }]}>{isHi ? 'वाहन:' : 'Vahana:'} </Text>
-                      {selectedDeityModal.vahana}
+                      {isHi ? (selectedDeityModal.vahanaHi || cleanBilingualTitle(selectedDeityModal.vahana, true)) : cleanBilingualTitle(selectedDeityModal.vahana, false)}
                     </Text>
                   )}
                   {selectedDeityModal.abode && (
                     <Text style={[styles.attrRow, isDark && { color: theme.text }]}>
                       <Text style={[styles.attrLabel, isDark && { color: theme.textSecondary }]}>{isHi ? 'धाम:' : 'Abode:'} </Text>
-                      {selectedDeityModal.abode}
+                      {isHi ? (selectedDeityModal.abodeHi || cleanBilingualTitle(selectedDeityModal.abode, true)) : cleanBilingualTitle(selectedDeityModal.abode, false)}
                     </Text>
                   )}
                   {selectedDeityModal.sacredDay && (
                     <Text style={[styles.attrRow, isDark && { color: theme.text }]}>
                       <Text style={[styles.attrLabel, isDark && { color: theme.textSecondary }]}>{isHi ? 'प्रिय वार:' : 'Sacred Day:'} </Text>
-                      {selectedDeityModal.sacredDay}
+                      {isHi ? (selectedDeityModal.sacredDayHi || cleanBilingualTitle(selectedDeityModal.sacredDay, true)) : cleanBilingualTitle(selectedDeityModal.sacredDay, false)}
                     </Text>
                   )}
                   {selectedDeityModal.ayudhas && (
                     <Text style={[styles.attrRow, isDark && { color: theme.text }]}>
                       <Text style={[styles.attrLabel, isDark && { color: theme.textSecondary }]}>{isHi ? 'आयुध:' : 'Weapons:'} </Text>
-                      {selectedDeityModal.ayudhas.join(', ')}
+                      {selectedDeityModal.ayudhas.map((a) => cleanAyudha(a, isHi)).join(', ')}
                     </Text>
                   )}
                 </View>
 
                 {/* Tatva */}
-                <Text style={[styles.subHeading, isDark && { color: theme.text }]}>{isHi ? 'दार्शनिक स्वरूप (Philosophy)' : 'Spiritual Meaning'}</Text>
-                <Text style={[styles.tatvaText, isDark && { color: theme.textSecondary }]}>{selectedDeityModal.tatva}</Text>
+                <Text style={[styles.subHeading, isDark && { color: theme.text }]}>{isHi ? 'दार्शनिक स्वरूप' : 'Spiritual Meaning'}</Text>
+                <Text style={[styles.tatvaText, isDark && { color: theme.textSecondary }]}>
+                  {isHi ? (selectedDeityModal.tatvaHi || selectedDeityModal.tatva) : selectedDeityModal.tatva}
+                </Text>
 
                 {/* Key Mantras */}
                 <Text style={[styles.subHeading, isDark && { color: theme.text }]}>{isHi ? 'महामन्त्र' : 'Sacred Mantras'}</Text>
@@ -813,12 +815,16 @@ export default function MoreScreen() {
                       isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder },
                     ]}
                   >
-                    <Text style={[styles.mantraTitle, isDark && { color: theme.primary }]}>{m.title}</Text>
+                    <Text style={[styles.mantraTitle, isDark && { color: theme.primary }]}>
+                      {isHi ? (m.titleHi || m.title) : m.title}
+                    </Text>
                     <Text style={[styles.mantraDevanagariLarge, isDark && { color: theme.text }]}>{m.devanagari}</Text>
-                    <Text style={[styles.mantraTranslit, isDark && { color: theme.textSecondary }]}>{m.transliteration}</Text>
+                    {!isHi && (
+                      <Text style={[styles.mantraTranslit, isDark && { color: theme.textSecondary }]}>{m.transliteration}</Text>
+                    )}
                     <Text style={[styles.mantraMeaning, isDark && { color: theme.textSecondary }]}>
                       <Text style={{ fontWeight: 'bold' }}>{isHi ? 'अर्थ:' : 'Meaning:'} </Text>
-                      {m.meaning}
+                      {isHi ? (m.meaningHi || m.meaning) : m.meaning}
                     </Text>
                   </View>
                 ))}
@@ -835,9 +841,15 @@ export default function MoreScreen() {
                           isDark && { backgroundColor: theme.cardMuted, borderColor: theme.border, borderWidth: 1 },
                         ]}
                       >
-                        <Text style={[styles.templeMiniName, isDark && { color: theme.text }]}>{temple.name}</Text>
-                        <Text style={[styles.templeMiniLoc, isDark && { color: theme.primary }]}>📍 {temple.location}</Text>
-                        <Text style={[styles.templeMiniSig, isDark && { color: theme.textSecondary }]}>{temple.significance}</Text>
+                        <Text style={[styles.templeMiniName, isDark && { color: theme.text }]}>
+                          {isHi ? (temple.nameHi || cleanTempleName(temple.name, true)) : temple.name}
+                        </Text>
+                        <Text style={[styles.templeMiniLoc, isDark && { color: theme.primary }]}>
+                          📍 {cleanIndianLocation(temple.location, isHi)}
+                        </Text>
+                        <Text style={[styles.templeMiniSig, isDark && { color: theme.textSecondary }]}>
+                          {cleanTempleSignificance(temple.significance, isHi)}
+                        </Text>
                       </View>
                     ))}
                   </>

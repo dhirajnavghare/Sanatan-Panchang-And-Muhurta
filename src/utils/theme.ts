@@ -20,6 +20,7 @@ export interface AppThemeTokens {
   disabledText: string;
   disabledBorder: string;
   primary: string;
+  onPrimary: string;
   primaryHover: string;
   primaryBg: string;
   primaryBorder: string;
@@ -99,6 +100,7 @@ export function getAppTheme(isDark: boolean): AppThemeTokens {
       disabledText: '#71717a',
       disabledBorder: '#e4e4e7',
       primary: Palette.primary,
+      onPrimary: '#ffffff',
       primaryHover: Palette.primaryHover,
       primaryBg: Palette.primaryLight,
       primaryBorder: Palette.primaryBorder,
@@ -137,6 +139,7 @@ export function getAppTheme(isDark: boolean): AppThemeTokens {
     disabledText: '#71717a',
     disabledBorder: '#2e2e38',
     primary: Palette.accent,
+    onPrimary: '#18181b',
     primaryHover: Palette.primary,
     primaryBg: 'rgba(245, 158, 11, 0.14)',
     primaryBorder: 'rgba(245, 158, 11, 0.35)',
@@ -165,6 +168,93 @@ export function displayProfileName(rawName: string | undefined | null, isHi: boo
   const trimmed = (rawName || '').trim();
   if (!trimmed || trimmed === 'साधक' || trimmed.toLowerCase() === 'sadhak') {
     return isHi ? 'साधक' : 'Sadhak';
+  }
+  return trimmed;
+}
+
+const ISHTA_DEVATA_BILINGUAL_MAP: readonly (readonly [string, string])[] = [
+  ['Lord Shiva / Mahadeva', 'भगवान शिव / महादेव'],
+  ['Sri Hanuman Ji', 'श्री संकटमोचन हनुमान'],
+  ['Lord Sri Krishna', 'भगवान श्री कृष्ण'],
+  ['Bhagwan Sri Rama', 'मर्यादा पुरुषोत्तम श्री राम'],
+  ['Maa Durga / Shakti', 'माता दुर्गा / भगवती शक्ति'],
+  ['Lord Sri Ganesha', 'प्रथम पूज्य श्री गणेश'],
+  ['Maa Mahalakshmi', 'माता महालक्ष्मी'],
+  ['Lord Sri Hari Vishnu', 'भगवान श्री हरि विष्णु'],
+  ['Sri Tirupati Balaji', 'श्री तिरुपति बालाजी'],
+  ['Lord Murugan / Kartikeya', 'भगवान मुरुगन / कार्तिकेय'],
+  ['Lord Surya Narayana', 'प्रत्यक्ष देव सूर्य नारायण'],
+  ['Maa Saraswati', 'विद्यादायिनी माँ सरस्वती'],
+];
+
+/**
+ * Localizes preset Ishta Devata names when switching between Hindi and English,
+ * while preserving any custom user-entered deity name as written.
+ */
+export function displayIshtaDevataName(
+  rawName: string | undefined | null,
+  isHi: boolean
+): string {
+  const trimmed = (rawName || '').trim();
+  if (!trimmed) {
+    return isHi ? 'भगवान शिव / महादेव' : 'Lord Shiva / Mahadeva';
+  }
+  const match = ISHTA_DEVATA_BILINGUAL_MAP.find(
+    ([en, hi]) => en === trimmed || hi === trimmed
+  );
+  if (match) {
+    return isHi ? match[1] : match[0];
+  }
+  return trimmed;
+}
+
+const GOTRA_BILINGUAL_MAP: readonly (readonly [string, string])[] = [
+  ['Kashyapa', 'कश्यप'],
+  ['Bharadvaja', 'भारद्वाज'],
+  ['Vashistha', 'वशिष्ठ'],
+  ['Vishvamitra', 'विश्वामित्र'],
+  ['Gautama', 'गौतम'],
+  ['Jamadagni', 'जमदग्नि'],
+  ['Atri', 'अत्रि'],
+  ['Agastya', 'अगस्त्य'],
+  ['Shandilya', 'शाण्डिल्य'],
+  ['Gargya / Garg', 'गर्ग'],
+  ['Gargya', 'गर्ग'],
+  ['Garg', 'गर्ग'],
+  ['Parashara', 'पाराशर'],
+  ['Harita', 'हारीत'],
+  ['Kaushika', 'कौशिक'],
+  ['Vatsa', 'वत्स'],
+  ['Mudgala', 'मुद्गल'],
+  ['Angirasa', 'अंगिरस'],
+  ['Kaundinya', 'कौण्डिन्य'],
+  ['Upamanyu', 'उपमन्यु'],
+  ['Shiva / Vishnu Gotra', 'शिव/विष्णु गोत्र'],
+];
+
+/**
+ * Localizes preset Gotra names between Hindi and English while preserving custom entries.
+ */
+export function displayGotraName(rawGotra: string | undefined | null, isHi: boolean): string {
+  const trimmed = (rawGotra || '').trim();
+  if (!trimmed) return '';
+  const parenMatch = trimmed.match(/^(.+?)\s*\(([^)]+)\)$/);
+  const baseEn = parenMatch ? parenMatch[1].trim() : trimmed;
+  const baseHi = parenMatch ? parenMatch[2].trim() : trimmed;
+  const match = GOTRA_BILINGUAL_MAP.find(
+    ([en, hi]) =>
+      en.toLowerCase() === trimmed.toLowerCase() ||
+      hi === trimmed ||
+      en.toLowerCase() === baseEn.toLowerCase() ||
+      hi === baseHi
+  );
+  if (match) {
+    return isHi ? match[1] : match[0];
+  }
+  if (parenMatch) {
+    const hasDevanagariInParen = /[\u0900-\u097F]/.test(parenMatch[2]);
+    if (isHi && hasDevanagariInParen) return parenMatch[2].trim();
+    if (!isHi && !/[\u0900-\u097F]/.test(parenMatch[1])) return parenMatch[1].trim();
   }
   return trimmed;
 }

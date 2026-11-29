@@ -212,4 +212,75 @@ describe('Community / Project Hub Screen Tests', () => {
 
     expect(screen.getByTestId('contextual-help-modal')).toBeTruthy();
   });
+
+  it('allows submitting feedback with optional email left blank and falls back to initials on broken avatar URL', async () => {
+    const capturedBodies: Record<string, unknown>[] = [];
+    globalThis.fetch = jest.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('changelog')) {
+        return { ok: true, status: 200, json: async () => ({ success: true, releases_count: 0, changelog: [] }) };
+      }
+      if (String(url).includes('contributors')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            total_contributors: 1,
+            contributors: [
+              {
+                id: 99,
+                user_id: 99,
+                name: 'Raghavendra Kulkarni',
+                avatar_url: 'https://invalid.example.com/missing.png',
+                role_in_project: 'Contributor',
+                joined_at: '2026-01-10T00:00:00Z',
+                contributions: {
+                  stories_assigned: 2,
+                  stories_completed: 2,
+                  story_points_completed: 6,
+                  issues_assigned: 1,
+                  issues_resolved: 1,
+                  issues_reported: 1,
+                },
+              },
+            ],
+          }),
+        };
+      }
+      if (String(url).includes('feedback') && init?.body) {
+        capturedBodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return { ok: true, status: 200, json: async () => ({ success: true, feedbackId: 777 }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ success: true }) };
+    });
+
+    await renderCommunity();
+
+    // Verify broken avatar falls back to initials cleanly
+    await fireEvent.press(screen.getByTestId('community-segment-contributors'));
+    await waitFor(() => {
+      expect(screen.getByText('Raghavendra Kulkarni')).toBeTruthy();
+    });
+    const avatarImg = screen.getByLabelText('Raghavendra Kulkarni');
+    await fireEvent(avatarImg, 'error', { nativeEvent: { error: '404' } });
+    expect(screen.getByText('RK')).toBeTruthy();
+
+    // Switch to Feedback tab and submit without optional email
+    await fireEvent.press(screen.getByTestId('community-segment-feedback'));
+    await waitFor(() => {
+      expect(screen.getByTestId('feedback-submit-btn')).toBeTruthy();
+    });
+    await fireEvent.changeText(
+      screen.getByTestId('feedback-message-input'),
+      'Offline Ekadashi timing is super helpful!'
+    );
+    await fireEvent.press(screen.getByTestId('feedback-submit-btn'));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('feedback-validation-error')).toBeNull();
+      expect(screen.getByText(/#777/)).toBeTruthy();
+    });
+    expect(capturedBodies).toHaveLength(1);
+    expect('user_email' in capturedBodies[0]).toBe(false);
+  });
 });

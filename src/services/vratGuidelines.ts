@@ -1,4 +1,5 @@
 import { PanchangData, GeoLocation } from '../core/panchang/types';
+import { parseCivilDate } from '../core/panchang/festivals';
 import { calculateEkadashiParana, VratParanaDetails } from './vratParana';
 
 export interface VratGuidance {
@@ -13,6 +14,8 @@ export interface VratGuidance {
   significanceEn: string;
   moonriseTime?: string | null;
   moonriseCountdown?: string | null;
+  moonriseCountdownHi?: string | null;
+  moonriseCountdownEn?: string | null;
   hasMoonRisen?: boolean;
   arghyaMantraSanskrit?: string;
   arghyaMantraMeaningHi?: string;
@@ -40,7 +43,8 @@ export function getTodayVratGuidance(
   const tithi = panchang.tithi.current;
   const pakshaIdx = tithi.pakshaIndex; // 1..15
   const isKrishna = tithi.paksha === 'Krishna';
-  const dayOfWeek = date.getDay(); // 0 = Sun, 2 = Tue
+  const civil = parseCivilDate(date, timezone);
+  const dayOfWeek = new Date(Date.UTC(civil.year, civil.month - 1, civil.day, 12, 0, 0)).getUTCDay();
 
   const formatTime = (d: Date | string | null): string => {
     if (!d) return '—';
@@ -63,20 +67,28 @@ export function getTodayVratGuidance(
     const moonrise = panchang.moonTimes.moonrise;
     const nowMs = date.getTime();
     let moonriseCountdown: string | null = null;
+    let moonriseCountdownHi: string | null = null;
+    let moonriseCountdownEn: string | null = null;
     let hasMoonRisen = false;
 
     if (moonrise) {
       const moonriseMs = new Date(moonrise).getTime();
       if (nowMs >= moonriseMs) {
         hasMoonRisen = true;
-        moonriseCountdown = 'चन्द्रोदय हो चुका है • चन्द्र अर्घ्य देकर व्रत पूर्ण करें';
+        moonriseCountdownHi = 'चन्द्रोदय हो चुका है • चन्द्र अर्घ्य देकर व्रत पूर्ण करें';
+        moonriseCountdownEn = 'Moon has risen • Offer Arghya to break the fast';
+        moonriseCountdown = moonriseCountdownHi;
       } else {
         const diffMins = Math.floor((moonriseMs - nowMs) / 60000);
         const hours = Math.floor(diffMins / 60);
         const mins = diffMins % 60;
-        moonriseCountdown = hours > 0
+        moonriseCountdownHi = hours > 0
           ? `चन्द्र दर्शन में लगभग ${hours} घण्टे ${mins} मिनट शेष`
           : `चन्द्र दर्शन में लगभग ${mins} मिनट शेष`;
+        moonriseCountdownEn = hours > 0
+          ? `Moonrise in about ${hours} hr ${mins} min`
+          : `Moonrise in about ${mins} min`;
+        moonriseCountdown = moonriseCountdownHi;
       }
     }
 
@@ -94,6 +106,8 @@ export function getTodayVratGuidance(
       significanceEn: 'Dedicated to Lord Ganesha for removing impediments and debts. The fast is sanctified only after sighting the Moon and offering Arghya.',
       moonriseTime: moonrise ? formatTime(moonrise) : null,
       moonriseCountdown,
+      moonriseCountdownHi,
+      moonriseCountdownEn,
       hasMoonRisen,
       arghyaMantraSanskrit: 'क्षीरोदार्णव सम्भूत अत्रिनेत्र समुद्भव। गृहाणार्घ्यं शशाङ्केश रोहिणीसहितो मम॥',
       arghyaMantraMeaningHi: 'हे क्षीरसागर से प्रकट और महर्षि अत्रि के नेत्रों से उत्पन्न चन्द्रमा! रोहिणी देवी के साथ पधारकर मेरा यह पवित्र अर्घ्य स्वीकार करें।',

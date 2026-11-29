@@ -14,7 +14,6 @@ import { useFocusEffect } from 'expo-router';
 import { PRAYERS_DATA } from '@/src/core/prayers/data';
 import { PrayerRecord } from '@/src/core/prayers/types';
 import { useLanguage } from '@/src/core/i18n/LanguageContext';
-import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { Palette, Radius, Spacing } from '@/constants/Colors';
 import { JapaMalaView } from '@/src/components/JapaMalaView';
 import { playTempleBell, playShankhNaad, triggerHaptic } from '@/src/services/sacredAudio';
@@ -52,7 +51,6 @@ export default function PrayersScreen() {
 
   const [selectedPrayer, setSelectedPrayer] = useState<PrayerRecord>(PRAYERS_DATA[0]);
   const [fontSizeOffset, setFontSizeOffset] = useState<number>(0);
-  const [isCalculating, setIsCalculating] = useState(false);
   const [userProfile, setUserProfile] = useState<UserSacredProfile>(DEFAULT_USER_PROFILE);
 
   // Sacred Chanting Loop Player State
@@ -183,17 +181,17 @@ export default function PrayersScreen() {
     stopChanting();
     completedLoopsRef.current = 0;
     setCompletedLoops(0);
-    setIsCalculating(true);
-    setTimeout(() => {
-      setSelectedPrayer(p);
-      setIsCalculating(false);
-    }, 100);
+    setSelectedPrayer(p);
   };
 
   const handleShareVerse = async (sanskrit: string, meaning: string, index: number) => {
     try {
+      const prayerTitle = isHi ? (selectedPrayer.titleDevanagari || selectedPrayer.title) : selectedPrayer.title;
+      const message = isHi
+        ? `${prayerTitle} (#${index})\n\n${sanskrit}\n\n[अर्थ]: ${meaning}\n\n📲 *सनातन ऍप डाउनलोड करें (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— सनातन पञ्चाङ्ग: हर सनातनी का प्रामाणिक दैनिक साथी`
+        : `${prayerTitle} (#${index})\n\n${sanskrit}\n\n[Meaning]: ${meaning}\n\n📲 *Download Sanatan App (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— Sanatan Panchang: Your Authentic Daily Vedic Companion`;
       await Share.share({
-        message: `${selectedPrayer.title} (#${index})\n\n${sanskrit}\n\n[अर्थ]: ${meaning}\n\n📲 *सनातन ऍप डाउनलोड करें (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— सनातन पञ्चाङ्ग: हर सनातनी का प्रामाणिक दैनिक साथी`,
+        message,
       });
       showFeedback(isHi ? `पद #${index} साझा किया गया` : `Verse #${index} shared`);
     } catch {
@@ -249,7 +247,7 @@ export default function PrayersScreen() {
                   style={[
                     styles.prayerPillText,
                     isDark && { color: theme.textSecondary },
-                    isSelected && styles.prayerPillTextSelected,
+                    isSelected && [styles.prayerPillTextSelected, isDark && { color: theme.onPrimary }],
                   ]}
                 >
                   {isHi ? p.titleDevanagari : p.title}
@@ -268,17 +266,7 @@ export default function PrayersScreen() {
         </ScrollView>
       </View>
 
-      {isCalculating ? (
-        <LoadingIndicator
-          message={
-            isHi
-              ? 'स्तोत्र एवं पवित्र मन्त्र लोड हो रहे हैं...'
-              : 'Loading Sacred Prayer & Verses...'
-          }
-        />
-      ) : (
-        <>
-          {feedbackMsg ? (
+      {feedbackMsg ? (
             <InlineFeedbackBanner
               message={feedbackMsg}
               tone="success"
@@ -389,7 +377,7 @@ export default function PrayersScreen() {
             {/* Loop Target Selector */}
             <View style={styles.loopSelectorRow}>
               <Text style={[styles.loopSelectorLabel, isDark && { color: theme.textMuted }]}>
-                {isHi ? 'आवर्तन (Loops):' : 'Target Loops:'}
+                {isHi ? 'आवर्तन संख्या:' : 'Target Loops:'}
               </Text>
               {[1, 7, 11, 21, 108].map((num) => (
                 <TouchableOpacity
@@ -449,7 +437,7 @@ export default function PrayersScreen() {
                   />
                   <Text style={styles.chantPlayBtnText}>
                     {isPlayingChant
-                      ? (isHi ? 'विराम (Pause)' : 'Pause Chanting')
+                      ? (isHi ? 'विराम' : 'Pause Chanting')
                       : (isHi ? `पाठ प्रारंभ करें (${targetLoops} बार)` : `Start Chanting (${targetLoops}x)`)}
                   </Text>
                 </TouchableOpacity>
@@ -686,8 +674,6 @@ export default function PrayersScreen() {
               {isHi ? selectedPrayer.phalaShrutiDevanagari : selectedPrayer.phalaShruti}
             </Text>
           </View>
-        </>
-      )}
     </ScrollView>
   );
 }

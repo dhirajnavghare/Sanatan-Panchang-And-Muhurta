@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useMemo, ReactNode } from 'react';
+import { Keyboard } from 'react-native';
 import { router } from 'expo-router';
 import { TOUR_STEPS, TOUR_SECTIONS } from '../constants/tourSteps';
 import {
@@ -53,10 +54,12 @@ export interface TourContextValue {
   hasRegisteredTarget: (targetId: string) => boolean;
   requestActiveTargetMeasure: (tab?: TourTabRoute, allowScrollAdjust?: boolean) => void;
   notifyTabFocused: (tab: TourTabRoute) => void;
+  focusedTab: TourTabRoute | null;
   registerScrollContainer: (
     tab: TourTabRoute,
     scrollFn: (rect: SpotlightRect) => boolean | void
   ) => () => void;
+  hasScrollContainer: (tab: TourTabRoute) => boolean;
   ensureTargetVisible: (tab: TourTabRoute, rect: SpotlightRect) => boolean;
   updateTourRuntimeContext: (patch: Partial<TourRuntimeContext>) => void;
   refreshTourPersistence: () => Promise<TourPersistenceSnapshot>;
@@ -102,7 +105,9 @@ const defaultTourContext: TourContextValue = {
   hasRegisteredTarget: () => false,
   requestActiveTargetMeasure: () => {},
   notifyTabFocused: () => {},
+  focusedTab: null,
   registerScrollContainer: () => () => {},
+  hasScrollContainer: () => false,
   ensureTargetVisible: () => false,
   updateTourRuntimeContext: () => {},
   refreshTourPersistence: async () => ({
@@ -159,6 +164,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   const isInteractiveTourActiveRef = useRef(false);
   const isTryModeActiveRef = useRef(false);
   const lastNavigatedTabRef = useRef<TourTabRoute | null>(null);
+  const [focusedTab, setFocusedTab] = useState<TourTabRoute | null>(null);
 
   const targetRegistryRef = useRef<Record<string, TourTargetRegistration>>({});
   const scrollHandlersRef = useRef<
@@ -252,6 +258,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   const notifyTabFocused = useCallback(
     (tab: TourTabRoute) => {
       lastNavigatedTabRef.current = tab;
+      setFocusedTab((prev) => (prev === tab ? prev : tab));
       if (!isInteractiveTourActiveRef.current || isTryModeActiveRef.current) return;
       const step = TOUR_STEPS[currentStepIndexRef.current];
       if (!step || step.tab !== tab) return;
@@ -280,6 +287,11 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     },
     []
   );
+
+  const hasScrollContainer = useCallback((tab: TourTabRoute): boolean => {
+    const handlers = scrollHandlersRef.current[tab];
+    return Boolean(handlers && handlers.size > 0);
+  }, []);
 
   const ensureTargetVisible = useCallback((tab: TourTabRoute, rect: SpotlightRect): boolean => {
     const handlers = scrollHandlersRef.current[tab];
@@ -338,6 +350,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
 
   const startTour = useCallback(
     async (startStep?: number) => {
+      Keyboard.dismiss();
       triggerHaptic('tap').catch(() => {});
       const stepIdx = typeof startStep === 'number'
         ? Math.max(0, Math.min(startStep, TOUR_STEPS.length - 1))
@@ -376,6 +389,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
         await startTour(0);
         return;
       }
+      Keyboard.dismiss();
       triggerHaptic('tap').catch(() => {});
       const startIdx = section.startStep;
       const targetStep = TOUR_STEPS[startIdx];
@@ -416,6 +430,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   }, []);
 
   const nextStep = useCallback(async () => {
+    Keyboard.dismiss();
     triggerHaptic('tap').catch(() => {});
     isTryModeActiveRef.current = false;
     setIsTryModeActive(false);
@@ -441,7 +456,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       const targetStep = TOUR_STEPS[nextIdx];
       currentStepIndexRef.current = nextIdx;
       if (targetStep) {
-        clearTargetCache(targetStep, true, prevStepObj?.tab);
+        clearTargetCache(targetStep, false, prevStepObj?.tab);
         navigateToStepTab(targetStep);
         if (!activeSectionId) {
           setSavedProgressStep(nextIdx);
@@ -458,6 +473,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   ]);
 
   const prevStep = useCallback(async () => {
+    Keyboard.dismiss();
     triggerHaptic('tap').catch(() => {});
     isTryModeActiveRef.current = false;
     setIsTryModeActive(false);
@@ -470,7 +486,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       const targetStep = TOUR_STEPS[prevIdx];
       currentStepIndexRef.current = prevIdx;
       if (targetStep) {
-        clearTargetCache(targetStep, true, nextStepObj?.tab);
+        clearTargetCache(targetStep, false, nextStepObj?.tab);
         navigateToStepTab(targetStep);
         if (!activeSectionId) {
           setSavedProgressStep(prevIdx);
@@ -483,6 +499,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
 
   const goToStep = useCallback(
     async (stepIdx: number) => {
+      Keyboard.dismiss();
       triggerHaptic('tap').catch(() => {});
       isTryModeActiveRef.current = false;
       setIsTryModeActive(false);
@@ -498,7 +515,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       }
       const targetStep = TOUR_STEPS[safeIdx];
       if (targetStep) {
-        clearTargetCache(targetStep, true, prevStepObj?.tab);
+        clearTargetCache(targetStep, false, prevStepObj?.tab);
         navigateToStepTab(targetStep);
         setSavedProgressStep(safeIdx);
         saveTourProgressStep(safeIdx).catch(() => {});
@@ -527,6 +544,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   }, [nextStep]);
 
   const confirmExitTour = useCallback(async () => {
+    Keyboard.dismiss();
     triggerHaptic('tap').catch(() => {});
     const wasSectionTour = Boolean(activeSectionId);
     isInteractiveTourActiveRef.current = false;
@@ -563,6 +581,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   }, []);
 
   const finishTour = useCallback(async () => {
+    Keyboard.dismiss();
     triggerHaptic('malaComplete').catch(() => {});
     const finishedSectionId = activeSectionId;
     isInteractiveTourActiveRef.current = false;
@@ -621,7 +640,9 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       hasRegisteredTarget,
       requestActiveTargetMeasure,
       notifyTabFocused,
+      focusedTab,
       registerScrollContainer,
+      hasScrollContainer,
       ensureTargetVisible,
       updateTourRuntimeContext,
       refreshTourPersistence,
@@ -665,7 +686,9 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       hasRegisteredTarget,
       requestActiveTargetMeasure,
       notifyTabFocused,
+      focusedTab,
       registerScrollContainer,
+      hasScrollContainer,
       ensureTargetVisible,
       updateTourRuntimeContext,
       refreshTourPersistence,

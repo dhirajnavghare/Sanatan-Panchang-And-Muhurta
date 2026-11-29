@@ -141,6 +141,10 @@ export function getMasaAtJd(jd: number): { amantaIndex: number; isAdhika: boolea
   return { amantaIndex, isAdhika };
 }
 
+// Bounded per-day raw festival cache eliminates 3x redundant solar/lunar math during year sweeps
+const RAW_FESTIVAL_DAY_CACHE = new Map<string, { event: FestivalEvent; rule: RawFestivalRule }[]>();
+const MAX_RAW_FESTIVAL_CACHE = 2000;
+
 /**
  * Calculate raw festivals occurring on a specific Gregorian date
  */
@@ -150,6 +154,12 @@ function getRawFestivals(
   day: number,
   location: GeoLocation
 ): { event: FestivalEvent; rule: RawFestivalRule }[] {
+  const cacheKey = `${year}-${month}-${day}_${location.latitude.toFixed(4)}_${location.longitude.toFixed(4)}_${location.altitude ?? 0}`;
+  const cached = RAW_FESTIVAL_DAY_CACHE.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const sunTimes = calculateSunTimes(year, month, day, location.latitude, location.longitude, location.altitude);
   const sr = sunTimes.sunrise.getTime();
   const ss = sunTimes.sunset.getTime();
@@ -357,6 +367,11 @@ function getRawFestivals(
     });
   }
 
+  if (RAW_FESTIVAL_DAY_CACHE.size >= MAX_RAW_FESTIVAL_CACHE) {
+    const oldestKey = RAW_FESTIVAL_DAY_CACHE.keys().next().value;
+    if (oldestKey) RAW_FESTIVAL_DAY_CACHE.delete(oldestKey);
+  }
+  RAW_FESTIVAL_DAY_CACHE.set(cacheKey, results);
   return results;
 }
 
@@ -397,6 +412,9 @@ export function calculateFestivals(
   const { year: y, month: m, day: d } = parseCivilDate(date, location.timezone);
 
   const currentDay = getRawFestivals(y, m, d, location);
+  if (currentDay.length === 0) {
+    return [];
+  }
 
   // Check previous and next day to resolve 2-day spans
   const prevDate = new Date(Date.UTC(y, m - 1, d - 1, 12, 0, 0));

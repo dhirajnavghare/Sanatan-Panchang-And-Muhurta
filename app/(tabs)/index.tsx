@@ -26,8 +26,7 @@ import {
   PanchangData,
 } from '@/src/core/panchang';
 import { useLanguage } from '@/src/core/i18n/LanguageContext';
-import { cleanPlanetLord, cleanDeityName } from '@/src/core/i18n/formatters';
-import { LoadingIndicator } from '@/components/LoadingIndicator';
+import { cleanPlanetLord, cleanDeityName, cleanIndianLocation } from '@/src/core/i18n/formatters';
 import {
   WEEKDAY_DEVATAS,
   SACRED_DAILY_VERSES,
@@ -73,7 +72,14 @@ import { VratHeroCard } from '@/src/components/VratHeroCard';
 import { DailyRashiCard } from '@/src/components/DailyRashiCard';
 import { useTour } from '@/src/services/appTourContext';
 import { useTourScroll } from '@/src/hooks/useTourScroll';
-import { displayProfileName, getAppTheme, MIN_TOUCH_TARGET, COMFORT_TOUCH_TARGET, Typography } from '@/src/utils/theme';
+import {
+  displayGotraName,
+  displayProfileName,
+  getAppTheme,
+  MIN_TOUCH_TARGET,
+  COMFORT_TOUCH_TARGET,
+  Typography,
+} from '@/src/utils/theme';
 
 export default function PanchangScreen() {
   const insets = useSafeAreaInsets();
@@ -88,7 +94,6 @@ export default function PanchangScreen() {
   const [viewMode, setViewMode] = useState<'daily' | 'planner' | 'monthly'>('daily');
   const [plannerFilter, setPlannerFilter] = useState<'core' | 'all' | 'planned'>('core');
   const [location, setLocation] = useState<GeoLocation>(PRESET_CITIES[0]);
-  const [isCalculating, setIsCalculating] = useState(false);
 
   // Sacred Profile & Audio
   const [userProfile, setUserProfile] = useState<UserSacredProfile>(DEFAULT_USER_PROFILE);
@@ -102,12 +107,16 @@ export default function PanchangScreen() {
     openHelp,
     updateTourRuntimeContext,
     refreshTourPersistence,
+    requestActiveTargetMeasure,
   } = useTour();
   const mainScrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const {
     onScroll: onTourScroll,
     onMomentumScrollEnd: onTourMomentumScrollEnd,
     onScrollEndDrag: onTourScrollEndDrag,
+    onContentSizeChange: onTourContentSizeChange,
+    onLayout: onTourScrollLayout,
+    resetScrollOffset: resetTourScrollOffset,
   } = useTourScroll('/(tabs)', mainScrollRef);
 
   const [manualViewStepId, setManualViewStepId] = useState<string | null>(null);
@@ -127,6 +136,47 @@ export default function PanchangScreen() {
     manualPlannerStepId !== currentTourStep.id
       ? currentTourStep.plannerSubTab
       : plannerFilter;
+
+  const prevEffectiveViewModeRef = useRef(effectiveViewMode);
+  useEffect(() => {
+    if (prevEffectiveViewModeRef.current !== effectiveViewMode) {
+      prevEffectiveViewModeRef.current = effectiveViewMode;
+      if (isInteractiveTourActive && currentTourStep?.tab === '/(tabs)') {
+        resetTourScrollOffset();
+        mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            requestActiveTargetMeasure('/(tabs)', true);
+          });
+        });
+      }
+    }
+  }, [
+    effectiveViewMode,
+    isInteractiveTourActive,
+    currentTourStep?.tab,
+    resetTourScrollOffset,
+    requestActiveTargetMeasure,
+  ]);
+
+  const prevEffectivePlannerFilterRef = useRef(effectivePlannerFilter);
+  useEffect(() => {
+    if (prevEffectivePlannerFilterRef.current !== effectivePlannerFilter) {
+      prevEffectivePlannerFilterRef.current = effectivePlannerFilter;
+      if (isInteractiveTourActive && currentTourStep?.tab === '/(tabs)') {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            requestActiveTargetMeasure('/(tabs)', true);
+          });
+        });
+      }
+    }
+  }, [
+    effectivePlannerFilter,
+    isInteractiveTourActive,
+    currentTourStep?.tab,
+    requestActiveTargetMeasure,
+  ]);
 
   // First-Time App Tour state
   const [isTourModalVisible, setIsTourModalVisible] = useState(false);
@@ -286,7 +336,23 @@ export default function PanchangScreen() {
   }, [todayPanchang, todayKey, isSelectedToday, dayPlans, location, language]);
 
   const dailySankalpa = useMemo(() => {
-    return generateDailySankalpa(panchang, location.name, userProfile.name, userProfile.gotra);
+    const hiSankalpa = generateDailySankalpa(
+      panchang,
+      cleanIndianLocation(location.name, true),
+      displayProfileName(userProfile.name, true),
+      displayGotraName(userProfile.gotra, true)
+    );
+    const enSankalpa = generateDailySankalpa(
+      panchang,
+      cleanIndianLocation(location.name, false),
+      displayProfileName(userProfile.name, false),
+      displayGotraName(userProfile.gotra, false)
+    );
+    return {
+      sanskrit: hiSankalpa.sanskrit,
+      hindi: hiSankalpa.hindi,
+      english: enSankalpa.english,
+    };
   }, [panchang, location.name, userProfile.name, userProfile.gotra]);
 
   const paranaInfo = useMemo(() => {
@@ -452,11 +518,7 @@ export default function PanchangScreen() {
 
   const handleSelectDate = (d: Date) => {
     if (d.toDateString() === currentDate.toDateString()) return;
-    setIsCalculating(true);
-    setTimeout(() => {
-      setCurrentDate(d);
-      setIsCalculating(false);
-    }, 80);
+    setCurrentDate(d);
   };
 
   const handleCycleVerse = (dir: 1 | -1) => {
@@ -473,8 +535,11 @@ export default function PanchangScreen() {
 
   const handleShareSankalpa = async () => {
     try {
+      const message = isHi
+        ? `${dailySankalpa.sanskrit}\n\n[अर्थ]: ${dailySankalpa.hindi}\n\n📲 *सनातन ऍप डाउनलोड करें (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— सनातन पञ्चाङ्ग: हर सनातनी का प्रामाणिक दैनिक साथी`
+        : `${dailySankalpa.sanskrit}\n\n[Meaning]: ${dailySankalpa.english}\n\n📲 *Download Sanatan App (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— Sanatan Panchang: Your Authentic Daily Vedic Companion`;
       await Share.share({
-        message: `${dailySankalpa.sanskrit}\n\n[अर्थ]: ${dailySankalpa.hindi}\n\n📲 *सनातन ऍप डाउनलोड करें (Google Play):*\nhttps://play.google.com/store/apps/details?id=cc.sanatan.app\n🌐 https://sanatan.cc\n\n— सनातन पञ्चाङ्ग: हर सनातनी का प्रामाणिक दैनिक साथी`,
+        message,
       });
     } catch {
       // ignore
@@ -493,7 +558,7 @@ export default function PanchangScreen() {
           <View style={styles.plannerHeaderRow}>
             <View style={{ flex: 1, paddingRight: 8, backgroundColor: 'transparent' }}>
               <Text style={[styles.plannerSectionTitle, isDark && { color: theme.text }]}>
-                {isHi ? '🗓️ आज की दिन योजना (Day Planner)' : '🗓️ Hindu Day Planner'}
+                {isHi ? '🗓️ आज की दिन योजना' : '🗓️ Hindu Day Planner'}
               </Text>
               <Text style={[styles.plannerSectionSub, isDark && { color: theme.textMuted }]}>
                 {isHi
@@ -512,8 +577,8 @@ export default function PanchangScreen() {
           </View>
 
           {/* Filter Tabs: Core vs All 24h vs Planned */}
-          <View style={[styles.plannerFilterRow, isDark && { backgroundColor: theme.cardMuted }, isCompactLayout && { flexWrap: 'wrap' }]}>
-            <TourTarget targetId="planner-tab-core" borderRadius={12} style={{ flex: 1, minWidth: isCompactLayout ? '46%' : undefined }}>
+          <TourTarget targetId="planner-tab-core" borderRadius={14}>
+            <View style={[styles.plannerFilterRow, isDark && { backgroundColor: theme.cardMuted }, isCompactLayout && { flexWrap: 'wrap' }]}>
               <TouchableOpacity
                 testID="planner-tab-core"
                 accessibilityRole="tab"
@@ -521,7 +586,7 @@ export default function PanchangScreen() {
                 accessibilityState={{ selected: effectivePlannerFilter === 'core' }}
                 style={[
                   styles.plannerFilterTab,
-                  { width: '100%', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+                  { flex: 1, minWidth: isCompactLayout ? '46%' : undefined, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
                   effectivePlannerFilter === 'core' && styles.plannerFilterTabActive,
                 ]}
                 onPress={() => {
@@ -532,6 +597,9 @@ export default function PanchangScreen() {
                 }}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   style={[
                     styles.plannerFilterTabText,
                     isDark && { color: theme.textSecondary },
@@ -541,9 +609,7 @@ export default function PanchangScreen() {
                   {isHi ? '🌟 मुख्य मुहूर्त' : '🌟 Core Times'}
                 </Text>
               </TouchableOpacity>
-            </TourTarget>
 
-            <TourTarget targetId="planner-tab-all" borderRadius={12} style={{ flex: 1, minWidth: isCompactLayout ? '46%' : undefined }}>
               <TouchableOpacity
                 testID="planner-tab-all"
                 accessibilityRole="tab"
@@ -551,7 +617,7 @@ export default function PanchangScreen() {
                 accessibilityState={{ selected: effectivePlannerFilter === 'all' }}
                 style={[
                   styles.plannerFilterTab,
-                  { width: '100%', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+                  { flex: 1, minWidth: isCompactLayout ? '46%' : undefined, minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
                   effectivePlannerFilter === 'all' && styles.plannerFilterTabActive,
                 ]}
                 onPress={() => {
@@ -562,6 +628,9 @@ export default function PanchangScreen() {
                 }}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   style={[
                     styles.plannerFilterTabText,
                     isDark && { color: theme.textSecondary },
@@ -571,40 +640,43 @@ export default function PanchangScreen() {
                   {isHi ? '🕒 24h सम्पूर्ण' : '🕒 Full 24h'}
                 </Text>
               </TouchableOpacity>
-            </TourTarget>
 
-            <TourTarget targetId="planner-tab-planned" borderRadius={12} style={{ flex: 1, minWidth: isCompactLayout ? '100%' : undefined }}>
-              <TouchableOpacity
-                testID="planner-tab-planned"
-                accessibilityRole="tab"
-                accessibilityLabel={isHi ? 'नियोजित कार्य' : 'Planned tasks'}
-                accessibilityState={{ selected: effectivePlannerFilter === 'planned' }}
-                style={[
-                  styles.plannerFilterTab,
-                  { width: '100%', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
-                  effectivePlannerFilter === 'planned' && styles.plannerFilterTabActive,
-                ]}
-                onPress={() => {
-                  if (isInteractiveTourActive && currentTourStep?.id) {
-                    setManualPlannerStepId(currentTourStep.id);
-                  }
-                  setPlannerFilter('planned');
-                }}
-              >
-                <Text
+              <TourTarget targetId="planner-tab-planned" borderRadius={12} style={{ flex: 1, minWidth: isCompactLayout ? '100%' : undefined }}>
+                <TouchableOpacity
+                  testID="planner-tab-planned"
+                  accessibilityRole="tab"
+                  accessibilityLabel={isHi ? 'नियोजित कार्य' : 'Planned tasks'}
+                  accessibilityState={{ selected: effectivePlannerFilter === 'planned' }}
                   style={[
-                    styles.plannerFilterTabText,
-                    isDark && { color: theme.textSecondary },
-                    effectivePlannerFilter === 'planned' && styles.plannerFilterTabTextActive,
+                    styles.plannerFilterTab,
+                    { width: '100%', minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' },
+                    effectivePlannerFilter === 'planned' && styles.plannerFilterTabActive,
                   ]}
+                  onPress={() => {
+                    if (isInteractiveTourActive && currentTourStep?.id) {
+                      setManualPlannerStepId(currentTourStep.id);
+                    }
+                    setPlannerFilter('planned');
+                  }}
                 >
-                  {isHi
-                    ? `✍️ नियोजित (${totalPlannedCount})`
-                    : `✍️ My Tasks (${totalPlannedCount})`}
-                </Text>
-              </TouchableOpacity>
-            </TourTarget>
-          </View>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                    style={[
+                      styles.plannerFilterTabText,
+                      isDark && { color: theme.textSecondary },
+                      effectivePlannerFilter === 'planned' && styles.plannerFilterTabTextActive,
+                    ]}
+                  >
+                    {isHi
+                      ? `✍️ नियोजित (${totalPlannedCount})`
+                      : `✍️ My Tasks (${totalPlannedCount})`}
+                  </Text>
+                </TouchableOpacity>
+              </TourTarget>
+            </View>
+          </TourTarget>
         </View>
       </TourTarget>
 
@@ -654,17 +726,8 @@ export default function PanchangScreen() {
             const isMahashubh =
               slot.quality === 'Mahashubh' || slot.quality === 'Amrit';
 
-            const cardNode = (
-              <View
-                key={slot.id}
-                style={[
-                  styles.plannerSlotCard,
-                  isDark && { backgroundColor: theme.card, borderColor: theme.border },
-                  slot.isCurrent && styles.plannerSlotCardCurrent,
-                  isAshubh && [styles.plannerSlotCardAshubh, isDark && { backgroundColor: '#271710', borderColor: theme.dangerBorder }],
-                  isAllDone && [styles.plannerSlotCardDone, isDark && { backgroundColor: theme.successBg, borderColor: theme.successBorder }],
-                ]}
-              >
+            const slotSummaryBlock = (
+              <View style={{ backgroundColor: 'transparent' }}>
                 {/* Top Time & Quality Row */}
                 <View style={styles.slotTopRow}>
                   <View style={styles.slotTimeBlock}>
@@ -756,6 +819,27 @@ export default function PanchangScreen() {
                     {isHi ? slot.suitabilityHi : slot.suitability}
                   </Text>
                 </View>
+              </View>
+            );
+
+            const cardNode = (
+              <View
+                key={slot.id}
+                style={[
+                  styles.plannerSlotCard,
+                  isDark && { backgroundColor: theme.card, borderColor: theme.border },
+                  slot.isCurrent && styles.plannerSlotCardCurrent,
+                  isAshubh && [styles.plannerSlotCardAshubh, isDark && { backgroundColor: '#271710', borderColor: theme.dangerBorder }],
+                  isAllDone && [styles.plannerSlotCardDone, isDark && { backgroundColor: theme.successBg, borderColor: theme.successBorder }],
+                ]}
+              >
+                {index === 0 ? (
+                  <TourTarget targetId="planner-slot-summary" borderRadius={16}>
+                    {slotSummaryBlock}
+                  </TourTarget>
+                ) : (
+                  slotSummaryBlock
+                )}
 
                 {/* Suggested Quick Chips (Tap to instantly add to To-Do list) */}
                 {index === 0 ? (
@@ -1007,6 +1091,8 @@ export default function PanchangScreen() {
           onScroll={onTourScroll}
           onMomentumScrollEnd={onTourMomentumScrollEnd}
           onScrollEndDrag={onTourScrollEndDrag}
+          onContentSizeChange={onTourContentSizeChange}
+          onLayout={onTourScrollLayout}
           scrollEventThrottle={16}
           scrollEnabled={!isInteractiveTourActive || isTryModeActive}
         >
@@ -1152,10 +1238,11 @@ export default function PanchangScreen() {
                     style={{ marginRight: 5 }}
                   />
                   <Text style={[styles.subBarDateText, isDark && { color: theme.text }]}>
-                    {isHi ? 'आज ' : 'Today '}
+                    {isSelectedToday ? (isHi ? 'आज ' : 'Today ') : ''}
                     {currentDate.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', {
                       day: 'numeric',
                       month: 'short',
+                      timeZone: location.timezone,
                     })}
                   </Text>
                   <Text style={[styles.subBarBullet, isDark && { color: theme.textMuted }]}>•</Text>
@@ -1172,7 +1259,7 @@ export default function PanchangScreen() {
                     style={{ marginRight: 3 }}
                   />
                   <Text style={[styles.subBarLocationText, isDark && { color: theme.textSecondary }]}>
-                    {location.name.split(',')[0]}
+                    {cleanIndianLocation(location.name.split(',')[0], isHi)}
                   </Text>
                   <Ionicons
                     name="chevron-forward"
@@ -1198,7 +1285,12 @@ export default function PanchangScreen() {
                 <TouchableOpacity
                   testID={isSelected ? 'day-pill-selected' : `day-pill-${index}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`${d.toDateString()}`}
+                  accessibilityLabel={d.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    timeZone: location.timezone,
+                  })}
                   accessibilityState={{ selected: isSelected }}
                   style={[
                     styles.dayPill,
@@ -1352,38 +1444,30 @@ export default function PanchangScreen() {
           {/* 1. PLANNER VIEW MODE: Direct zero-scroll access */}
           {effectiveViewMode === 'planner' ? (
             <View testID="planner-view-mode-container" style={{ marginTop: 2 }}>
-              {isCalculating ? (
-                <LoadingIndicator
-                  message={isHi ? 'शुभ मुहूर्त दिनचर्या लोड हो रही है...' : 'Calculating Hindu Day Planner...'}
-                />
-              ) : (
-                <>
-                  {renderDayPlannerSection()}
-                  {renderInauspiciousTriad()}
-                  <TouchableOpacity
-                    testID="switch-back-daily-btn"
-                    accessibilityRole="button"
-                    accessibilityLabel={isHi ? 'सम्पूर्ण दैनिक पञ्चाङ्ग देखें' : 'View Full Daily Panchang'}
-                    style={[
-                      styles.switchBackToDailyBtn,
-                      { minHeight: MIN_TOUCH_TARGET },
-                      isDark && { backgroundColor: theme.card, borderColor: theme.primaryBorder },
-                    ]}
-                    onPress={async () => {
-                      await triggerHaptic('tap', userProfile.hapticsEnabled);
-                      if (isInteractiveTourActive && currentTourStep?.id) {
-                        setManualViewStepId(currentTourStep.id);
-                      }
-                      setViewMode('daily');
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.switchBackToDailyBtnText, isDark && { color: theme.primary }]}>
-                      {isHi ? '☀️ सम्पूर्ण दैनिक पञ्चाङ्ग देखें →' : '☀️ View Full Daily Panchang →'}
-                    </Text>
-                  </TouchableOpacity>
-                </>
-              )}
+              {renderDayPlannerSection()}
+              {renderInauspiciousTriad()}
+              <TouchableOpacity
+                testID="switch-back-daily-btn"
+                accessibilityRole="button"
+                accessibilityLabel={isHi ? 'सम्पूर्ण दैनिक पञ्चाङ्ग देखें' : 'View Full Daily Panchang'}
+                style={[
+                  styles.switchBackToDailyBtn,
+                  { minHeight: MIN_TOUCH_TARGET },
+                  isDark && { backgroundColor: theme.card, borderColor: theme.primaryBorder },
+                ]}
+                onPress={async () => {
+                  await triggerHaptic('tap', userProfile.hapticsEnabled);
+                  if (isInteractiveTourActive && currentTourStep?.id) {
+                    setManualViewStepId(currentTourStep.id);
+                  }
+                  setViewMode('daily');
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.switchBackToDailyBtnText, isDark && { color: theme.primary }]}>
+                  {isHi ? '☀️ सम्पूर्ण दैनिक पञ्चाङ्ग देखें →' : '☀️ View Full Daily Panchang →'}
+                </Text>
+              </TouchableOpacity>
             </View>
           ) : (
             <>
@@ -1397,6 +1481,7 @@ export default function PanchangScreen() {
                     }}
                     location={location}
                     isHi={isHi}
+                    calendarSystem={calendarSystem}
                   />
                 </TourTarget>
               )}
@@ -1597,7 +1682,13 @@ export default function PanchangScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.alignmentCardTitle, isDark && { color: theme.text }]}>
-                  {userProfile.gotra ? `${userProfile.gotra} गोत्र` : isHi ? 'वैदिक संकल्प' : 'Morning Sankalpa'}
+                  {userProfile.gotra
+                    ? isHi
+                      ? `${displayGotraName(userProfile.gotra, true)} गोत्र`
+                      : `${displayGotraName(userProfile.gotra, false)} Gotra`
+                    : isHi
+                    ? 'वैदिक संकल्प'
+                    : 'Morning Sankalpa'}
                 </Text>
                 <Text style={[styles.alignmentCardSub, isDark && { color: theme.textSecondary }]}>
                   {activeMasa} • {isHi ? panchang.tithi.current.nameDevanagari : panchang.tithi.current.name}
@@ -1620,19 +1711,15 @@ export default function PanchangScreen() {
               onSaveRashi={handleSaveRashi}
               isHi={isHi}
               hapticsEnabled={userProfile.hapticsEnabled}
+              referenceDate={currentDate}
+              timezone={location.timezone}
             />
           </TourTarget>
 
           {/* ========================================================= */}
           {/* 4. THE HEART: HINDU DAY PLANNER (Front & Center!)         */}
           {/* ========================================================= */}
-          {isCalculating ? (
-            <LoadingIndicator
-              message={isHi ? 'शुभ मुहूर्त दिनचर्या लोड हो रही है...' : 'Calculating Hindu Day Planner...'}
-            />
-          ) : (
-            <>
-              {renderDayPlannerSection()}
+          {renderDayPlannerSection()}
               {renderInauspiciousTriad()}
 
               {/* ======================================================= */}
@@ -1819,8 +1906,6 @@ export default function PanchangScreen() {
               </TouchableOpacity>
             </>
           )}
-        </>
-      )}
 
         </ScrollView>
 
@@ -1836,9 +1921,12 @@ export default function PanchangScreen() {
           <View style={styles.modalOverlay}>
             <View style={[styles.modalContent, isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 }]}>
               <View style={styles.modalHeader}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 10 }}>
                   <Text style={{ fontSize: 20 }}>📜</Text>
-                  <Text style={[styles.modalTitle, isDark && { color: theme.text }]}>
+                  <Text
+                    textBreakStrategy="simple"
+                    style={[styles.modalTitle, { flexShrink: 1, lineHeight: 28, paddingRight: 2 }, isDark && { color: theme.text }]}
+                  >
                     {isHi ? 'दैनिक वैदिक सङ्कल्प' : 'Daily Vedic Sankalpa'}
                   </Text>
                 </View>
@@ -1856,13 +1944,14 @@ export default function PanchangScreen() {
 
               <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }}>
                 <View style={[styles.sankalpaPillHeader, isDark && { backgroundColor: theme.cardMuted }]}>
-                  <Text style={[styles.sankalpaPillLocation, isDark && { color: theme.text }]}>📍 {location.name}</Text>
+                  <Text style={[styles.sankalpaPillLocation, isDark && { color: theme.text }]}>📍 {cleanIndianLocation(location.name, isHi)}</Text>
                   <Text style={[styles.sankalpaPillDate, isDark && { color: theme.textSecondary }]}>
-                    संवत् {panchang.samvat.vikramSamvat} • {activeMasa}
+                    {isHi ? 'संवत्' : 'Samvat'} {panchang.samvat.vikramSamvat} • {activeMasa}
                   </Text>
                   {userProfile.gotra ? (
                     <Text style={[styles.sankalpaPillDate, { color: theme.primary, fontWeight: '700' }]}>
-                      गोत्र: {userProfile.gotra} {userProfile.name ? `• यजमान: ${userProfile.name}` : ''}
+                      {isHi ? 'गोत्र:' : 'Gotra:'} {displayGotraName(userProfile.gotra, isHi)}{' '}
+                      {userProfile.name ? `• ${isHi ? 'यजमान:' : 'Devotee:'} ${displayProfileName(userProfile.name, isHi)}` : ''}
                     </Text>
                   ) : null}
                 </View>
@@ -1872,13 +1961,15 @@ export default function PanchangScreen() {
                 <View style={[styles.meaningDivider, isDark && { backgroundColor: theme.border }]} />
 
                 <Text style={[styles.meaningLabel, isDark && { color: theme.primary }]}>
-                  {isHi ? 'भावार्थ (हिंदी):' : 'Meaning (Hindi):'}
+                  {isHi ? 'भावार्थ (हिंदी):' : 'Hindi Meaning:'}
                 </Text>
                 <Text style={[styles.meaningText, isDark && { color: theme.textSecondary }]}>{dailySankalpa.hindi}</Text>
 
                 <View style={[styles.meaningDivider, isDark && { backgroundColor: theme.border }]} />
 
-                <Text style={[styles.meaningLabel, isDark && { color: theme.primary }]}>English Contemplation:</Text>
+                <Text style={[styles.meaningLabel, isDark && { color: theme.primary }]}>
+                  {isHi ? 'अंग्रेज़ी भावार्थ:' : 'English Contemplation:'}
+                </Text>
                 <Text style={[styles.meaningText, isDark && { color: theme.textSecondary }]}>{dailySankalpa.english}</Text>
               </ScrollView>
 
@@ -2104,6 +2195,7 @@ export default function PanchangScreen() {
           verse={selectedVerse}
           userName={userProfile.name}
           timezone={location.timezone}
+          isHi={isHi}
         />
 
         {/* First-Time User App Tour Walkthrough Modal */}

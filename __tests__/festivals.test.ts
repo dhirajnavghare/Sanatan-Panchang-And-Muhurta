@@ -3,6 +3,10 @@ import {
   getFestivalTimeline,
   RITU_DATA,
 } from '../src/core/festivals';
+import {
+  getFestivalTimelineAsync,
+  hasFestivalYearCached,
+} from '../src/core/festivals/timeline';
 import { generateIcsCalendar } from '../src/core/calendar/ics-generator';
 import { calculateUpcomingFestivals } from '../src/core/panchang/festivals';
 import { PRESET_CITIES } from '../src/core/panchang';
@@ -59,6 +63,49 @@ describe('Festivals, Vrats & iCalendar Engine Tests', () => {
       expect(timeline).toBeDefined();
       expect(Array.isArray(timeline.festivals)).toBe(true);
       expect(timeline.totalCount).toBe(timeline.festivals.length);
+
+      const vratOnly = getFestivalTimeline({ year: 2026, category: 'vrat', month: 1 }, ujjain);
+      expect(vratOnly.festivals.every((f) => f.category === 'Vrat')).toBe(true);
+
+      const ekadashiOnly = getFestivalTimeline(
+        { year: 2026, category: 'ekadashi', searchQuery: 'ekadashi' },
+        ujjain
+      );
+      expect(ekadashiOnly.festivals.every((f) => f.name.toLowerCase().includes('ekadashi'))).toBe(true);
+
+      const sankrantiOnly = getFestivalTimeline({ year: 2026, category: 'sankranti' }, ujjain);
+      expect(sankrantiOnly.festivals.length).toBeGreaterThan(0);
+
+      const jayantiOnly = getFestivalTimeline({ year: 2026, category: 'jayanti' }, ujjain);
+      expect(jayantiOnly.festivals.length).toBeGreaterThan(0);
+
+      const festOnly = getFestivalTimeline({ year: 2026, category: 'festival' }, ujjain);
+      expect(festOnly.festivals.every((f) => f.category === 'Festival')).toBe(true);
+    });
+
+    it('should warm year cache chunked asynchronously with exact sync parity and clean cancellation', async () => {
+      expect(hasFestivalYearCached(2028, ujjain)).toBe(false);
+      const cancelled = await getFestivalTimelineAsync(
+        { year: 2029, category: 'all' },
+        ujjain,
+        () => true
+      );
+      expect(cancelled).toBeNull();
+      expect(hasFestivalYearCached(2029, ujjain)).toBe(false);
+
+      const asyncTimeline = await getFestivalTimelineAsync(
+        { year: 2028, category: 'major', anchorDate: '2028-06-01' },
+        ujjain
+      );
+      expect(asyncTimeline).not.toBeNull();
+      expect(hasFestivalYearCached(2028, ujjain)).toBe(true);
+
+      const syncTimeline = getFestivalTimeline(
+        { year: 2028, category: 'major', anchorDate: '2028-06-01' },
+        ujjain
+      );
+      expect(asyncTimeline!.festivals).toEqual(syncTimeline.festivals);
+      expect(asyncTimeline!.totalCount).toBe(syncTimeline.totalCount);
     });
   });
 
