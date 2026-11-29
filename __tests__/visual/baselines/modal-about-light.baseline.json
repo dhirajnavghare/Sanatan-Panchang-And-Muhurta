@@ -390,7 +390,8 @@
                       "style": {
                         "color": "#18181b",
                         "fontSize": 15,
-                        "fontWeight": "700"
+                        "fontWeight": "700",
+                        "paddingHorizontal": 2
                       },
                       "children": [
                         "वापस लौटें"

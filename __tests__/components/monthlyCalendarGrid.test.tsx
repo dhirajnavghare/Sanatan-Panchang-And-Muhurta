@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react-native';
 import { MonthlyCalendarGrid } from '../../src/components/MonthlyCalendarGrid';
-import { PRESET_CITIES } from '../../src/core/panchang';
+import { calculatePanchang, PRESET_CITIES } from '../../src/core/panchang';
 
 describe('MonthlyCalendarGrid Component', () => {
   const ujjain = PRESET_CITIES[0];
@@ -75,5 +75,36 @@ describe('MonthlyCalendarGrid Component', () => {
     });
 
     expect(onSelectDateMock).toHaveBeenCalled();
+  });
+
+  it('syncs viewing month when currentDate prop changes externally and respects calendarSystem (Amanta vs Purnimanta)', async () => {
+    const novDate = new Date(2026, 10, 12, 12, 0, 0);
+    const decDate = new Date(2026, 11, 5, 12, 0, 0);
+    const decMidPanchang = calculatePanchang(new Date(2026, 11, 15, 12, 0, 0), ujjain);
+
+    const { rerender } = await render(
+      <MonthlyCalendarGrid
+        currentDate={novDate}
+        onSelectDate={onSelectDateMock}
+        location={ujjain}
+        isHi={false}
+        calendarSystem="purnimanta"
+      />
+    );
+    expect(screen.getByText('November 2026')).toBeTruthy();
+
+    await rerender(
+      <MonthlyCalendarGrid
+        currentDate={decDate}
+        onSelectDate={onSelectDateMock}
+        location={ujjain}
+        isHi={false}
+        calendarSystem="amanta"
+      />
+    );
+    expect(screen.getByText('December 2026')).toBeTruthy();
+    expect(
+      screen.getByText(new RegExp(decMidPanchang.masa.amantaName))
+    ).toBeTruthy();
   });
 });

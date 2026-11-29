@@ -115,8 +115,8 @@ export default function AboutModalScreen() {
             }}
             activeOpacity={0.85}
           >
-            <Ionicons name="logo-github" size={20} color="#ffffff" />
-            <Text style={styles.actionBtnPrimaryText}>
+            <Ionicons name="logo-github" size={20} color={theme.onPrimary} />
+            <Text style={[styles.actionBtnPrimaryText, { color: theme.onPrimary }]}>
               {isHi ? 'GitHub सोर्स कोड देखें' : 'GitHub Repository'}
             </Text>
           </TouchableOpacity>

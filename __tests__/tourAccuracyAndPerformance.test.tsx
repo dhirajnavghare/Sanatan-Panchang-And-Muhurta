@@ -1,16 +1,20 @@
 import React from 'react';
 import {
+  AccessibilityInfo,
+  Animated,
   FlatList,
   Keyboard,
+  PixelRatio,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { render, screen, act, fireEvent, cleanup } from '@testing-library/react-native';
+import { render, screen, act, fireEvent, cleanup, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as appTourStorage from '@/src/services/appTour';
+import SettingsScreen from '@/app/(tabs)/settings';
 import { TOUR_SECTIONS, TOUR_STEPS } from '@/src/constants/tourSteps';
 import { TourProvider, useTour } from '@/src/services/appTourContext';
 import { LanguageProvider } from '@/src/core/i18n/LanguageContext';
@@ -62,8 +66,8 @@ describe('Interactive Tour Precision, Performance & Scroll Sync Suite', () => {
   });
 
   afterEach(async () => {
-    jest.restoreAllMocks();
     await cleanup();
+    jest.restoreAllMocks();
   });
 
   describe('computeHighlightFrame Geometry Engine', () => {
@@ -235,6 +239,19 @@ describe('Interactive Tour Precision, Performance & Scroll Sync Suite', () => {
       const cardBottomY = 844 - (layout.cardStyle.bottom ?? 0);
       expect(cardBottomY).toBeLessThanOrEqual(highlight.y);
       expect(layout.maxCardHeight).toBeGreaterThanOrEqual(120);
+    });
+
+    it('preserves full readable card budget when a tall target spans almost the entire viewport', () => {
+      const highlight = { x: 16, y: 24, width: 358, height: 740 };
+      const layout = computeTooltipLayout({
+        highlight,
+        screenWidth: 390,
+        screenHeight: 844,
+        safeTop: 32,
+        safeBottom: 70,
+      });
+
+      expect(layout.maxCardHeight).toBeGreaterThanOrEqual(250);
     });
   });
 
@@ -713,6 +730,421 @@ describe('Interactive Tour Precision, Performance & Scroll Sync Suite', () => {
 
       // Also assert FlatList ref compatibility compiles & runs
       expect(FlatList).toBeDefined();
+    });
+  });
+
+  describe('App Tour Alignment, Same-Tab Invalidation, Unmounted Safety & Persistence', () => {
+    it('binds every repaired tour step to its exact UI targetId and shape', () => {
+      const targetByStepId = Object.fromEntries(
+        TOUR_STEPS.map((step) => [step.id, { targetTestID: step.targetTestID, shape: step.shape }])
+      );
+
+      expect(targetByStepId['step-planner-tabs']?.targetTestID).toBe('planner-tab-core');
+      expect(targetByStepId['step-planner-cards']?.targetTestID).toBe('planner-slot-summary');
+      expect(targetByStepId['step-festivals-almanac']?.targetTestID).toBe('festivals-year-switcher');
+      expect(targetByStepId['step-festivals-search']?.targetTestID).toBe('festival-search-input');
+      expect(targetByStepId['step-festivals-search']?.shape).toBe('rect');
+      expect(targetByStepId['step-settings-location-cal']?.targetTestID).toBe('settings-meridian-btn');
+    });
+
+    it('defers off-screen spotlight coordinates until scroll settles, clears same-tab cache on prevStep, and dismisses keyboard', async () => {
+      let currentY = 980;
+      const keyboardDismissSpy = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+
+      const viewProto = View.prototype as unknown as {
+        measureInWindow: (cb: MeasureCallback) => void;
+      };
+      jest
+        .spyOn(viewProto, 'measureInWindow')
+        .mockImplementation(function (this: MockViewInstance, cb: MeasureCallback) {
+          const id = this.props?.testID ?? getChildTestID(this.props?.children);
+          if (!id) return;
+          if (id === 'planner-slot-summary') {
+            cb(16, currentY, 358, 150);
+          } else if (id === 'planner-tab-core') {
+            cb(16, 180, 358, 44);
+          } else if (id === 'interactive-tour-overlay') {
+            cb(0, 0, 390, 844);
+          }
+        });
+
+      const scrollToSpy = jest.fn();
+
+      function DeferredScrollHarness() {
+        const scrollRef = React.useRef<React.ElementRef<typeof ScrollView> | null>({
+          scrollTo: scrollToSpy,
+        } as unknown as React.ElementRef<typeof ScrollView>);
+        const { onScroll, onMomentumScrollEnd } = useTourScroll('/(tabs)', scrollRef);
+        const { startTour, prevStep, nextStep, targetRects } = useTour();
+        const cardsStepIdx = TOUR_STEPS.findIndex((s) => s.id === 'step-planner-cards');
+
+        return (
+          <View>
+            <TouchableOpacity testID="def-start" onPress={() => startTour(cardsStepIdx)}>
+              <Text>Start</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="def-prev" onPress={() => prevStep()}>
+              <Text>Prev</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="def-next" onPress={() => nextStep()}>
+              <Text>Next</Text>
+            </TouchableOpacity>
+            <Text testID="def-cards-y">{targetRects['planner-slot-summary']?.y ?? 'deferred'}</Text>
+            <Text testID="def-tabs-y">{targetRects['planner-tab-core']?.y ?? 'none'}</Text>
+            <ScrollView testID="def-scroll" onScroll={onScroll} onMomentumScrollEnd={onMomentumScrollEnd}>
+              <TourTarget targetId="planner-tab-core" tab="/(tabs)">
+                <View testID="planner-tab-core" />
+              </TourTarget>
+              <TourTarget targetId="planner-slot-summary" tab="/(tabs)">
+                <View testID="planner-slot-summary" />
+              </TourTarget>
+            </ScrollView>
+          </View>
+        );
+      }
+
+      await render(
+        <LanguageProvider>
+          <TourProvider>
+            <DeferredScrollHarness />
+            <InteractiveTourOverlay />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      await fireEvent.press(screen.getByTestId('def-start'));
+      expect(keyboardDismissSpy).toHaveBeenCalled();
+      expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ animated: true }));
+      // Crucial: pre-scroll y=980 must NOT flash into targetRects while scroll is pending
+      expect(screen.getByTestId('def-cards-y').props.children).toBe('deferred');
+      expect(screen.queryByTestId('tour-spotlight-box')).toBeNull();
+
+      // Now settle scroll into viewport at y=220 and trigger momentum end
+      currentY = 220;
+      await fireEvent(screen.getByTestId('def-scroll'), 'momentumScrollEnd');
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 35));
+      });
+
+      expect(screen.getByTestId('def-cards-y').props.children).toBe(220);
+      expect(screen.getByTestId('tour-spotlight-box')).toBeTruthy();
+
+      // Reversing within the same tab clears cached rect cleanly before re-measuring
+      await fireEvent.press(screen.getByTestId('def-prev'));
+      expect(screen.getByTestId('def-tabs-y').props.children).toBe(180);
+      keyboardDismissSpy.mockRestore();
+    });
+
+    it('suppresses phantom spotlight and shows unavailability notice when mounted screen lacks target component', async () => {
+      function MissingTargetHarness() {
+        const scrollRef = React.useRef<React.ElementRef<typeof ScrollView> | null>({
+          scrollTo: jest.fn(),
+        } as unknown as React.ElementRef<typeof ScrollView>);
+        useTourScroll('/(tabs)/settings', scrollRef);
+        const { startTour } = useTour();
+        const settingsLocationIdx = TOUR_STEPS.findIndex(
+          (s) => s.id === 'step-settings-location-cal'
+        );
+
+        return (
+          <View>
+            <TouchableOpacity testID="missing-start" onPress={() => startTour(settingsLocationIdx)}>
+              <Text>Start Settings Location</Text>
+            </TouchableOpacity>
+          </View>
+        );
+      }
+
+      await render(
+        <LanguageProvider>
+          <TourProvider>
+            <MissingTargetHarness />
+            <InteractiveTourOverlay />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      await fireEvent.press(screen.getByTestId('missing-start'));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+      });
+
+      expect(screen.queryByTestId('tour-spotlight-box')).toBeNull();
+      expect(screen.getByTestId('tour-target-unavailable-notice')).toBeTruthy();
+      expect(screen.getByTestId('tour-interactive-next-btn')).toBeTruthy();
+    });
+
+    it('persists completion across unmount/remount and cleanly restarts from Settings replay', async () => {
+      await appTourStorage.resetAppTour();
+
+      function PersistenceHarness() {
+        const { startTour, finishTour, refreshTourPersistence, savedProgressStep } = useTour();
+        return (
+          <View>
+            <TouchableOpacity testID="pers-start" onPress={() => startTour(3)}>
+              <Text>Start Step 3</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="pers-finish" onPress={() => finishTour()}>
+              <Text>Finish</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="pers-refresh" onPress={() => refreshTourPersistence()}>
+              <Text>Refresh</Text>
+            </TouchableOpacity>
+            <Text testID="pers-step">{savedProgressStep}</Text>
+          </View>
+        );
+      }
+
+      const firstMount = await render(
+        <LanguageProvider>
+          <TourProvider>
+            <PersistenceHarness />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      await fireEvent.press(screen.getByTestId('pers-start'));
+      expect(screen.getByTestId('pers-step').props.children).toBe(3);
+      expect(await appTourStorage.getTourProgressStep()).toBe(3);
+
+      await act(async () => {
+        await fireEvent.press(screen.getByTestId('pers-finish'));
+      });
+      expect(await appTourStorage.hasSeenAppTour()).toBe(true);
+      await act(async () => {
+        firstMount.unmount();
+      });
+      await cleanup();
+
+      await render(
+        <LanguageProvider>
+          <TourProvider>
+            <PersistenceHarness />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      await fireEvent.press(screen.getByTestId('pers-refresh'));
+      expect(screen.getByTestId('pers-step').props.children).toBe(0);
+      expect(await appTourStorage.hasSeenAppTour()).toBe(true);
+
+      // Replay restart from Settings flow resets saved step cleanly to 0
+      await fireEvent.press(screen.getByTestId('pers-start'));
+      expect(await appTourStorage.getTourProgressStep()).toBe(3);
+    });
+
+    it('keeps spotlight frames and tooltip cards cleanly inside viewport across small phone and tablet dimensions', () => {
+      const viewports = [
+        { width: 320, height: 568, safeTop: 24, safeBottom: 56 },
+        { width: 768, height: 1024, safeTop: 32, safeBottom: 72 },
+      ];
+
+      for (const vp of viewports) {
+        for (const step of TOUR_STEPS) {
+          const spotlight = getStepSpotlightRect(step, {}, vp.width, vp.height, {
+            top: vp.safeTop,
+            bottom: 0,
+            left: 0,
+            right: 0,
+          });
+          const frame = computeHighlightFrame(spotlight, { x: 0, y: 0 }, vp.width, vp.height);
+          const tooltip = computeTooltipLayout({
+            highlight: frame,
+            screenWidth: vp.width,
+            screenHeight: vp.height,
+            safeTop: vp.safeTop,
+            safeBottom: vp.safeBottom,
+            preferredPlacement: step.tooltipPlacement,
+          });
+
+          expect(frame.x).toBeGreaterThanOrEqual(0);
+          expect(frame.x + frame.width).toBeLessThanOrEqual(vp.width);
+          expect(tooltip.cardStyle.left).toBeGreaterThanOrEqual(8);
+          const cardRightEdge =
+            tooltip.cardStyle.width !== undefined
+              ? tooltip.cardStyle.left + tooltip.cardStyle.width
+              : vp.width - (tooltip.cardStyle.right ?? 0);
+          expect(cardRightEdge).toBeLessThanOrEqual(vp.width - 8);
+          expect(tooltip.maxCardHeight).toBeGreaterThanOrEqual(110);
+        }
+      }
+    });
+  });
+
+  describe('Premium Overlay Motion, Non-Distortion & Cross-Tab Readiness', () => {
+    it('eliminates continuous infinite Animated.loop cycles and removes Android interior spotlight elevation washout', async () => {
+      const loopSpy = jest.spyOn(Animated, 'loop');
+      const reduceSpy = jest
+        .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+        .mockResolvedValue(false);
+
+      const viewProto = View.prototype as unknown as {
+        measureInWindow: (cb: MeasureCallback) => void;
+      };
+      jest
+        .spyOn(viewProto, 'measureInWindow')
+        .mockImplementation(function (this: MockViewInstance, cb: MeasureCallback) {
+          const id = this.props?.testID ?? getChildTestID(this.props?.children);
+          if (id === 'header-bar') {
+            cb(12, 48, 366, 92);
+          } else if (id === 'interactive-tour-overlay') {
+            cb(0, 0, 390, 844);
+          }
+        });
+
+      function MotionHarness() {
+        const { startTour, nextStep } = useTour();
+        return (
+          <View>
+            <TouchableOpacity testID="motion-start" onPress={() => startTour(0)}>
+              <Text>Start</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="motion-next" onPress={() => nextStep()}>
+              <Text>Next</Text>
+            </TouchableOpacity>
+            <TourTarget targetId="header-bar" tab="/(tabs)">
+              <View testID="header-bar" />
+            </TourTarget>
+          </View>
+        );
+      }
+
+      await render(
+        <LanguageProvider>
+          <TourProvider>
+            <MotionHarness />
+            <InteractiveTourOverlay />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      await fireEvent.press(screen.getByTestId('motion-start'));
+      await fireEvent.press(screen.getByTestId('motion-next'));
+
+      expect(loopSpy).not.toHaveBeenCalled();
+      const boxStyle = StyleSheet.flatten(screen.getByTestId('tour-spotlight-box').props.style);
+      expect(boxStyle.backgroundColor).toBe('transparent');
+      expect(boxStyle.elevation).toBeUndefined();
+
+      reduceSpy.mockRestore();
+      loopSpy.mockRestore();
+    });
+
+    it('suppresses wrong-tab spotlight while cross-tab focus is still transitioning from Settings to Dinacharya', async () => {
+      const viewProto = View.prototype as unknown as {
+        measureInWindow: (cb: MeasureCallback) => void;
+      };
+      jest
+        .spyOn(viewProto, 'measureInWindow')
+        .mockImplementation(function (this: MockViewInstance, cb: MeasureCallback) {
+          const id = this.props?.testID ?? getChildTestID(this.props?.children);
+          if (id === 'header-bar') {
+            cb(12, 48, 366, 92);
+          } else if (id === 'interactive-tour-overlay') {
+            cb(0, 0, 390, 844);
+          }
+        });
+
+      function CrossTabFocusHarness() {
+        const { notifyTabFocused, startTour } = useTour();
+        return (
+          <View>
+            <TouchableOpacity
+              testID="focus-settings"
+              onPress={() => notifyTabFocused('/(tabs)/settings')}
+            >
+              <Text>Focus Settings</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="focus-home" onPress={() => notifyTabFocused('/(tabs)')}>
+              <Text>Focus Home</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="start-step-0" onPress={() => startTour(0)}>
+              <Text>Start Tour</Text>
+            </TouchableOpacity>
+            <TourTarget targetId="header-bar" tab="/(tabs)">
+              <View testID="header-bar" />
+            </TourTarget>
+          </View>
+        );
+      }
+
+      await render(
+        <LanguageProvider>
+          <TourProvider>
+            <CrossTabFocusHarness />
+            <InteractiveTourOverlay />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      // User starts tour while Settings still holds focus: spotlight must wait cleanly
+      await fireEvent.press(screen.getByTestId('focus-settings'));
+      await fireEvent.press(screen.getByTestId('start-step-0'));
+      expect(screen.queryByTestId('tour-spotlight-box')).toBeNull();
+
+      // Once Expo Router focuses Home, target spotlight locks in accurately
+      await fireEvent.press(screen.getByTestId('focus-home'));
+      await waitFor(() => {
+        expect(screen.getByTestId('tour-spotlight-box')).toBeTruthy();
+      });
+    });
+
+    it('hides interrupted-tour resume banner inside Settings while tour is running and reserves tall-target card budget', async () => {
+      await appTourStorage.saveTourProgressStep(10);
+
+      function SettingsTourHarness() {
+        const { startTour, confirmExitTour, refreshTourPersistence } = useTour();
+        React.useEffect(() => {
+          void refreshTourPersistence();
+        }, [refreshTourPersistence]);
+        return (
+          <View style={{ flex: 1 }}>
+            <TouchableOpacity testID="settings-tour-start" onPress={() => startTour(30)}>
+              <Text>Start Tour</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="settings-tour-exit" onPress={() => confirmExitTour()}>
+              <Text>Exit Tour</Text>
+            </TouchableOpacity>
+            <SettingsScreen />
+            <InteractiveTourOverlay />
+          </View>
+        );
+      }
+
+      await render(
+        <LanguageProvider>
+          <TourProvider>
+            <SettingsTourHarness />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      // Resume row shows when tour is inactive so users can continue later
+      await waitFor(() => {
+        expect(screen.getByTestId('settings-resume-tour-btn')).toBeTruthy();
+      });
+
+      // Activating tour hides resume row so Settings rows never shift/distort underneath spotlight
+      await fireEvent.press(screen.getByTestId('settings-tour-start'));
+      expect(screen.queryByTestId('settings-resume-tour-btn')).toBeNull();
+      expect(screen.getByTestId('interactive-tour-overlay')).toBeTruthy();
+
+      // Tall-target placement (Daily Rashi / Japa Mala) must reserve >= 300dp tooltip room
+      const tallLayout = computeTooltipLayout({
+        highlight: { x: 16, y: 80, width: 358, height: 700 },
+        screenWidth: 390,
+        screenHeight: 844,
+        safeTop: 48,
+        safeBottom: 70,
+        preferredPlacement: 'bottom',
+      });
+      expect(tallLayout.maxCardHeight).toBeGreaterThanOrEqual(300);
+
+      // Clean exit unmounts overlay cleanly even under 1.5x font scale
+      const fontSpy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.5);
+      await fireEvent.press(screen.getByTestId('settings-tour-exit'));
+      expect(screen.queryByTestId('interactive-tour-overlay')).toBeNull();
+      fontSpy.mockRestore();
     });
   });
 });

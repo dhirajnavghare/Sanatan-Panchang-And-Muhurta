@@ -51,7 +51,7 @@
                             {
                               "type": "Text",
                               "style": {
-                                "color": "#ffffff",
+                                "color": "#18181b",
                                 "fontSize": 14,
                                 "fontWeight": "700"
                               },
@@ -1128,7 +1128,7 @@
                     "fontWeight": "700"
                   },
                   "children": [
-                    "आवर्तन (Loops):"
+                    "आवर्तन संख्या:"
                   ]
                 },
                 {

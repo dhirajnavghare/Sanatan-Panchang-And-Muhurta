@@ -165,7 +165,7 @@ export const ContextualHelpModal: React.FC = () => {
               activeOpacity={0.8}
             >
               <Text style={styles.footerCloseBtnText}>
-                {isHi ? 'समझ गया (Got it)' : 'Understood'}
+                {isHi ? 'समझ गया' : 'Understood'}
               </Text>
             </TouchableOpacity>
           </View>

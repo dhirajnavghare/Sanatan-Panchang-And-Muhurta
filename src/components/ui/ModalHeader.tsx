@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useOptionalLanguage } from '@/src/core/i18n/LanguageContext';
 import { getAppTheme, MIN_TOUCH_TARGET, Typography } from '@/src/utils/theme';
 
 interface ModalHeaderProps {
@@ -21,9 +22,11 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   subtitle,
   onClose,
   closeTestID,
-  closeAccessibilityLabel = 'Close',
+  closeAccessibilityLabel,
   leadingEmoji,
 }) => {
+  const isHi = (useOptionalLanguage()?.language ?? 'hi') === 'hi';
+  const resolvedCloseLabel = closeAccessibilityLabel || (isHi ? 'बंद करें' : 'Close');
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
 
@@ -42,7 +45,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
       <TouchableOpacity
         testID={closeTestID}
         accessibilityRole="button"
-        accessibilityLabel={closeAccessibilityLabel}
+        accessibilityLabel={resolvedCloseLabel}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         onPress={onClose}
         activeOpacity={0.75}

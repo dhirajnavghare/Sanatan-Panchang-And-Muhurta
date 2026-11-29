@@ -70,9 +70,7 @@
                         "fontWeight": "600"
                       },
                       "children": [
-                        "गोत्र: कश्यप",
-                        " • ",
-                        "Lord Shiva / Mahadeva"
+                        "गोत्र: कश्यप • भगवान शिव / महादेव"
                       ]
                     }
                   ]
@@ -244,7 +242,7 @@
                         {
                           "type": "Text",
                           "style": {
-                            "color": "#ffffff",
+                            "color": "#18181b",
                             "fontSize": 13.5,
                             "fontWeight": "800"
                           },
@@ -285,13 +283,6 @@
             },
             {
               "type": "View",
-              "style": {
-                "backgroundColor": "transparent",
-                "flexDirection": "row",
-                "gap": 10,
-                "minHeight": 54,
-                "paddingVertical": 12
-              },
               "children": [
                 {
                   "type": "View",
@@ -300,177 +291,192 @@
                   },
                   "children": [
                     {
-                      "type": "Text",
-                      "style": {
-                        "color": "#fafafa",
-                        "fontSize": 15,
-                        "fontWeight": "700"
-                      },
-                      "children": [
-                        "चान्द्र मास पद्धति"
-                      ]
-                    },
-                    {
-                      "type": "Text",
-                      "style": {
-                        "color": "#d4d4d8",
-                        "fontSize": 13.5
-                      },
-                      "children": [
-                        "पूर्णिमान्त (उत्तर भारत) या अमान्त (दक्षिण व पश्चिम भारत)"
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "View",
-                  "style": {
-                    "backgroundColor": "#27272a",
-                    "borderRadius": 14,
-                    "flexDirection": "row",
-                    "gap": 2,
-                    "padding": 3
-                  },
-                  "children": [
-                    {
-                      "type": "View",
-                      "testID": "cal-toggle-purnimanta",
-                      "role": "button",
-                      "style": {
-                        "backgroundColor": "#f59e0b",
-                        "borderRadius": 10,
-                        "minHeight": 44,
-                        "opacity": 1,
-                        "paddingHorizontal": 14,
-                        "paddingVertical": 8
-                      },
-                      "children": [
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#ffffff",
-                            "fontSize": 13.5,
-                            "fontWeight": "800"
-                          },
-                          "children": [
-                            "पूर्णिमान्त"
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "View",
-                      "testID": "cal-toggle-amanta",
-                      "role": "button",
-                      "style": {
-                        "borderRadius": 10,
-                        "minHeight": 44,
-                        "opacity": 1,
-                        "paddingHorizontal": 14,
-                        "paddingVertical": 8
-                      },
-                      "children": [
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#d4d4d8",
-                            "fontSize": 13.5,
-                            "fontWeight": "700"
-                          },
-                          "children": [
-                            "अमान्त"
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "View",
-              "children": [
-                {
-                  "type": "View",
-                  "testID": "settings-meridian-btn",
-                  "role": "button",
-                  "style": {
-                    "backgroundColor": "transparent",
-                    "flexDirection": "row",
-                    "gap": 10,
-                    "minHeight": 44,
-                    "opacity": 1,
-                    "paddingVertical": 12
-                  },
-                  "children": [
-                    {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "transparent"
-                      },
-                      "children": [
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#fafafa",
-                            "fontSize": 15,
-                            "fontWeight": "700"
-                          },
-                          "children": [
-                            "प्रधान देशान्तर एवं नगर (Location)"
-                          ]
-                        },
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#d4d4d8",
-                            "fontSize": 13.5
-                          },
-                          "children": [
-                            "📍 ",
-                            "Ujjain, India (Standard Meridian)",
-                            " (",
-                            "23.18",
-                            "°, ",
-                            "75.79",
-                            "°)"
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "View",
-                      "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
-                        "borderRadius": 16,
-                        "borderWidth": 1,
+                        "backgroundColor": "transparent",
                         "flexDirection": "row",
-                        "gap": 5,
-                        "paddingHorizontal": 12,
-                        "paddingVertical": 7
+                        "gap": 10,
+                        "minHeight": 54,
+                        "paddingVertical": 12
                       },
                       "children": [
                         {
-                          "type": "Text",
+                          "type": "View",
                           "style": {
-                            "color": "#f59e0b",
-                            "fontSize": 16,
-                            "fontWeight": "normal"
+                            "backgroundColor": "transparent"
                           },
                           "children": [
-                            ""
+                            {
+                              "type": "Text",
+                              "style": {
+                                "color": "#fafafa",
+                                "fontSize": 15,
+                                "fontWeight": "700"
+                              },
+                              "children": [
+                                "चान्द्र मास पद्धति"
+                              ]
+                            },
+                            {
+                              "type": "Text",
+                              "style": {
+                                "color": "#d4d4d8",
+                                "fontSize": 13.5
+                              },
+                              "children": [
+                                "पूर्णिमान्त (उत्तर भारत) या अमान्त (दक्षिण व पश्चिम भारत)"
+                              ]
+                            }
                           ]
                         },
                         {
-                          "type": "Text",
+                          "type": "View",
                           "style": {
-                            "color": "#f59e0b",
-                            "fontSize": 13,
-                            "fontWeight": "700"
+                            "backgroundColor": "#27272a",
+                            "borderRadius": 14,
+                            "flexDirection": "row",
+                            "gap": 2,
+                            "padding": 3
                           },
                           "children": [
-                            "बदलें"
+                            {
+                              "type": "View",
+                              "testID": "cal-toggle-purnimanta",
+                              "role": "button",
+                              "style": {
+                                "backgroundColor": "#f59e0b",
+                                "borderRadius": 10,
+                                "minHeight": 44,
+                                "opacity": 1,
+                                "paddingHorizontal": 14,
+                                "paddingVertical": 8
+                              },
+                              "children": [
+                                {
+                                  "type": "Text",
+                                  "style": {
+                                    "color": "#18181b",
+                                    "fontSize": 13.5,
+                                    "fontWeight": "800"
+                                  },
+                                  "children": [
+                                    "पूर्णिमान्त"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "View",
+                              "testID": "cal-toggle-amanta",
+                              "role": "button",
+                              "style": {
+                                "borderRadius": 10,
+                                "minHeight": 44,
+                                "opacity": 1,
+                                "paddingHorizontal": 14,
+                                "paddingVertical": 8
+                              },
+                              "children": [
+                                {
+                                  "type": "Text",
+                                  "style": {
+                                    "color": "#d4d4d8",
+                                    "fontSize": 13.5,
+                                    "fontWeight": "700"
+                                  },
+                                  "children": [
+                                    "अमान्त"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "View",
+                      "testID": "settings-meridian-btn",
+                      "role": "button",
+                      "style": {
+                        "backgroundColor": "transparent",
+                        "flexDirection": "row",
+                        "gap": 10,
+                        "minHeight": 44,
+                        "opacity": 1,
+                        "paddingVertical": 12
+                      },
+                      "children": [
+                        {
+                          "type": "View",
+                          "style": {
+                            "backgroundColor": "transparent"
+                          },
+                          "children": [
+                            {
+                              "type": "Text",
+                              "style": {
+                                "color": "#fafafa",
+                                "fontSize": 15,
+                                "fontWeight": "700"
+                              },
+                              "children": [
+                                "प्रधान देशान्तर एवं नगर"
+                              ]
+                            },
+                            {
+                              "type": "Text",
+                              "style": {
+                                "color": "#d4d4d8",
+                                "fontSize": 13.5
+                              },
+                              "children": [
+                                "📍 ",
+                                "उज्जैन, भारत (मुख्य मध्याह्न रेखा)",
+                                " (",
+                                "23.18",
+                                "°, ",
+                                "75.79",
+                                "°)"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "View",
+                          "style": {
+                            "backgroundColor": "rgba(245, 158, 11, 0.14)",
+                            "borderColor": "rgba(245, 158, 11, 0.35)",
+                            "borderRadius": 16,
+                            "borderWidth": 1,
+                            "flexDirection": "row",
+                            "gap": 5,
+                            "paddingHorizontal": 12,
+                            "paddingVertical": 7
+                          },
+                          "children": [
+                            {
+                              "type": "Text",
+                              "style": {
+                                "color": "#f59e0b",
+                                "fontSize": 16,
+                                "fontWeight": "normal"
+                              },
+                              "children": [
+                                ""
+                              ]
+                            },
+                            {
+                              "type": "Text",
+                              "style": {
+                                "color": "#f59e0b",
+                                "fontSize": 13,
+                                "fontWeight": "700"
+                              },
+                              "children": [
+                                "बदलें"
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -686,7 +692,7 @@
                             "fontWeight": "700"
                           },
                           "children": [
-                            "📝 दिनचर्या कार्य (To-Do) अलर्ट"
+                            "📝 दिनचर्या कार्य अलर्ट"
                           ]
                         },
                         {
@@ -1104,7 +1110,7 @@
                 "fontWeight": "800"
               },
               "children": [
-                "🔔 ध्वनि एवं स्पर्श (Audio & Haptics)"
+                "🔔 ध्वनि एवं स्पर्श"
               ]
             },
             {
@@ -1177,7 +1183,7 @@
                         "fontWeight": "700"
                       },
                       "children": [
-                        "जप माला स्पर्श कम्पन (Haptics)"
+                        "जप माला स्पर्श कम्पन"
                       ]
                     },
                     {
@@ -1238,7 +1244,7 @@
                         "fontWeight": "800"
                       },
                       "children": [
-                        "⚡ 100% OFFLINE"
+                        "⚡ १००% ऑफ़लाइन"
                       ]
                     }
                   ]
@@ -1470,7 +1476,7 @@
                 "fontWeight": "600"
               },
               "children": [
-                "Version 1.0.0 • 100% Free Dharma"
+                "संस्करण 1.0.0 • पूर्णतः निःशुल्क धर्म सेवा"
               ]
             }
           ]
@@ -1513,7 +1519,7 @@
                     "fontWeight": "800"
                   },
                   "children": [
-                    "प्रतिक्रिया एवं सुझाव (Feedback & Contact)"
+                    "प्रतिक्रिया एवं सुझाव"
                   ]
                 }
               ]
@@ -1662,7 +1668,7 @@
                         "fontWeight": "700"
                       },
                       "children": [
-                        "डेवलपर सम्पर्क (Dhiraj Navghare)"
+                        "डेवलपर सम्पर्क (धीरज नवघरे)"
                       ]
                     },
                     {
@@ -1743,7 +1749,7 @@
                         "fontWeight": "700"
                       },
                       "children": [
-                        "गोपनीयता नीति (Privacy Policy)"
+                        "गोपनीयता नीति"
                       ]
                     },
                     {

@@ -70,7 +70,7 @@ describe('App Tour Modal Component & Service Tests', () => {
       await act(async () => {
         fireEvent.press(screen.getByTestId('tour-next-btn'));
       });
-      expect(screen.getByText('२४h मुहूर्त दिनचर्या व दैनिक साधना')).toBeTruthy();
+      expect(screen.getByText('२४ घंटे मुहूर्त दिनचर्या व दैनिक साधना')).toBeTruthy();
       expect(screen.getByText(/चरण 2 \/ 3/i)).toBeTruthy();
 
       // Slide 2 -> 3 (Final)

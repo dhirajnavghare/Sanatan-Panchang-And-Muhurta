@@ -8,15 +8,20 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { calculatePanchang, GeoLocation } from '@/src/core/panchang';
+import { parseCivilDate } from '@/src/core/panchang/festivals';
+import { cleanFestivalName } from '@/src/core/i18n/formatters';
 import { triggerHaptic } from '@/src/services/sacredAudio';
 import { Radius, Spacing } from '@/constants/Colors';
 import { getAppTheme, MIN_TOUCH_TARGET } from '@/src/utils/theme';
+
+import { CalendarSystem } from '@/src/core/i18n/LanguageContext';
 
 interface MonthlyCalendarGridProps {
   currentDate: Date;
   onSelectDate: (date: Date) => void;
   location: GeoLocation;
   isHi: boolean;
+  calendarSystem?: CalendarSystem;
 }
 
 interface CalendarDayInfo {
@@ -40,12 +45,21 @@ export function MonthlyCalendarGrid({
   onSelectDate,
   location,
   isHi,
+  calendarSystem = 'purnimanta',
 }: MonthlyCalendarGridProps) {
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
-  // Viewing month state (year & month index 0-11)
-  const [viewYear, setViewYear] = useState(() => currentDate.getFullYear());
-  const [viewMonth, setViewMonth] = useState(() => currentDate.getMonth());
+  // Viewing month state synced automatically whenever currentDate moves to another month
+  const propYear = currentDate.getFullYear();
+  const propMonth = currentDate.getMonth();
+  const baseKey = `${propYear}-${propMonth}`;
+  const [monthNav, setMonthNav] = useState<{
+    baseKey: string;
+    year: number;
+    month: number;
+  } | null>(null);
+  const viewYear = monthNav?.baseKey === baseKey ? monthNav.year : propYear;
+  const viewMonth = monthNav?.baseKey === baseKey ? monthNav.month : propMonth;
 
   const monthNamesEn = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -62,28 +76,25 @@ export function MonthlyCalendarGrid({
   const handlePrevMonth = async () => {
     await triggerHaptic('tap');
     if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear(viewYear - 1);
+      setMonthNav({ baseKey, year: viewYear - 1, month: 11 });
     } else {
-      setViewMonth(viewMonth - 1);
+      setMonthNav({ baseKey, year: viewYear, month: viewMonth - 1 });
     }
   };
 
   const handleNextMonth = async () => {
     await triggerHaptic('tap');
     if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear(viewYear + 1);
+      setMonthNav({ baseKey, year: viewYear + 1, month: 0 });
     } else {
-      setViewMonth(viewMonth + 1);
+      setMonthNav({ baseKey, year: viewYear, month: viewMonth + 1 });
     }
   };
 
   const handleJumpToday = async () => {
     await triggerHaptic('tap');
     const today = new Date();
-    setViewYear(today.getFullYear());
-    setViewMonth(today.getMonth());
+    setMonthNav(null);
     onSelectDate(today);
   };
 
@@ -95,19 +106,22 @@ export function MonthlyCalendarGrid({
     const totalDaysInMonth = lastDayOfMonth.getDate();
     const startingDayOfWeek = firstDayOfMonth.getDay(); // 0 for Sunday
 
-    const todayStr = new Date().toDateString();
-    const selectedStr = currentDate.toDateString();
+    const todayIso = parseCivilDate(new Date(), location.timezone).isoDate;
+    const selectedIso = parseCivilDate(currentDate, location.timezone).isoDate;
+    const toLocalIso = (dt: Date) =>
+      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 
     // 1. Previous month trailing days
     const prevMonthLastDay = new Date(viewYear, viewMonth, 0).getDate();
     for (let i = startingDayOfWeek - 1; i >= 0; i--) {
       const d = new Date(viewYear, viewMonth - 1, prevMonthLastDay - i, 12, 0, 0);
+      const dIso = toLocalIso(d);
       days.push({
         date: d,
         dayNumber: d.getDate(),
         isCurrentMonth: false,
-        isToday: d.toDateString() === todayStr,
-        isSelected: d.toDateString() === selectedStr,
+        isToday: dIso === todayIso,
+        isSelected: dIso === selectedIso,
         tithiName: '',
         tithiIndex: 0,
         isEkadashi: false,
@@ -121,8 +135,9 @@ export function MonthlyCalendarGrid({
     // 2. Current month days with calculated sacred attributes
     for (let day = 1; day <= totalDaysInMonth; day++) {
       const d = new Date(viewYear, viewMonth, day, 12, 0, 0);
-      const isToday = d.toDateString() === todayStr;
-      const isSelected = d.toDateString() === selectedStr;
+      const dIso = toLocalIso(d);
+      const isToday = dIso === todayIso;
+      const isSelected = dIso === selectedIso;
 
       try {
         const p = calculatePanchang(d, location);
@@ -133,7 +148,11 @@ export function MonthlyCalendarGrid({
         const isAmavasya = tithi.index === 30;
         const isPradosh = pakshaIdx === 13;
         const hasFest = p.festivals && p.festivals.length > 0;
-        const festName = hasFest ? p.festivals[0].name : undefined;
+        const festName = hasFest
+          ? isHi
+            ? (p.festivals[0].nameDevanagari || cleanFestivalName(p.festivals[0].name, true))
+            : cleanFestivalName(p.festivals[0].name, false)
+          : undefined;
 
         days.push({
           date: d,
@@ -173,12 +192,13 @@ export function MonthlyCalendarGrid({
     if (remainingSlots < 7) {
       for (let i = 1; i <= remainingSlots; i++) {
         const d = new Date(viewYear, viewMonth + 1, i, 12, 0, 0);
+        const dIso = toLocalIso(d);
         days.push({
           date: d,
           dayNumber: i,
           isCurrentMonth: false,
-          isToday: d.toDateString() === todayStr,
-          isSelected: d.toDateString() === selectedStr,
+          isToday: dIso === todayIso,
+          isSelected: dIso === selectedIso,
           tithiName: '',
           tithiIndex: 0,
           isEkadashi: false,
@@ -199,8 +219,11 @@ export function MonthlyCalendarGrid({
       const midMonth = new Date(viewYear, viewMonth, 15, 12, 0, 0);
       const p = calculatePanchang(midMonth, location);
       const samvat = p.samvat.vikramSamvat;
-      const masaHi = p.masa.purnimantaNameDevanagari;
-      const masaEn = p.masa.purnimantaName;
+      const isAmanta = calendarSystem === 'amanta';
+      const masaHi = isAmanta
+        ? p.masa.amantaNameDevanagari
+        : p.masa.purnimantaNameDevanagari;
+      const masaEn = isAmanta ? p.masa.amantaName : p.masa.purnimantaName;
       return {
         samvat,
         masa: isHi ? masaHi : masaEn,
@@ -208,7 +231,7 @@ export function MonthlyCalendarGrid({
     } catch {
       return { samvat: 2083, masa: isHi ? 'मार्गशीर्ष' : 'Margashirsha' };
     }
-  }, [viewYear, viewMonth, location, isHi]);
+  }, [viewYear, viewMonth, location, isHi, calendarSystem]);
 
   return (
     <View

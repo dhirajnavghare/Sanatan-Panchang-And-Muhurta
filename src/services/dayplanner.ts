@@ -746,14 +746,49 @@ export function generateWhatsAppPanchangShare(
     }
   };
 
+  let dayOfWeekNum = date.getDay();
+  try {
+    const weekdayEnShort = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      timeZone: timezone,
+    }).format(date);
+    const shortMap: Record<string, number> = {
+      Sun: 0,
+      Mon: 1,
+      Tue: 2,
+      Wed: 3,
+      Thu: 4,
+      Fri: 5,
+      Sat: 6,
+    };
+    if (weekdayEnShort in shortMap) dayOfWeekNum = shortMap[weekdayEnShort];
+  } catch {
+    // fallback to local day
+  }
   const dayOfWeekNamesHi = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
-  const dayNameHi = dayOfWeekNamesHi[date.getDay()];
+  const dayNameHi = dayOfWeekNamesHi[dayOfWeekNum];
 
-  const dateFormatted = date.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  let dateFormatted = '';
+  let weekdayLongEn = '';
+  try {
+    dateFormatted = date.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: timezone,
+    });
+    weekdayLongEn = date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      timeZone: timezone,
+    });
+  } catch {
+    dateFormatted = date.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    weekdayLongEn = date.toLocaleDateString('en-US', { weekday: 'long' });
+  }
 
   const abhijitStr = panchang.muhurtas.abhijitMuhurta
     ? `${formatTime(panchang.muhurtas.abhijitMuhurta.startTime)} - ${formatTime(panchang.muhurtas.abhijitMuhurta.endTime)}`
@@ -776,7 +811,7 @@ export function generateWhatsAppPanchangShare(
   if (!isHi) {
     return `🕉️ *Daily Vedic Panchang & Auspicious Muhurtas* 🕉️
 📍 *City:* ${locationName}
-📅 *Date:* ${dateFormatted} (${date.toLocaleDateString('en-US', { weekday: 'long' })})
+📅 *Date:* ${dateFormatted} (${weekdayLongEn})
 
 🚩 *Samvat:* Vikram ${panchang.samvat.vikramSamvat}
 🌸 *Month:* ${panchang.masa.purnimantaName} (${panchang.tithi.current.paksha} Paksha)

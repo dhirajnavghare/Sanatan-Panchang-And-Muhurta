@@ -43,8 +43,8 @@ export default function NotFoundScreen() {
           onPress={() => router.replace('/(tabs)' as any)}
           activeOpacity={0.85}
         >
-          <Ionicons name="home" size={20} color="#ffffff" />
-          <RNText style={styles.homeBtnText}>
+          <Ionicons name="home" size={20} color={theme.onPrimary} />
+          <RNText style={[styles.homeBtnText, { color: theme.onPrimary }]}>
             {isHi ? 'मुख्य पृष्ठ पर लौटें' : 'Go to Home Screen'}
           </RNText>
         </TouchableOpacity>

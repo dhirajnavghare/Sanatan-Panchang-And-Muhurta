@@ -14,7 +14,9 @@ export interface MuhurtaCategoryMeta {
   titleDevanagari: string;
   icon: string;
   description: string;
+  descriptionHi?: string;
   traditionalReference: string;
+  traditionalReferenceHi?: string;
 }
 
 export type MuhurtaSuitability = 'Optimal' | 'Good' | 'Average' | 'Inauspicious';

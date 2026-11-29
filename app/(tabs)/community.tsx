@@ -95,6 +95,7 @@ export default function CommunityScreen() {
   const [totalContributors, setTotalContributors] = useState<number>(0);
   const [isContributorsLoading, setIsContributorsLoading] = useState(true);
   const [contributorsError, setContributorsError] = useState<string | null>(null);
+  const [failedAvatars, setFailedAvatars] = useState<Record<number, boolean>>({});
 
 
   // 1. Feedback Form State
@@ -120,13 +121,28 @@ export default function CommunityScreen() {
 
   const formatApiError = useCallback(
     (err: unknown, fallbackEn: string, fallbackHi: string) => {
-      if (err instanceof ProjectApiError && err.code === 'OFFLINE_OR_TIMEOUT') {
-        return isHi
-          ? 'इंटरनेट से सम्पर्क नहीं हो पाया या अनुरोध समय समाप्त हुआ। कृपया नेटवर्क जाँचकर पुनः प्रयास करें।'
-          : 'Unable to reach server or request timed out. Check your internet connection and tap Retry.';
+      if (err instanceof ProjectApiError) {
+        if (err.code === 'OFFLINE_OR_TIMEOUT') {
+          return isHi
+            ? 'इंटरनेट से सम्पर्क नहीं हो पाया या अनुरोध समय समाप्त हुआ। कृपया नेटवर्क जाँचकर पुनः प्रयास करें।'
+            : 'Unable to reach server or request timed out. Check your internet connection and tap Retry.';
+        }
+        if (err.code === 'HTTP_ERROR') {
+          if (isHi) {
+            return err.status
+              ? `सर्वर त्रुटि (${err.status}): कृपया थोड़ी देर बाद पुनः प्रयास करें।`
+              : fallbackHi;
+          }
+          return err.message || fallbackEn;
+        }
+        if (err.code === 'INVALID_RESPONSE') {
+          return isHi
+            ? 'सर्वर से अमान्य उत्तर प्राप्त हुआ। कृपया थोड़ी देर बाद पुनः प्रयास करें।'
+            : err.message || fallbackEn;
+        }
       }
       if (err instanceof Error && err.message) {
-        return err.message;
+        return isHi ? fallbackHi : err.message;
       }
       return isHi ? fallbackHi : fallbackEn;
     },
@@ -255,18 +271,20 @@ export default function CommunityScreen() {
       Alert.alert(isHi ? 'त्रुटि' : 'Missing Information', msg);
       return;
     }
-    if (!feedbackEmail.trim()) {
-      const msg = isHi ? 'कृपया अपना ईमेल पता दर्ज करें।' : 'Please enter your email address.';
-      setFeedbackValidationError(msg);
-      Alert.alert(isHi ? 'त्रुटि' : 'Missing Email', msg);
-      return;
-    }
-    if (!EMAIL_REGEX.test(feedbackEmail.trim())) {
+    const trimmedEmail = feedbackEmail.trim();
+    if (trimmedEmail && !EMAIL_REGEX.test(trimmedEmail)) {
       const msg = isHi ? 'कृपया वैध ईमेल पता दर्ज करें।' : 'Please enter a valid email address.';
       setFeedbackValidationError(msg);
       Alert.alert(isHi ? 'अवैध ईमेल' : 'Invalid Email', msg);
       return;
     }
+
+    const platformUrl =
+      Platform.OS === 'ios'
+        ? 'ios-app://cc.sanatan.app/community'
+        : Platform.OS === 'web'
+          ? 'https://sanatan.cc/community'
+          : 'android-app://cc.sanatan.app/community';
 
     try {
       setIsFeedbackSubmitting(true);
@@ -276,8 +294,8 @@ export default function CommunityScreen() {
         category: feedbackCategory,
         message: feedbackMessage.trim(),
         user_name: feedbackName.trim() || 'App User',
-        user_email: feedbackEmail.trim(),
-        page_url: 'android-app://cc.sanatan.app/community',
+        ...(trimmedEmail ? { user_email: trimmedEmail } : {}),
+        page_url: platformUrl,
       });
 
       setFeedbackSuccess(
@@ -331,6 +349,12 @@ export default function CommunityScreen() {
     try {
       setIsIssueSubmitting(true);
       await triggerHaptic('tap', true).catch(() => {});
+      const platformUrl =
+        Platform.OS === 'ios'
+          ? 'ios-app://cc.sanatan.app/community'
+          : Platform.OS === 'web'
+            ? 'https://sanatan.cc/community'
+            : 'android-app://cc.sanatan.app/community';
       const res = await submitReportedIssue({
         title: issueTitle.trim(),
         description: issueDescription.trim(),
@@ -338,7 +362,7 @@ export default function CommunityScreen() {
         severity: issueSeverity,
         reporter_name: issueName.trim() || 'App User',
         reporter_email: issueEmail.trim(),
-        page_url: 'android-app://cc.sanatan.app/community',
+        page_url: platformUrl,
       });
 
       setIssueSuccess(
@@ -696,8 +720,15 @@ export default function CommunityScreen() {
                 return (
                   <View key={c.id} style={[styles.contributorCard, dynamicStyles.card]}>
                     <View style={styles.contributorHeader}>
-                      {c.avatar_url ? (
-                        <Image source={{ uri: c.avatar_url }} style={styles.avatarImg} />
+                      {c.avatar_url && !failedAvatars[c.id] ? (
+                        <Image
+                          source={{ uri: c.avatar_url }}
+                          style={styles.avatarImg}
+                          accessibilityLabel={c.name}
+                          onError={() =>
+                            setFailedAvatars((prev) => ({ ...prev, [c.id]: true }))
+                          }
+                        />
                       ) : (
                         <View style={[styles.avatarInitials, isLead ? { backgroundColor: Palette.primary } : { backgroundColor: '#6366f1' }]}>
                           <Text style={styles.avatarInitialsText}>{initials}</Text>
@@ -1012,10 +1043,10 @@ export default function CommunityScreen() {
                 </Text>
                 <View style={styles.chipsRow}>
                   {[
-                    { id: 'low', labelHi: '🟢 निम्न (Low)', labelEn: '🟢 Low', color: '#10b981' },
-                    { id: 'medium', labelHi: '🔵 मध्यम (Medium)', labelEn: '🔵 Medium', color: '#0284c7' },
-                    { id: 'high', labelHi: '🟠 उच्च (High)', labelEn: '🟠 High', color: '#f59e0b' },
-                    { id: 'critical', labelHi: '🔴 गम्भीर (Critical)', labelEn: '🔴 Critical', color: '#ef4444' },
+                    { id: 'low', labelHi: '🟢 निम्न', labelEn: '🟢 Low', color: '#10b981' },
+                    { id: 'medium', labelHi: '🔵 मध्यम', labelEn: '🔵 Medium', color: '#0284c7' },
+                    { id: 'high', labelHi: '🟠 उच्च', labelEn: '🟠 High', color: '#f59e0b' },
+                    { id: 'critical', labelHi: '🔴 गम्भीर', labelEn: '🔴 Critical', color: '#ef4444' },
                   ].map((s) => {
                     const isSelected = issueSeverity === s.id;
                     return (

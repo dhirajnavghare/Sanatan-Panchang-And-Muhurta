@@ -20,7 +20,14 @@ import {
   POPULAR_ISHTA_DEVATAS,
 } from '@/src/services/userProfile';
 import { triggerHaptic, playTempleBell } from '@/src/services/sacredAudio';
-import { COMFORT_TOUCH_TARGET, getAppTheme, MIN_TOUCH_TARGET } from '@/src/utils/theme';
+import {
+  COMFORT_TOUCH_TARGET,
+  displayGotraName,
+  displayIshtaDevataName,
+  displayProfileName,
+  getAppTheme,
+  MIN_TOUCH_TARGET,
+} from '@/src/utils/theme';
 import { AppButton } from './ui/AppButton';
 
 interface SacredProfileEditorModalProps {
@@ -70,9 +77,9 @@ function SacredProfileEditorContent({
   const insets = useSafeAreaInsets();
   const gotraRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const kuldeviRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [name, setName] = useState(profile.name);
-  const [gotra, setGotra] = useState(profile.gotra);
-  const [ishtaDevata, setIshtaDevata] = useState(profile.ishtaDevata);
+  const [name, setName] = useState(() => displayProfileName(profile.name, isHi));
+  const [gotra, setGotra] = useState(() => displayGotraName(profile.gotra, isHi));
+  const [ishtaDevata, setIshtaDevata] = useState(() => displayIshtaDevataName(profile.ishtaDevata, isHi));
   const [kuldevi, setKuldevi] = useState(profile.kuldeviOrDevata || '');
   const [audioEnabled, setAudioEnabled] = useState(profile.audioEnabled);
   const [hapticsEnabled, setHapticsEnabled] = useState(profile.hapticsEnabled);
@@ -89,8 +96,8 @@ function SacredProfileEditorContent({
       const updated: UserSacredProfile = {
         ...profile,
         name: name.trim() || (isHi ? 'साधक' : 'Sadhak'),
-        gotra: gotra.trim() || 'कश्यप',
-        ishtaDevata: ishtaDevata || 'Lord Shiva / Mahadeva',
+        gotra: gotra.trim() || (isHi ? 'कश्यप' : 'Kashyapa'),
+        ishtaDevata: ishtaDevata || displayIshtaDevataName('', isHi),
         kuldeviOrDevata: kuldevi.trim(),
         audioEnabled,
         hapticsEnabled,
@@ -204,8 +211,8 @@ function SacredProfileEditorContent({
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
                   <View style={styles.pillRow}>
                     {POPULAR_GOTRAS.map((g) => {
-                      const cleanG = g.split(' ')[0];
-                      const isSelected = gotra.includes(cleanG);
+                      const cleanG = displayGotraName(g, isHi);
+                      const isSelected = displayGotraName(gotra, isHi).toLowerCase() === cleanG.toLowerCase();
                       return (
                         <TouchableOpacity
                           key={g}
@@ -226,7 +233,7 @@ function SacredProfileEditorContent({
                               isSelected && [styles.quickPillTextActive, isDark && { color: theme.primary }],
                             ]}
                           >
-                            {g}
+                            {cleanG}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -303,7 +310,7 @@ function SacredProfileEditorContent({
               <View style={[styles.toggleRow, isDark && { borderBottomColor: theme.border }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.toggleTitle, isDark && { color: theme.text }]}>
-                    {isHi ? 'मन्दिर घंटी नाद (Bell Audio)' : 'Temple Bell Sound'}
+                    {isHi ? 'मन्दिर घंटी नाद' : 'Temple Bell Sound'}
                   </Text>
                   <Text style={[styles.toggleDesc, isDark && { color: theme.textSecondary }]}>
                     {isHi ? 'जप पूर्ण होने व पूजा पर पावन घंटी ध्वनि' : 'Resonant bell chime on mala completion'}
@@ -321,7 +328,7 @@ function SacredProfileEditorContent({
               <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.toggleTitle, isDark && { color: theme.text }]}>
-                    {isHi ? 'स्पर्श कम्पन (Haptic Feedback)' : 'Tactile Haptics'}
+                    {isHi ? 'स्पर्श कम्पन' : 'Tactile Haptics'}
                   </Text>
                   <Text style={[styles.toggleDesc, isDark && { color: theme.textSecondary }]}>
                     {isHi ? 'माला के प्रत्येक मनके पर हल्का स्पर्श कम्पन' : 'Gentle pulse on each mala bead'}
@@ -447,7 +454,7 @@ function SacredProfileEditorContent({
                   <View style={[styles.toggleRow, isDark && { borderBottomColor: theme.border }]}>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.toggleTitle, isDark && { color: theme.text }]}>
-                        {isHi ? '📝 नियोजित कार्य (To-Do) स्मरण' : '📝 Planned To-Do Reminders'}
+                        {isHi ? '📝 नियोजित कार्य स्मरण' : '📝 Planned To-Do Reminders'}
                       </Text>
                       <Text style={[styles.toggleDesc, isDark && { color: theme.textSecondary }]}>
                         {isHi ? 'मुहूर्त आरम्भ पर आपके जोड़े गए कार्यों का अलर्ट' : 'Alert with tasks planned in that time window'}

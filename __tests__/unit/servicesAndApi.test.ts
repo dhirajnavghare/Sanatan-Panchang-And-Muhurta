@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
@@ -142,6 +143,107 @@ describe('Project API, Audio, Notifications & DayPlanner Unit Tests', () => {
       ).rejects.toMatchObject({
         code: 'INVALID_RESPONSE',
       });
+    });
+
+    it('sanitizes HTML error pages, unwraps JSON errors, rejects success=false envelopes, and omits blank email', async () => {
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 502,
+        text: async () => '<!DOCTYPE html><html><body><h1>502 Bad Gateway</h1></body></html>',
+      });
+      await expect(fetchPublicChangelog()).rejects.toMatchObject({
+        code: 'HTTP_ERROR',
+        status: 502,
+        message: 'Failed to fetch changelog (502): Service temporarily unavailable (HTTP 502)',
+      });
+
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        text: async () => JSON.stringify({ success: false, error: 'Too many requests, try shortly' }),
+      });
+      await expect(fetchPublicContributors()).rejects.toMatchObject({
+        code: 'HTTP_ERROR',
+        status: 429,
+        message: 'Failed to fetch contributors (429): Too many requests, try shortly',
+      });
+
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: false, error: 'Maintenance window active' }),
+      });
+      await expect(fetchPublicChangelog()).rejects.toMatchObject({
+        code: 'INVALID_RESPONSE',
+        message: 'Failed to fetch changelog: Maintenance window active',
+      });
+
+      let capturedBody: Record<string, unknown> = {};
+      globalThis.fetch = jest.fn().mockImplementationOnce(async (_url: string, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return { ok: true, status: 200, json: async () => ({ success: true, feedbackId: 909 }) };
+      });
+      await submitUserFeedback({
+        rating: 5,
+        category: 'praise',
+        message: 'Works great offline',
+        user_name: 'Sadhak',
+        user_email: '   ',
+      });
+      expect('user_email' in capturedBody).toBe(false);
+
+      // Empty HTTP error text + non-object JSON payload + Platform variants
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        text: async () => '   ',
+      });
+      await expect(fetchPublicChangelog()).rejects.toMatchObject({
+        code: 'HTTP_ERROR',
+        status: 503,
+        message: 'Failed to fetch changelog (503): Server returned HTTP 503',
+      });
+
+      globalThis.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => null,
+      });
+      await expect(fetchPublicContributors()).rejects.toMatchObject({
+        code: 'INVALID_RESPONSE',
+      });
+
+      const originalOs = Platform.OS;
+      Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+      let webBody: Record<string, unknown> = {};
+      globalThis.fetch = jest.fn().mockImplementationOnce(async (_url: string, init?: RequestInit) => {
+        webBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return { ok: true, status: 200, json: async () => ({ success: true, feedbackId: 910 }) };
+      });
+      await submitUserFeedback({
+        rating: 5,
+        category: 'general',
+        message: 'Web test',
+        user_name: 'Sadhak',
+      });
+      expect(webBody.page_url).toBe('https://sanatan.cc/feedback');
+
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      let androidBody: Record<string, unknown> = {};
+      globalThis.fetch = jest.fn().mockImplementationOnce(async (_url: string, init?: RequestInit) => {
+        androidBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return { ok: true, status: 200, json: async () => ({ success: true, issueId: 911 }) };
+      });
+      await submitReportedIssue({
+        title: 'Android bug',
+        description: 'Details',
+        steps_to_reproduce: 'Steps',
+        severity: 'low',
+        reporter_name: 'Tester',
+        reporter_email: 't@sanatan.cc',
+      });
+      expect(androidBody.page_url).toBe('android-app://cc.sanatan.app/issues');
+      Object.defineProperty(Platform, 'OS', { value: originalOs, configurable: true });
     });
   });
 

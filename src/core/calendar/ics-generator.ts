@@ -1,5 +1,6 @@
 import { FestivalTimelineItem } from '../festivals/types';
 import { GeoLocation } from '../panchang/types';
+import { cleanPujaMuhurta } from '../i18n/formatters';
 
 export interface CalendarExportOptions {
   title?: string;
@@ -80,10 +81,12 @@ export function generateIcsCalendar(
 
     const descParts: string[] = [];
     if (isHi) {
-      descParts.push(`तिथी: ${item.tithiNameDevanagari} (${item.paksha === 'Shukla' ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष'})`);
+      descParts.push(`तिथि: ${item.tithiNameDevanagari} (${item.paksha === 'Shukla' ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष'})`);
       descParts.push(`मास: ${item.masaNameDevanagari} • ऋतु: ${item.rituDevanagari}`);
-      if (item.pujaMuhurta) descParts.push(`पूजा मुहूर्त: ${item.pujaMuhurta}`);
-      if (item.significance) descParts.push(`महत्त्व: ${item.significance}`);
+      const muhurtaHi = item.pujaMuhurtaHi || cleanPujaMuhurta(item.pujaMuhurta, true);
+      if (muhurtaHi) descParts.push(`पूजा मुहूर्त: ${muhurtaHi}`);
+      const sigHi = item.significanceHi || item.significance;
+      if (sigHi) descParts.push(`महत्त्व: ${sigHi}`);
       descParts.push(`दैनिक पञ्चाङ्ग: https://sanatan.cc/panchang?date=${item.date}`);
     } else {
       descParts.push(`Tithi: ${item.tithiName} (${item.paksha} Paksha)`);
@@ -138,10 +141,12 @@ export function generateGoogleCalendarUrl(
 
   const descParts: string[] = [];
   if (isHi) {
-    descParts.push(`तिथी: ${item.tithiNameDevanagari} (${item.paksha === 'Shukla' ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष'})`);
+    descParts.push(`तिथि: ${item.tithiNameDevanagari} (${item.paksha === 'Shukla' ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष'})`);
     descParts.push(`मास: ${item.masaNameDevanagari}`);
-    if (item.pujaMuhurta) descParts.push(`पूजा मुहूर्त: ${item.pujaMuhurta}`);
-    if (item.significance) descParts.push(`महत्त्व: ${item.significance}`);
+    const muhurtaHi = item.pujaMuhurtaHi || cleanPujaMuhurta(item.pujaMuhurta, true);
+    if (muhurtaHi) descParts.push(`पूजा मुहूर्त: ${muhurtaHi}`);
+    const sigHi = item.significanceHi || item.significance;
+    if (sigHi) descParts.push(`महत्त्व: ${sigHi}`);
     descParts.push(`विस्तृत पञ्चाङ्ग: https://sanatan.cc/panchang?date=${item.date}`);
   } else {
     descParts.push(`Tithi: ${item.tithiName} (${item.paksha} Paksha)`);

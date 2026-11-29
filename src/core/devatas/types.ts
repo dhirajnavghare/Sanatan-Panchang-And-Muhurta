@@ -12,15 +12,19 @@ export type DeityTradition =
 
 export interface DeityMantra {
   title: string;
+  titleHi?: string;
   devanagari: string;
   transliteration: string;
   meaning: string;
+  meaningHi?: string;
 }
 
 export interface DeityTemple {
   name: string;
+  nameHi?: string;
   location: string;
   significance: string;
+  significanceHi?: string;
 }
 
 export interface DeityRecord {
@@ -34,9 +38,12 @@ export interface DeityRecord {
   avatarOf?: string;
   consort?: string;
   vahana?: string; // Divine mount (e.g. Nandi, Garuda, Tiger, Mouse)
+  vahanaHi?: string;
   ayudhas?: string[]; // Weapons / Implements (e.g. Trishula, Sudarshana Chakra)
   abode?: string; // Kailash, Vaikuntha, etc.
+  abodeHi?: string;
   sacredDay: string; // e.g. "Monday (Somavara)", "Ekadashi / Saturday"
+  sacredDayHi?: string;
   sacredTithi: string; // e.g. "Chaturdashi (Pradosha)", "Ekadashi"
   panchangTithiLink?: string; // Query for Panchang
   associatedFestivals: string[]; // e.g. ["Maha Shivaratri", "Pradosh Vrat"]
@@ -47,6 +54,7 @@ export interface DeityRecord {
     accentGlow: string;
   };
   tatva: string; // Philosophical / Vedic essence
+  tatvaHi?: string;
   iconography: string; // Symbolism of physical forms
   keyMantras: DeityMantra[];
   majorTemples: DeityTemple[];

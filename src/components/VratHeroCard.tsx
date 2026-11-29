@@ -68,7 +68,9 @@ export const VratHeroCard: React.FC<VratHeroCardProps> = ({
               </Text>
               <Text style={[styles.metricValue, isDark && { color: theme.text }]}>
                 {vrat.moonriseTime}{' '}
-                {vrat.moonriseCountdown ? `• ${vrat.moonriseCountdown}` : ''}
+                {(isHi ? (vrat.moonriseCountdownHi ?? vrat.moonriseCountdown) : (vrat.moonriseCountdownEn ?? vrat.moonriseCountdown))
+                  ? `• ${isHi ? (vrat.moonriseCountdownHi ?? vrat.moonriseCountdown) : (vrat.moonriseCountdownEn ?? vrat.moonriseCountdown)}`
+                  : ''}
               </Text>
             </View>
           </View>

@@ -209,4 +209,19 @@ describe('Home Screen (Panchang / Index) - Complete UI Interaction Tests', () =>
 
     expect(screen.queryByTestId('planner-view-mode-container')).toBeNull();
   });
+
+  it('omits "आज" / "Today" prefix in sub-bar date when a non-today date is selected from the 7-day strip', async () => {
+    await renderScreen();
+
+    // Initially shows "आज ..." or "Today ..." for today
+    expect(screen.getAllByText(/^(आज|Today) /).length).toBeGreaterThanOrEqual(1);
+
+    const nonTodayPill = screen.queryByTestId('day-pill-0') || screen.getByTestId('day-pill-1');
+    await act(async () => {
+      fireEvent.press(nonTodayPill);
+    });
+
+    // After switching away from today, sub-bar must no longer label it "आज ..." / "Today ..."
+    expect(screen.queryByText(/^(आज|Today) /)).toBeNull();
+  });
 });

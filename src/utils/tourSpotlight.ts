@@ -125,13 +125,30 @@ export function computeTooltipLayout({
 
   let placement: 'top' | 'bottom' | 'left' | 'right' = 'bottom';
 
+  const availableViewportSpan = Math.max(
+    120,
+    effectiveBottom - effectiveTop - beaconHeight - gap * 2
+  );
+  const isTallTarget = highlight.height > availableViewportSpan * 0.48;
+  const preferredMinClearance = Math.min(240, Math.round(availableViewportSpan * 0.45));
+
   if (preferredPlacement === 'right' && availRight >= 240) {
     placement = 'right';
   } else if (preferredPlacement === 'left' && availLeft >= 240) {
     placement = 'left';
-  } else if (preferredPlacement === 'top' && (availAbove >= 170 || availAbove >= availBelow)) {
+  } else if (
+    preferredPlacement === 'top' &&
+    (isTallTarget
+      ? availBelow < 320 || availAbove >= availBelow
+      : availAbove >= preferredMinClearance || availAbove >= availBelow)
+  ) {
     placement = 'top';
-  } else if (preferredPlacement === 'bottom' && (availBelow >= 170 || availBelow >= availAbove)) {
+  } else if (
+    preferredPlacement === 'bottom' &&
+    (isTallTarget
+      ? availAbove < 320 || availBelow >= availAbove
+      : availBelow >= preferredMinClearance || availBelow >= availAbove)
+  ) {
     placement = 'bottom';
   } else {
     // Auto placement: support side placement on wide tablets/landscape when helpful,
@@ -177,17 +194,25 @@ export function computeTooltipLayout({
     };
   }
 
+  // Keep strict zero-overlap for compact controls even when keyboard reduces space (160dp+),
+  // while reserving generous readable card height (~390dp) when highlighting very tall containers.
+  const zeroOverlapBudget = isTallTarget
+    ? Math.min(365, Math.round(availableViewportSpan * 0.56))
+    : 160;
+  const adaptiveMinBudget = isTallTarget
+    ? Math.min(395, availableViewportSpan)
+    : Math.min(285, availableViewportSpan);
+
   if (placement === 'bottom') {
-    // Zero-overlap guarantee when space exists below; only shift up if target consumes ~full screen
+    // Zero-overlap guarantee when space exists below; keep enough card room when target spans ~full screen
     const rawBeaconTop = hBottom + gap;
-    const minCardBudget = 120;
-    const maxAllowedBeaconTop = effectiveBottom - beaconHeight - gap - minCardBudget;
+    const maxAllowedBeaconTop = effectiveBottom - beaconHeight - gap - adaptiveMinBudget;
     const beaconTop =
-      availBelow >= minCardBudget
+      availBelow >= zeroOverlapBudget
         ? rawBeaconTop
         : Math.max(effectiveTop + 4, maxAllowedBeaconTop);
     const cardTop = beaconTop + beaconHeight + gap;
-    const maxCardHeight = Math.max(minCardBudget, effectiveBottom - cardTop - 4);
+    const maxCardHeight = Math.max(120, effectiveBottom - cardTop - 4);
 
     return {
       placement: 'bottom',
@@ -204,15 +229,14 @@ export function computeTooltipLayout({
   }
 
   // placement === 'top'
-  const minCardBudget = 120;
   const rawBeaconTop = hY - gap - beaconHeight;
-  const minAllowedBeaconTop = effectiveTop + minCardBudget + gap;
+  const minAllowedBeaconTop = effectiveTop + adaptiveMinBudget + gap;
   const beaconTop =
-    availAbove >= minCardBudget
+    availAbove >= zeroOverlapBudget
       ? rawBeaconTop
       : Math.min(effectiveBottom - beaconHeight - 4, minAllowedBeaconTop);
   const cardBottomEdgeY = beaconTop - gap;
-  const maxCardHeight = Math.max(minCardBudget, cardBottomEdgeY - effectiveTop);
+  const maxCardHeight = Math.max(120, cardBottomEdgeY - effectiveTop);
   const bottomOffset = Math.max(safeBottom, screenHeight - cardBottomEdgeY);
 
   return {
@@ -371,16 +395,14 @@ export function getStepSpotlightRect(
         borderRadius: 18,
       };
 
-    case 'planner-tab-core': {
-      const tabW = (screenWidth - 32 - 16) / 3;
+    case 'planner-tab-core':
       return {
         x: 16,
         y: topOffset + 314,
-        width: tabW,
+        width: screenWidth - 32,
         height: 44,
         borderRadius: 12,
       };
-    }
 
     case 'planner-tab-all': {
       const tabW = (screenWidth - 32 - 16) / 3;
@@ -392,6 +414,15 @@ export function getStepSpotlightRect(
         borderRadius: 12,
       };
     }
+
+    case 'planner-slot-summary':
+      return {
+        x: 16,
+        y: topOffset + 372,
+        width: screenWidth - 32,
+        height: 156,
+        borderRadius: 16,
+      };
 
     case 'planner-first-slot-card':
       return {
@@ -451,6 +482,15 @@ export function getStepSpotlightRect(
       };
 
     // --- TAB 3: पर्व-व्रत (FESTIVALS) ---
+    case 'festivals-year-switcher':
+      return {
+        x: 16,
+        y: topOffset + 62,
+        width: Math.max(180, screenWidth - 196),
+        height: 48,
+        borderRadius: 14,
+      };
+
     case 'festival-search-input':
       return {
         x: 16,
@@ -556,9 +596,9 @@ export function getStepSpotlightRect(
     case 'settings-meridian-btn':
       return {
         x: 16,
-        y: topOffset + 320,
+        y: topOffset + 256,
         width: screenWidth - 32,
-        height: 68,
+        height: 136,
         borderRadius: 16,
       };
 

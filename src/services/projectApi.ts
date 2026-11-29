@@ -4,10 +4,44 @@
  * Uses public publishable project key (overridable via EXPO_PUBLIC_SANATAN_PROJECT_KEY).
  */
 
+import { Platform } from 'react-native';
+
 const BASE_URL = 'https://dhirajnavghare.com/api/v1/public';
 const PUBLIC_PROJECT_KEY =
   process.env.EXPO_PUBLIC_SANATAN_PROJECT_KEY || 'pk_live_7z3v2fjl8iwpxtn2';
 const DEFAULT_TIMEOUT_MS = 10000;
+
+function getDefaultPageUrl(section: 'feedback' | 'issues'): string {
+  if (Platform.OS === 'ios') return `ios-app://cc.sanatan.app/${section}`;
+  if (Platform.OS === 'web') return `https://sanatan.cc/${section}`;
+  return `android-app://cc.sanatan.app/${section}`;
+}
+
+function extractSafeHttpErrorMessage(rawText: string, status: number): string {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return `Server returned HTTP ${status}`;
+  }
+  try {
+    const parsed = JSON.parse(trimmed) as { error?: unknown; message?: unknown };
+    const candidate =
+      typeof parsed?.error === 'string'
+        ? parsed.error
+        : typeof parsed?.message === 'string'
+          ? parsed.message
+          : '';
+    if (candidate.trim()) {
+      return candidate.trim().slice(0, 180);
+    }
+  } catch {
+    // Non-JSON response body
+  }
+  if (/<!doctype|<html|<head|<body|<script/i.test(trimmed)) {
+    return `Service temporarily unavailable (HTTP ${status})`;
+  }
+  const cleanText = trimmed.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return cleanText ? cleanText.slice(0, 180) : `Server returned HTTP ${status}`;
+}
 
 export class ProjectApiError extends Error {
   public readonly code: 'OFFLINE_OR_TIMEOUT' | 'HTTP_ERROR' | 'INVALID_RESPONSE';
@@ -58,15 +92,31 @@ async function fetchWithTimeout(
 async function parseJsonResponse<T>(response: Response, fallbackLabel: string): Promise<T> {
   if (!response.ok) {
     const errorText = await response.text().catch(() => 'Network error');
+    const safeDetail = extractSafeHttpErrorMessage(errorText, response.status);
     throw new ProjectApiError(
-      `${fallbackLabel} (${response.status}): ${errorText}`,
+      `${fallbackLabel} (${response.status}): ${safeDetail}`,
       'HTTP_ERROR',
       response.status
     );
   }
   try {
-    return (await response.json()) as T;
-  } catch {
+    const data = (await response.json()) as unknown;
+    if (!data || typeof data !== 'object') {
+      throw new ProjectApiError(`${fallbackLabel}: Invalid server response`, 'INVALID_RESPONSE');
+    }
+    const maybeEnvelope = data as { success?: unknown; error?: unknown; message?: unknown };
+    if (maybeEnvelope.success === false) {
+      const serverErr =
+        typeof maybeEnvelope.error === 'string'
+          ? maybeEnvelope.error
+          : typeof maybeEnvelope.message === 'string'
+            ? maybeEnvelope.message
+            : 'Request rejected by server';
+      throw new ProjectApiError(`${fallbackLabel}: ${serverErr}`, 'INVALID_RESPONSE', response.status);
+    }
+    return data as T;
+  } catch (err) {
+    if (err instanceof ProjectApiError) throw err;
     throw new ProjectApiError(`${fallbackLabel}: Invalid server response`, 'INVALID_RESPONSE');
   }
 }
@@ -123,7 +173,7 @@ export interface FeedbackPayload {
   category: FeedbackCategory;
   message: string;
   user_name: string;
-  user_email: string;
+  user_email?: string;
   page_url?: string;
 }
 
@@ -155,6 +205,7 @@ export interface IssueResponse {
  * 1. Submit User Feedback (POST /api/v1/public/feedback)
  */
 export async function submitUserFeedback(payload: FeedbackPayload): Promise<FeedbackResponse> {
+  const trimmedEmail = payload.user_email?.trim();
   const response = await fetchWithTimeout(`${BASE_URL}/feedback`, {
     method: 'POST',
     headers: {
@@ -162,8 +213,12 @@ export async function submitUserFeedback(payload: FeedbackPayload): Promise<Feed
       'x-project-key': PUBLIC_PROJECT_KEY,
     },
     body: JSON.stringify({
-      ...payload,
-      page_url: payload.page_url || 'android-app://cc.sanatan.app/feedback',
+      rating: payload.rating,
+      category: payload.category,
+      message: payload.message,
+      user_name: payload.user_name,
+      ...(trimmedEmail ? { user_email: trimmedEmail } : {}),
+      page_url: payload.page_url || getDefaultPageUrl('feedback'),
     }),
   });
 
@@ -182,7 +237,7 @@ export async function submitReportedIssue(payload: IssuePayload): Promise<IssueR
     },
     body: JSON.stringify({
       ...payload,
-      page_url: payload.page_url || 'android-app://cc.sanatan.app/issues',
+      page_url: payload.page_url || getDefaultPageUrl('issues'),
     }),
   });
 

@@ -315,7 +315,7 @@
                                     "fontWeight": "600"
                                   },
                                   "children": [
-                                    "Ujjain"
+                                    "उज्जैन"
                                   ]
                                 },
                                 {
@@ -2288,7 +2288,7 @@
                                         "fontWeight": "800"
                                       },
                                       "children": [
-                                        "🗓️ आज की दिन योजना (Day Planner)"
+                                        "🗓️ आज की दिन योजना"
                                       ]
                                     },
                                     {
@@ -2308,17 +2308,17 @@
                             },
                             {
                               "type": "View",
-                              "style": {
-                                "backgroundColor": "#27272a",
-                                "borderRadius": 14,
-                                "flexDirection": "row",
-                                "flexWrap": "wrap",
-                                "gap": 8,
-                                "padding": 4
-                              },
                               "children": [
                                 {
                                   "type": "View",
+                                  "style": {
+                                    "backgroundColor": "#27272a",
+                                    "borderRadius": 14,
+                                    "flexDirection": "row",
+                                    "flexWrap": "wrap",
+                                    "gap": 8,
+                                    "padding": 4
+                                  },
                                   "children": [
                                     {
                                       "type": "View",
@@ -2332,8 +2332,7 @@
                                         "minHeight": 44,
                                         "opacity": 1,
                                         "paddingHorizontal": 10,
-                                        "paddingVertical": 8,
-                                        "width": "100%"
+                                        "paddingVertical": 8
                                       },
                                       "children": [
                                         {
@@ -2348,12 +2347,7 @@
                                           ]
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "children": [
+                                    },
                                     {
                                       "type": "View",
                                       "testID": "planner-tab-all",
@@ -2366,8 +2360,7 @@
                                         "minHeight": 44,
                                         "opacity": 1,
                                         "paddingHorizontal": 10,
-                                        "paddingVertical": 8,
-                                        "width": "100%"
+                                        "paddingVertical": 8
                                       },
                                       "children": [
                                         {
@@ -2382,37 +2375,37 @@
                                           ]
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "children": [
+                                    },
                                     {
                                       "type": "View",
-                                      "testID": "planner-tab-planned",
-                                      "role": "tab",
-                                      "style": {
-                                        "backgroundColor": "transparent",
-                                        "borderColor": "transparent",
-                                        "borderRadius": 10,
-                                        "borderWidth": 1,
-                                        "minHeight": 44,
-                                        "opacity": 1,
-                                        "paddingHorizontal": 10,
-                                        "paddingVertical": 8,
-                                        "width": "100%"
-                                      },
                                       "children": [
                                         {
-                                          "type": "Text",
+                                          "type": "View",
+                                          "testID": "planner-tab-planned",
+                                          "role": "tab",
                                           "style": {
-                                            "color": "#d4d4d8",
-                                            "fontSize": 13,
-                                            "fontWeight": "700"
+                                            "backgroundColor": "transparent",
+                                            "borderColor": "transparent",
+                                            "borderRadius": 10,
+                                            "borderWidth": 1,
+                                            "minHeight": 44,
+                                            "opacity": 1,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 8,
+                                            "width": "100%"
                                           },
                                           "children": [
-                                            "✍️ नियोजित (0)"
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#d4d4d8",
+                                                "fontSize": 13,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "✍️ नियोजित (0)"
+                                              ]
+                                            }
                                           ]
                                         }
                                       ]
@@ -2444,10 +2437,6 @@
                           "children": [
                             {
                               "type": "View",
-                              "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
-                              },
                               "children": [
                                 {
                                   "type": "View",
@@ -2456,95 +2445,112 @@
                                   },
                                   "children": [
                                     {
-                                      "type": "Text",
+                                      "type": "View",
                                       "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
-                                        "fontWeight": "700"
+                                        "backgroundColor": "transparent",
+                                        "flexDirection": "row"
                                       },
                                       "children": [
-                                        "05:03 AM",
-                                        " - ",
-                                        "05:56 AM"
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "transparent"
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#f59e0b",
+                                                "fontSize": 13.5,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "05:03 AM",
+                                                " - ",
+                                                "05:56 AM"
+                                              ]
+                                            },
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#fafafa",
+                                                "fontSize": 16.5,
+                                                "fontWeight": "800"
+                                              },
+                                              "children": [
+                                                "ब्रह्म मुहूर्त (अमृत वेला)"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "flexDirection": "row",
+                                            "flexWrap": "wrap",
+                                            "gap": 6
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "View",
+                                              "style": {
+                                                "backgroundColor": "rgba(16, 185, 129, 0.14)",
+                                                "borderRadius": 8,
+                                                "paddingHorizontal": 9,
+                                                "paddingVertical": 4
+                                              },
+                                              "children": [
+                                                {
+                                                  "type": "Text",
+                                                  "style": {
+                                                    "color": "#6ee7b7",
+                                                    "fontSize": 12,
+                                                    "fontWeight": "700"
+                                                  },
+                                                  "children": [
+                                                    "🌟 महाशुभ"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
                                       ]
                                     },
                                     {
-                                      "type": "Text",
-                                      "style": {
-                                        "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
-                                      },
-                                      "children": [
-                                        "ब्रह्म मुहूर्त (अमृत वेला)"
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
-                                  },
-                                  "children": [
-                                    {
                                       "type": "View",
                                       "style": {
-                                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
+                                        "backgroundColor": "#16161c",
+                                        "borderColor": "#27272a",
+                                        "borderRadius": 12,
+                                        "borderWidth": 1,
+                                        "padding": 12
                                       },
                                       "children": [
                                         {
                                           "type": "Text",
                                           "style": {
-                                            "color": "#6ee7b7",
-                                            "fontSize": 12,
+                                            "color": "#d4d4d8",
+                                            "fontSize": 13,
                                             "fontWeight": "700"
                                           },
                                           "children": [
-                                            "🌟 महाशुभ"
+                                            "💡 यह समय किस कार्य के लिए है:"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 14,
+                                            "fontWeight": "500"
+                                          },
+                                          "children": [
+                                            "सृष्टि की शुद्धतम सात्विक ऊर्जा। ध्यान, प्राणायाम, मन्त्र जप, वेद-गीता स्वाध्याय एवं आत्म-चिंतन हेतु सर्वोत्तम समय।"
                                           ]
                                         }
                                       ]
                                     }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "#16161c",
-                                "borderColor": "#27272a",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "💡 यह समय किस कार्य के लिए है:"
-                                  ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#fafafa",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
-                                  },
-                                  "children": [
-                                    "सृष्टि की शुद्धतम सात्विक ऊर्जा। ध्यान, प्राणायाम, मन्त्र जप, वेद-गीता स्वाध्याय एवं आत्म-चिंतन हेतु सर्वोत्तम समय।"
                                   ]
                                 }
                               ]
@@ -2703,106 +2709,114 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
+                                "backgroundColor": "transparent"
                               },
                               "children": [
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "transparent"
+                                    "backgroundColor": "transparent",
+                                    "flexDirection": "row"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#f59e0b",
+                                            "fontSize": 13.5,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "05:56 AM",
+                                            " - ",
+                                            "06:49 AM"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 16.5,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "उषा काल व प्रातः संध्या (सूर्य अर्घ्य)"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "flexDirection": "row",
+                                        "flexWrap": "wrap",
+                                        "gap": 6
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "rgba(2, 132, 199, 0.14)",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#7dd3fc",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "✨ शुभ"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
+                                    "backgroundColor": "#16161c",
+                                    "borderColor": "#27272a",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "padding": 12
                                   },
                                   "children": [
                                     {
                                       "type": "Text",
                                       "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
+                                        "color": "#d4d4d8",
+                                        "fontSize": 13,
                                         "fontWeight": "700"
                                       },
                                       "children": [
-                                        "05:56 AM",
-                                        " - ",
-                                        "06:49 AM"
+                                        "💡 यह समय किस कार्य के लिए है:"
                                       ]
                                     },
                                     {
                                       "type": "Text",
                                       "style": {
                                         "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
+                                        "fontSize": 14,
+                                        "fontWeight": "500"
                                       },
                                       "children": [
-                                        "उषा काल व प्रातः संध्या (सूर्य अर्घ्य)"
+                                        "उषा काल: शौच, दन्तधावन, स्नान, सूर्य अर्घ्य, गायत्री जप, मन्दिर पूजा, दीप प्रज्वलन व दिन के शुभ संकल्प हेतु उपयुक्त।"
                                       ]
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "rgba(2, 132, 199, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "color": "#7dd3fc",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
-                                          },
-                                          "children": [
-                                            "✨ शुभ"
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "#16161c",
-                                "borderColor": "#27272a",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "💡 यह समय किस कार्य के लिए है:"
-                                  ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#fafafa",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
-                                  },
-                                  "children": [
-                                    "उषा काल: शौच, दन्तधावन, स्नान, सूर्य अर्घ्य, गायत्री जप, मन्दिर पूजा, दीप प्रज्वलन व दिन के शुभ संकल्प हेतु उपयुक्त।"
                                   ]
                                 }
                               ]
@@ -2956,106 +2970,114 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
+                                "backgroundColor": "transparent"
                               },
                               "children": [
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "transparent"
+                                    "backgroundColor": "transparent",
+                                    "flexDirection": "row"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#f59e0b",
+                                            "fontSize": 13.5,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "08:10 AM",
+                                            " - ",
+                                            "09:31 AM"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 16.5,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "शुभ चौघड़िया (शुभ)"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "flexDirection": "row",
+                                        "flexWrap": "wrap",
+                                        "gap": 6
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "rgba(2, 132, 199, 0.14)",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#7dd3fc",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "✨ शुभ"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
+                                    "backgroundColor": "#16161c",
+                                    "borderColor": "#27272a",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "padding": 12
                                   },
                                   "children": [
                                     {
                                       "type": "Text",
                                       "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
+                                        "color": "#d4d4d8",
+                                        "fontSize": 13,
                                         "fontWeight": "700"
                                       },
                                       "children": [
-                                        "08:10 AM",
-                                        " - ",
-                                        "09:31 AM"
+                                        "💡 यह समय किस कार्य के लिए है:"
                                       ]
                                     },
                                     {
                                       "type": "Text",
                                       "style": {
                                         "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
+                                        "fontSize": 14,
+                                        "fontWeight": "500"
                                       },
                                       "children": [
-                                        "शुभ चौघड़िया (शुभ)"
+                                        "शुभ समय: धार्मिक उत्सव, महत्वपूर्ण बैठक, नए सम्बन्ध निर्माण व कार्य सम्पादन।"
                                       ]
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "rgba(2, 132, 199, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "color": "#7dd3fc",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
-                                          },
-                                          "children": [
-                                            "✨ शुभ"
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "#16161c",
-                                "borderColor": "#27272a",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "💡 यह समय किस कार्य के लिए है:"
-                                  ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#fafafa",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
-                                  },
-                                  "children": [
-                                    "शुभ समय: धार्मिक उत्सव, महत्वपूर्ण बैठक, नए सम्बन्ध निर्माण व कार्य सम्पादन।"
                                   ]
                                 }
                               ]
@@ -3209,106 +3231,114 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
+                                "backgroundColor": "transparent"
                               },
                               "children": [
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "transparent"
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "Text",
-                                      "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
-                                        "fontWeight": "700"
-                                      },
-                                      "children": [
-                                        "09:31 AM",
-                                        " - ",
-                                        "10:53 AM"
-                                      ]
-                                    },
-                                    {
-                                      "type": "Text",
-                                      "style": {
-                                        "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
-                                      },
-                                      "children": [
-                                        "राहु काल (सावधानी वेला • रोग)"
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
+                                    "backgroundColor": "transparent",
+                                    "flexDirection": "row"
                                   },
                                   "children": [
                                     {
                                       "type": "View",
                                       "style": {
-                                        "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
+                                        "backgroundColor": "transparent"
                                       },
                                       "children": [
                                         {
                                           "type": "Text",
                                           "style": {
-                                            "color": "#fca5a5",
-                                            "fontSize": 12,
+                                            "color": "#f59e0b",
+                                            "fontSize": 13.5,
                                             "fontWeight": "700"
                                           },
                                           "children": [
-                                            "⚠️ त्याज्य"
+                                            "09:31 AM",
+                                            " - ",
+                                            "10:53 AM"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 16.5,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "राहु काल (सावधानी वेला • रोग)"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "flexDirection": "row",
+                                        "flexWrap": "wrap",
+                                        "gap": 6
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "rgba(239, 68, 68, 0.14)",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#fca5a5",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "⚠️ त्याज्य"
+                                              ]
+                                            }
                                           ]
                                         }
                                       ]
                                     }
                                   ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                                "borderColor": "rgba(239, 68, 68, 0.35)",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "⚠️ इस समय क्या न करें:"
-                                  ]
                                 },
                                 {
-                                  "type": "Text",
+                                  "type": "View",
                                   "style": {
-                                    "color": "#fca5a5",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
+                                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
+                                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "padding": 12
                                   },
                                   "children": [
-                                    "त्याज्य समय: नया उद्यम आरम्भ, धन निवेश, यात्रा या शुभ कार्य कदापि न करें। केवल विश्राम व नियमित कर्म करें।"
+                                    {
+                                      "type": "Text",
+                                      "style": {
+                                        "color": "#d4d4d8",
+                                        "fontSize": 13,
+                                        "fontWeight": "700"
+                                      },
+                                      "children": [
+                                        "⚠️ इस समय क्या न करें:"
+                                      ]
+                                    },
+                                    {
+                                      "type": "Text",
+                                      "style": {
+                                        "color": "#fca5a5",
+                                        "fontSize": 14,
+                                        "fontWeight": "500"
+                                      },
+                                      "children": [
+                                        "त्याज्य समय: नया उद्यम आरम्भ, धन निवेश, यात्रा या शुभ कार्य कदापि न करें। केवल विश्राम व नियमित कर्म करें।"
+                                      ]
+                                    }
                                   ]
                                 }
                               ]
@@ -3462,128 +3492,136 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
+                                "backgroundColor": "transparent"
                               },
                               "children": [
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "transparent"
+                                    "backgroundColor": "transparent",
+                                    "flexDirection": "row"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#f59e0b",
+                                            "fontSize": 13.5,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "11:52 AM",
+                                            " - ",
+                                            "12:36 PM"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 16.5,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "अभिजित मुहूर्त (महाशुभ विजय काल)"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "flexDirection": "row",
+                                        "flexWrap": "wrap",
+                                        "gap": 6
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "#fef3c7",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#b45309",
+                                                "fontSize": 12,
+                                                "fontWeight": "800"
+                                              },
+                                              "children": [
+                                                "● अभी सक्रिय"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "rgba(16, 185, 129, 0.14)",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#6ee7b7",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "🌟 महाशुभ"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
+                                    "backgroundColor": "#16161c",
+                                    "borderColor": "#27272a",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "padding": 12
                                   },
                                   "children": [
                                     {
                                       "type": "Text",
                                       "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
+                                        "color": "#d4d4d8",
+                                        "fontSize": 13,
                                         "fontWeight": "700"
                                       },
                                       "children": [
-                                        "11:52 AM",
-                                        " - ",
-                                        "12:36 PM"
+                                        "💡 यह समय किस कार्य के लिए है:"
                                       ]
                                     },
                                     {
                                       "type": "Text",
                                       "style": {
                                         "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
+                                        "fontSize": 14,
+                                        "fontWeight": "500"
                                       },
                                       "children": [
-                                        "अभिजित मुहूर्त (महाशुभ विजय काल)"
+                                        "भगवान विष्णु का परम प्रिय काल। समस्त दोषों का शमन; अति महत्वपूर्ण निर्णय, नया अनुबंध हस्ताक्षर व प्रमुख कार्य शुभारम्भ।"
                                       ]
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "#fef3c7",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "color": "#b45309",
-                                            "fontSize": 12,
-                                            "fontWeight": "800"
-                                          },
-                                          "children": [
-                                            "● अभी सक्रिय"
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "color": "#6ee7b7",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
-                                          },
-                                          "children": [
-                                            "🌟 महाशुभ"
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "#16161c",
-                                "borderColor": "#27272a",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "💡 यह समय किस कार्य के लिए है:"
-                                  ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#fafafa",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
-                                  },
-                                  "children": [
-                                    "भगवान विष्णु का परम प्रिय काल। समस्त दोषों का शमन; अति महत्वपूर्ण निर्णय, नया अनुबंध हस्ताक्षर व प्रमुख कार्य शुभारम्भ।"
                                   ]
                                 }
                               ]
@@ -3737,106 +3775,114 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
+                                "backgroundColor": "transparent"
                               },
                               "children": [
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "transparent"
+                                    "backgroundColor": "transparent",
+                                    "flexDirection": "row"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#f59e0b",
+                                            "fontSize": 13.5,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "01:36 PM",
+                                            " - ",
+                                            "02:57 PM"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 16.5,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "लाभ चौघड़िया (लाभ)"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "flexDirection": "row",
+                                        "flexWrap": "wrap",
+                                        "gap": 6
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "rgba(2, 132, 199, 0.14)",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#7dd3fc",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "✨ शुभ"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
+                                    "backgroundColor": "#16161c",
+                                    "borderColor": "#27272a",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "padding": 12
                                   },
                                   "children": [
                                     {
                                       "type": "Text",
                                       "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
+                                        "color": "#d4d4d8",
+                                        "fontSize": 13,
                                         "fontWeight": "700"
                                       },
                                       "children": [
-                                        "01:36 PM",
-                                        " - ",
-                                        "02:57 PM"
+                                        "💡 यह समय किस कार्य के लिए है:"
                                       ]
                                     },
                                     {
                                       "type": "Text",
                                       "style": {
                                         "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
+                                        "fontSize": 14,
+                                        "fontWeight": "500"
                                       },
                                       "children": [
-                                        "लाभ चौघड़िया (लाभ)"
+                                        "लाभ काल: व्यापार, वाणिज्य, आर्थिक निवेश, क्रय-विक्रय व व्यावसायिक सौदों हेतु फलदायी।"
                                       ]
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "rgba(2, 132, 199, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "color": "#7dd3fc",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
-                                          },
-                                          "children": [
-                                            "✨ शुभ"
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "#16161c",
-                                "borderColor": "#27272a",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "💡 यह समय किस कार्य के लिए है:"
-                                  ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#fafafa",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
-                                  },
-                                  "children": [
-                                    "लाभ काल: व्यापार, वाणिज्य, आर्थिक निवेश, क्रय-विक्रय व व्यावसायिक सौदों हेतु फलदायी।"
                                   ]
                                 }
                               ]
@@ -3990,106 +4036,114 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
+                                "backgroundColor": "transparent"
                               },
                               "children": [
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "transparent"
+                                    "backgroundColor": "transparent",
+                                    "flexDirection": "row"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#f59e0b",
+                                            "fontSize": 13.5,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "02:57 PM",
+                                            " - ",
+                                            "04:18 PM"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 16.5,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "अमृत चौघड़िया (अमृत)"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "flexDirection": "row",
+                                        "flexWrap": "wrap",
+                                        "gap": 6
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "rgba(16, 185, 129, 0.14)",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#6ee7b7",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "🌟 महाशुभ"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
+                                    "backgroundColor": "#16161c",
+                                    "borderColor": "#27272a",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "padding": 12
                                   },
                                   "children": [
                                     {
                                       "type": "Text",
                                       "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
+                                        "color": "#d4d4d8",
+                                        "fontSize": 13,
                                         "fontWeight": "700"
                                       },
                                       "children": [
-                                        "02:57 PM",
-                                        " - ",
-                                        "04:18 PM"
+                                        "💡 यह समय किस कार्य के लिए है:"
                                       ]
                                     },
                                     {
                                       "type": "Text",
                                       "style": {
                                         "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
+                                        "fontSize": 14,
+                                        "fontWeight": "500"
                                       },
                                       "children": [
-                                        "अमृत चौघड़िया (अमृत)"
+                                        "अमृत वेला: समस्त शुभ कार्य आरम्भ, विद्या, औषधि सेवन, देव पूजन व महत्वपूर्ण निर्णय।"
                                       ]
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "color": "#6ee7b7",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
-                                          },
-                                          "children": [
-                                            "🌟 महाशुभ"
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "#16161c",
-                                "borderColor": "#27272a",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "💡 यह समय किस कार्य के लिए है:"
-                                  ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#fafafa",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
-                                  },
-                                  "children": [
-                                    "अमृत वेला: समस्त शुभ कार्य आरम्भ, विद्या, औषधि सेवन, देव पूजन व महत्वपूर्ण निर्णय।"
                                   ]
                                 }
                               ]
@@ -4243,106 +4297,114 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
+                                "backgroundColor": "transparent"
                               },
                               "children": [
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "transparent"
+                                    "backgroundColor": "transparent",
+                                    "flexDirection": "row"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#f59e0b",
+                                            "fontSize": 13.5,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "05:40 PM",
+                                            " - ",
+                                            "06:28 PM"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 16.5,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "गोधूलि वेला व सायं दीप (सन्ध्या काल)"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "flexDirection": "row",
+                                        "flexWrap": "wrap",
+                                        "gap": 6
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "rgba(2, 132, 199, 0.14)",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#7dd3fc",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "✨ शुभ"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
+                                    "backgroundColor": "#16161c",
+                                    "borderColor": "#27272a",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "padding": 12
                                   },
                                   "children": [
                                     {
                                       "type": "Text",
                                       "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
+                                        "color": "#d4d4d8",
+                                        "fontSize": 13,
                                         "fontWeight": "700"
                                       },
                                       "children": [
-                                        "05:40 PM",
-                                        " - ",
-                                        "06:28 PM"
+                                        "💡 यह समय किस कार्य के लिए है:"
                                       ]
                                     },
                                     {
                                       "type": "Text",
                                       "style": {
                                         "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
+                                        "fontSize": 14,
+                                        "fontWeight": "500"
                                       },
                                       "children": [
-                                        "गोधूलि वेला व सायं दीप (सन्ध्या काल)"
+                                        "गोधूलि वेला: तुलसी व मन्दिर में दीप प्रज्वलन, सायं आरती, हनुमान चालीसा व परिवार संग शान्ति।"
                                       ]
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "rgba(2, 132, 199, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "color": "#7dd3fc",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
-                                          },
-                                          "children": [
-                                            "✨ शुभ"
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "#16161c",
-                                "borderColor": "#27272a",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "💡 यह समय किस कार्य के लिए है:"
-                                  ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#fafafa",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
-                                  },
-                                  "children": [
-                                    "गोधूलि वेला: तुलसी व मन्दिर में दीप प्रज्वलन, सायं आरती, हनुमान चालीसा व परिवार संग शान्ति।"
                                   ]
                                 }
                               ]
@@ -4496,106 +4558,114 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
-                                "flexDirection": "row"
+                                "backgroundColor": "transparent"
                               },
                               "children": [
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "transparent"
+                                    "backgroundColor": "transparent",
+                                    "flexDirection": "row"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#f59e0b",
+                                            "fontSize": 13.5,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "10:00 PM",
+                                            " - ",
+                                            "05:03 AM"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 16.5,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "शयन व रात्रि विश्राम (दिन समीक्षा)"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "flexDirection": "row",
+                                        "flexWrap": "wrap",
+                                        "gap": 6
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "View",
+                                          "style": {
+                                            "backgroundColor": "rgba(2, 132, 199, 0.14)",
+                                            "borderRadius": 8,
+                                            "paddingHorizontal": 9,
+                                            "paddingVertical": 4
+                                          },
+                                          "children": [
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#7dd3fc",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "✨ शुभ"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
+                                    "backgroundColor": "#16161c",
+                                    "borderColor": "#27272a",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "padding": 12
                                   },
                                   "children": [
                                     {
                                       "type": "Text",
                                       "style": {
-                                        "color": "#f59e0b",
-                                        "fontSize": 13.5,
+                                        "color": "#d4d4d8",
+                                        "fontSize": 13,
                                         "fontWeight": "700"
                                       },
                                       "children": [
-                                        "10:00 PM",
-                                        " - ",
-                                        "05:03 AM"
+                                        "💡 यह समय किस कार्य के लिए है:"
                                       ]
                                     },
                                     {
                                       "type": "Text",
                                       "style": {
                                         "color": "#fafafa",
-                                        "fontSize": 16.5,
-                                        "fontWeight": "800"
+                                        "fontSize": 14,
+                                        "fontWeight": "500"
                                       },
                                       "children": [
-                                        "शयन व रात्रि विश्राम (दिन समीक्षा)"
+                                        "स्वास्थ्यप्रद शांत निद्रा। दिनभर के कर्मों की समीक्षा, ईश्वर के प्रति कृतज्ञता व समर्पण तथा आत्म-पुनरुत्थान।"
                                       ]
                                     }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "flexDirection": "row",
-                                    "flexWrap": "wrap",
-                                    "gap": 6
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "rgba(2, 132, 199, 0.14)",
-                                        "borderRadius": 8,
-                                        "paddingHorizontal": 9,
-                                        "paddingVertical": 4
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "color": "#7dd3fc",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
-                                          },
-                                          "children": [
-                                            "✨ शुभ"
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "View",
-                              "style": {
-                                "backgroundColor": "#16161c",
-                                "borderColor": "#27272a",
-                                "borderRadius": 12,
-                                "borderWidth": 1,
-                                "padding": 12
-                              },
-                              "children": [
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#d4d4d8",
-                                    "fontSize": 13,
-                                    "fontWeight": "700"
-                                  },
-                                  "children": [
-                                    "💡 यह समय किस कार्य के लिए है:"
-                                  ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "color": "#fafafa",
-                                    "fontSize": 14,
-                                    "fontWeight": "500"
-                                  },
-                                  "children": [
-                                    "स्वास्थ्यप्रद शांत निद्रा। दिनभर के कर्मों की समीक्षा, ईश्वर के प्रति कृतज्ञता व समर्पण तथा आत्म-पुनरुत्थान।"
                                   ]
                                 }
                               ]

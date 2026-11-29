@@ -125,10 +125,10 @@ export const VratDetailModal: React.FC<VratDetailModalProps> = ({
                   </View>
                 </View>
 
-                {vrat.moonriseCountdown && (
+                {(isHi ? (vrat.moonriseCountdownHi ?? vrat.moonriseCountdown) : (vrat.moonriseCountdownEn ?? vrat.moonriseCountdown)) && (
                   <View style={[styles.countdownRow, isDark && { borderTopColor: theme.border }]}>
                     <Text style={[styles.countdownText, isDark && { color: theme.primary }]}>
-                      ⏳ {vrat.moonriseCountdown}
+                      ⏳ {isHi ? (vrat.moonriseCountdownHi ?? vrat.moonriseCountdown) : (vrat.moonriseCountdownEn ?? vrat.moonriseCountdown)}
                     </Text>
                   </View>
                 )}
