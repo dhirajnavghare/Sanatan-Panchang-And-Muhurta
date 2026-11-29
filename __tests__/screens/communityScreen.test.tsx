@@ -283,4 +283,79 @@ describe('Community / Project Hub Screen Tests', () => {
     expect(capturedBodies).toHaveLength(1);
     expect('user_email' in capturedBodies[0]).toBe(false);
   });
+
+  it('sorts contributors from highest to lowest by total contribution (stories done + resolved + reported)', async () => {
+    globalThis.fetch = jest.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes('changelog')) {
+        return { ok: true, status: 200, json: async () => ({ success: true, releases_count: 0, changelog: [] }) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          total_contributors: 3,
+          contributors: [
+            {
+              id: 101,
+              user_id: 101,
+              name: 'Low Contributor',
+              role_in_project: 'tester',
+              joined_at: '2025-01-01T00:00:00Z',
+              contributions: {
+                stories_assigned: 2,
+                stories_completed: 1, // 1 + 2 + 1 = 4
+                story_points_completed: 99,
+                issues_assigned: 2,
+                issues_resolved: 2,
+                issues_reported: 1,
+              },
+            },
+            {
+              id: 102,
+              user_id: 102,
+              name: 'Top Contributor',
+              role_in_project: 'lead',
+              joined_at: '2025-01-01T00:00:00Z',
+              contributions: {
+                stories_assigned: 10,
+                stories_completed: 10, // 10 + 8 + 7 = 25
+                story_points_completed: 20,
+                issues_assigned: 8,
+                issues_resolved: 8,
+                issues_reported: 7,
+              },
+            },
+            {
+              id: 103,
+              user_id: 103,
+              name: 'Mid Contributor',
+              role_in_project: 'developer',
+              joined_at: '2025-01-01T00:00:00Z',
+              contributions: {
+                stories_assigned: 6,
+                stories_completed: 5, // 5 + 4 + 3 = 12
+                story_points_completed: 15,
+                issues_assigned: 4,
+                issues_resolved: 4,
+                issues_reported: 3,
+              },
+            },
+          ],
+        }),
+      };
+    });
+
+    await renderCommunity();
+    await fireEvent.press(screen.getByTestId('community-segment-contributors'));
+
+    await waitFor(() => {
+      const cards = screen.getAllByTestId(/^contributor-card-/);
+      expect(cards.map((card) => card.props.testID)).toEqual([
+        'contributor-card-102',
+        'contributor-card-103',
+        'contributor-card-101',
+      ]);
+    });
+  });
 });

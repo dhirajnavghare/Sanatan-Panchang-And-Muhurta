@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   StyleSheet,
   ScrollView,
@@ -20,6 +20,7 @@ import { Palette, Radius, Spacing } from '@/constants/Colors';
 import {
   fetchPublicChangelog,
   fetchPublicContributors,
+  sortContributorsByContribution,
   submitUserFeedback,
   submitReportedIssue,
   ChangelogItem,
@@ -95,6 +96,10 @@ export default function CommunityScreen() {
 
   // Contributors State
   const [contributors, setContributors] = useState<ContributorItem[]>([]);
+  const sortedContributors = useMemo(
+    () => sortContributorsByContribution(contributors),
+    [contributors]
+  );
   const [totalContributors, setTotalContributors] = useState<number>(0);
   const [isContributorsLoading, setIsContributorsLoading] = useState(true);
   const [contributorsError, setContributorsError] = useState<string | null>(null);
@@ -709,7 +714,7 @@ export default function CommunityScreen() {
                 onAction={loadContributors}
               />
             ) : (
-              contributors.map((c) => {
+              sortedContributors.map((c) => {
                 const roleLower = (c.role_in_project || 'contributor').toLowerCase();
                 const isLead = roleLower.includes('lead');
                 const isDev = roleLower.includes('developer');
@@ -731,7 +736,11 @@ export default function CommunityScreen() {
                   .slice(0, 2);
 
                 return (
-                  <View key={c.id} style={[styles.contributorCard, dynamicStyles.card]}>
+                  <View
+                    key={c.id}
+                    testID={`contributor-card-${c.id}`}
+                    style={[styles.contributorCard, dynamicStyles.card]}
+                  >
                     <View style={styles.contributorHeader}>
                       {c.avatar_url && !failedAvatars[c.id] ? (
                         <Image
