@@ -79,6 +79,44 @@ describe('User Profile, Sacred Audio & Notifications Tests', () => {
       expect(mockPlayer.play).toHaveBeenCalledTimes(2);
     });
 
+    it('should wait for player load on first tap when isLoaded is false and seek before replay', async () => {
+      const mockPlayer = (createAudioPlayer as jest.Mock).mock.results[0]?.value;
+      expect(mockPlayer).toBeDefined();
+      mockPlayer.play.mockClear();
+      mockPlayer.seekTo.mockClear();
+
+      // Simulate cold native player where isLoaded starts false and resolves via playbackStatusUpdate
+      let statusCb: ((status: { isLoaded: boolean }) => void) | null = null;
+      mockPlayer.isLoaded = false;
+      mockPlayer.currentTime = 0;
+      mockPlayer.playing = false;
+      mockPlayer.addListener = jest.fn((_event: string, cb: (status: { isLoaded: boolean }) => void) => {
+        statusCb = cb;
+        return { remove: jest.fn() };
+      });
+
+      playTempleBell(0.9);
+      expect(mockPlayer.play).not.toHaveBeenCalled();
+
+      mockPlayer.isLoaded = true;
+      statusCb!({ isLoaded: true });
+      await new Promise((r) => setTimeout(r, 10));
+      expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+
+      // Simulate second tap after playback progressed: seeks to 0 then plays
+      mockPlayer.currentTime = 1.5;
+      playTempleBell(0.9);
+      await new Promise((r) => setTimeout(r, 10));
+      expect(mockPlayer.seekTo).toHaveBeenCalledWith(0);
+      expect(mockPlayer.play).toHaveBeenCalledTimes(2);
+
+      // Clean up mockPlayer extra fields
+      delete mockPlayer.isLoaded;
+      delete mockPlayer.currentTime;
+      delete mockPlayer.playing;
+      delete mockPlayer.addListener;
+    });
+
     it('should trigger tactile haptics smoothly without throwing', async () => {
       await expect(triggerHaptic('bead', true)).resolves.not.toThrow();
       await expect(triggerHaptic('quarter', true)).resolves.not.toThrow();
