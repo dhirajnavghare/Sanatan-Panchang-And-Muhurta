@@ -38,11 +38,14 @@ export default function PrayersScreen() {
     onScroll: onTourScroll,
     onMomentumScrollEnd: onTourMomentumScrollEnd,
     onScrollEndDrag: onTourScrollEndDrag,
+    onContentSizeChange: onTourContentSizeChange,
+    onLayout: onTourScrollLayout,
   } = useTourScroll('/(tabs)/prayers', scrollRef);
   const {
     onHorizontalScroll,
     onHorizontalMomentumScrollEnd,
     onHorizontalScrollEndDrag,
+    onHorizontalContentSizeChange,
   } = useTourHorizontalScroll(
     '/(tabs)/prayers',
     hScrollRef,
@@ -208,6 +211,8 @@ export default function PrayersScreen() {
       onScroll={onTourScroll}
       onMomentumScrollEnd={onTourMomentumScrollEnd}
       onScrollEndDrag={onTourScrollEndDrag}
+      onContentSizeChange={onTourContentSizeChange}
+      onLayout={onTourScrollLayout}
       scrollEventThrottle={16}
       scrollEnabled={!isInteractiveTourActive || isTryModeActive}
     >
@@ -221,6 +226,7 @@ export default function PrayersScreen() {
           onScroll={onHorizontalScroll}
           onMomentumScrollEnd={onHorizontalMomentumScrollEnd}
           onScrollEndDrag={onHorizontalScrollEndDrag}
+          onContentSizeChange={onHorizontalContentSizeChange}
           scrollEventThrottle={16}
         >
           {PRAYERS_DATA.map((p) => {
@@ -298,14 +304,14 @@ export default function PrayersScreen() {
               </Text>
             </TouchableOpacity>
 
-            <TourTarget targetId="prayers-shankh-btn" borderRadius={18} style={{ flex: 1, minWidth: 130 }}>
+            <TourTarget targetId="prayers-shankh-btn" borderRadius={18} style={{ flex: 1, minWidth: 145 }}>
               <TouchableOpacity
                 testID="prayers-shankh-btn"
                 accessibilityRole="button"
                 accessibilityLabel={isHi ? 'पवित्र शंख नाद' : 'Auspicious Shankha'}
                 style={[
                   styles.soundBtn,
-                  { width: '100%', minHeight: COMFORT_TOUCH_TARGET },
+                  { flex: 0, width: '100%', minWidth: 0, minHeight: COMFORT_TOUCH_TARGET },
                   isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder },
                 ]}
                 onPress={() => {
@@ -802,10 +808,10 @@ const styles = StyleSheet.create({
     lineHeight: 38,
   },
   counterTapHint: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     color: Palette.accent,
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   progressTrack: {
     width: '100%',
@@ -828,8 +834,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   progressLabelText: {
-    fontSize: 11,
-    color: '#a1a1aa',
+    fontSize: 12.5,
+    color: '#d4d4d8',
     fontWeight: '600',
   },
   resetBtn: {
@@ -837,14 +843,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: '#27272a',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    minHeight: 34,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: Radius.xs,
   },
   resetBtnText: {
-    fontSize: 10,
-    color: '#a1a1aa',
-    fontWeight: '600',
+    fontSize: 12,
+    color: '#d4d4d8',
+    fontWeight: '700',
   },
 
   // Reader Controls
@@ -926,7 +933,7 @@ const styles = StyleSheet.create({
   },
   soundBtn: {
     flex: 1,
-    minWidth: 130,
+    minWidth: 145,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -934,7 +941,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: Radius.lg,
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: '#fef3c7',
     shadowColor: '#d97706',
@@ -950,6 +957,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '700',
     color: '#92400e',
+    flexShrink: 1,
   },
   helpBtn: {
     paddingHorizontal: 10,

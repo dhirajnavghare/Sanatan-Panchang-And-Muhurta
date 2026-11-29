@@ -8,6 +8,7 @@ import {
   Text,
   View,
   Platform,
+  KeyboardAvoidingView,
   useColorScheme,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,7 +26,7 @@ import {
 import { GeoLocation, PRESET_CITIES } from '@/src/core/panchang';
 import { loadUserLocation } from '@/src/services/userProfile';
 import { useLanguage } from '@/src/core/i18n/LanguageContext';
-import { cleanPujaMuhurta } from '@/src/core/i18n/formatters';
+import { cleanIndianLocation, cleanPujaMuhurta } from '@/src/core/i18n/formatters';
 import { LoadingIndicator } from '@/components/LoadingIndicator';
 import { Palette, Radius, Spacing } from '@/constants/Colors';
 import { useTour } from '@/src/services/appTourContext';
@@ -99,17 +100,41 @@ export default function FestivalsScreen() {
   );
 
   const currentQueryKey = `${year}|${selectedCategory}|${searchQuery}|${userLocation.name}_${userLocation.latitude}_${userLocation.longitude}`;
-  const isCalculating = timelineState.key !== currentQueryKey;
+  const isInitialLoading = timelineState.key === '';
   const timeline = useMemo(() => timelineState.response, [timelineState.response]);
 
-  // Defer timeline generation off the critical render path; chunked yielding prevents UI freezes during tour transitions
+  // Compute synchronously when the year cache is warm (e.g. search/category filters) to eliminate flash/scroll jump;
+  // defer only cold year generation slightly off initial transition.
   useEffect(() => {
     let isMounted = true;
     const isTourNavigating = isInteractiveTourActive && !isTryModeActive;
     const isWarm = hasFestivalYearCached(year, userLocation);
 
+    const runSync = () => {
+      try {
+        const res = getFestivalTimeline(
+          { year, category: selectedCategory, searchQuery },
+          userLocation
+        );
+        if (isMounted) {
+          setTimelineState({ key: currentQueryKey, response: res });
+        }
+      } catch {
+        if (isMounted) {
+          setTimelineState((prev) => ({ ...prev, key: currentQueryKey }));
+        }
+      }
+    };
+
+    if (isWarm) {
+      runSync();
+      return () => {
+        isMounted = false;
+      };
+    }
+
     const timer = setTimeout(() => {
-      if (isTourNavigating && !isWarm) {
+      if (isTourNavigating) {
         getFestivalTimelineAsync(
           { year, category: selectedCategory, searchQuery },
           userLocation,
@@ -128,19 +153,7 @@ export default function FestivalsScreen() {
         return;
       }
 
-      try {
-        const res = getFestivalTimeline(
-          { year, category: selectedCategory, searchQuery },
-          userLocation
-        );
-        if (isMounted) {
-          setTimelineState({ key: currentQueryKey, response: res });
-        }
-      } catch {
-        if (isMounted) {
-          setTimelineState((prev) => ({ ...prev, key: currentQueryKey }));
-        }
-      }
+      runSync();
     }, 40);
 
     return () => {
@@ -171,14 +184,19 @@ export default function FestivalsScreen() {
     { id: 'sankranti', labelEn: 'Sankranti', labelHi: 'संक्रान्ति', icon: '☀️' },
   ];
 
-  // Kept as a ReactElement so TextInput preserves focus inside FlatList ListHeaderComponent
-  const listHeader = (
-    <View>
+  // Fixed search/filter controls stay reachable above the scrollable festival timeline
+  const fixedFilterHeader = (
+    <View
+      style={[
+        styles.stickyControls,
+        isDark && { backgroundColor: theme.headerBg, borderBottomColor: theme.border },
+      ]}
+    >
       {/* Top Year Switcher & Search Bar */}
       <View style={styles.topControls}>
         <View style={styles.topHeaderRow}>
           {/* Year Pills */}
-          <TourTarget targetId="festivals-year-switcher" borderRadius={14} style={{ flex: 1, minWidth: 180 }}>
+          <TourTarget targetId="festivals-year-switcher" borderRadius={14} style={{ flex: 1, minWidth: 160 }}>
             <View style={[styles.yearRow, { width: '100%' }, isDark && { backgroundColor: theme.cardMuted }]}>
               {[2025, 2026, 2027].map((y) => (
                 <TouchableOpacity
@@ -214,8 +232,11 @@ export default function FestivalsScreen() {
             ]}
           >
             <Ionicons name="location-sharp" size={14} color={theme.primary} />
-            <Text style={[styles.cityPillText, isDark && { color: theme.text }]}>
-              {userLocation.name}
+            <Text
+              numberOfLines={1}
+              style={[styles.cityPillText, isDark && { color: theme.text }]}
+            >
+              {cleanIndianLocation(userLocation.name.split(',')[0], isHi)}
             </Text>
           </View>
           <TouchableOpacity
@@ -275,6 +296,7 @@ export default function FestivalsScreen() {
         <ScrollView
           ref={hScrollRef}
           horizontal
+          keyboardShouldPersistTaps="handled"
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 2 }}
           onScroll={onHorizontalScroll}
@@ -323,35 +345,35 @@ export default function FestivalsScreen() {
           })}
         </ScrollView>
       </View>
-
-      {!isCalculating && (
-        <View style={styles.summaryBar}>
-          <Text style={[styles.summaryText, isDark && { color: theme.text }]}>
-            {isHi
-              ? `वर्ष ${year} में कुल ${timeline.totalCount} पर्व एवं व्रत (${timeline.festivals.length} प्रदर्शित)`
-              : `Total ${timeline.totalCount} events in ${year} (${timeline.festivals.length} listed)`}
-          </Text>
-          {timeline.nextUpcoming ? (
-            <View
-              style={[
-                styles.nextUpcomingPill,
-                isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder },
-              ]}
-            >
-              <Ionicons name="calendar-outline" size={14} color={theme.primary} />
-              <Text style={[styles.nextUpcomingText, { color: theme.primary }]}>
-                {isHi
-                  ? `अगला: ${timeline.nextUpcoming.nameDevanagari}`
-                  : `Next: ${timeline.nextUpcoming.name}`}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      )}
     </View>
   );
 
-  const listEmpty = isCalculating ? (
+  const listHeader = !isInitialLoading ? (
+    <View style={styles.summaryBar}>
+      <Text style={[styles.summaryText, isDark && { color: theme.text }]}>
+        {isHi
+          ? `वर्ष ${year} में कुल ${timeline.totalCount} पर्व एवं व्रत (${timeline.festivals.length} प्रदर्शित)`
+          : `Total ${timeline.totalCount} events in ${year} (${timeline.festivals.length} listed)`}
+      </Text>
+      {timeline.nextUpcoming ? (
+        <View
+          style={[
+            styles.nextUpcomingPill,
+            isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder },
+          ]}
+        >
+          <Ionicons name="calendar-outline" size={14} color={theme.primary} />
+          <Text style={[styles.nextUpcomingText, { color: theme.primary }]}>
+            {isHi
+              ? `अगला: ${timeline.nextUpcoming.nameDevanagari}`
+              : `Next: ${timeline.nextUpcoming.name}`}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  ) : undefined;
+
+  const listEmpty = isInitialLoading ? (
     <LoadingIndicator
       message={
         isHi
@@ -587,29 +609,36 @@ export default function FestivalsScreen() {
   };
 
   return (
-    <FlatList
-      ref={listRef}
+    <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: theme.bg }]}
-      contentContainerStyle={styles.content}
-      data={isCalculating ? [] : timeline.festivals}
-      keyExtractor={(item) => item.id}
-      renderItem={renderFestivalItem}
-      ListHeaderComponent={listHeader}
-      ListEmptyComponent={listEmpty}
-      initialNumToRender={15}
-      maxToRenderPerBatch={15}
-      windowSize={7}
-      removeClippedSubviews={Platform.OS !== 'web'}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      onScroll={onTourScroll}
-      onMomentumScrollEnd={onTourMomentumScrollEnd}
-      onScrollEndDrag={onTourScrollEndDrag}
-      onContentSizeChange={onTourContentSizeChange}
-      onLayout={onTourScrollLayout}
-      scrollEventThrottle={16}
-      scrollEnabled={!isInteractiveTourActive || isTryModeActive}
-    />
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      {fixedFilterHeader}
+      <FlatList
+        ref={listRef}
+        style={[styles.container, { backgroundColor: theme.bg }]}
+        contentContainerStyle={styles.content}
+        data={isInitialLoading ? [] : timeline.festivals}
+        keyExtractor={(item) => item.id}
+        renderItem={renderFestivalItem}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        initialNumToRender={15}
+        maxToRenderPerBatch={15}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS !== 'web'}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onScroll={onTourScroll}
+        onMomentumScrollEnd={onTourMomentumScrollEnd}
+        onScrollEndDrag={onTourScrollEndDrag}
+        onContentSizeChange={onTourContentSizeChange}
+        onLayout={onTourScrollLayout}
+        scrollEventThrottle={16}
+        scrollEnabled={!isInteractiveTourActive || isTryModeActive}
+      />
+    </KeyboardAvoidingView>
   );
 }
 
@@ -618,14 +647,23 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8f8fa',
   },
+  stickyControls: {
+    backgroundColor: '#f8f8fa',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e4e4e7',
+    gap: Spacing.sm,
+  },
   content: {
-    padding: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
     paddingBottom: Spacing.dockClearance,
   },
 
   // Top Controls
   topControls: {
-    marginBottom: Spacing.md,
     backgroundColor: 'transparent',
     gap: Spacing.sm,
   },
@@ -646,8 +684,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   yearRow: {
-    flex: 1,
-    minWidth: 180,
     flexDirection: 'row',
     backgroundColor: '#f4f4f5',
     borderRadius: Radius.md,
@@ -718,7 +754,6 @@ const styles = StyleSheet.create({
 
   // Category Chips
   categoryChips: {
-    marginBottom: Spacing.md,
     backgroundColor: 'transparent',
   },
   chip: {

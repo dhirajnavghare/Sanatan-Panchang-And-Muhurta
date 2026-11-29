@@ -1088,6 +1088,7 @@ export default function PanchangScreen() {
           contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 16) }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           onScroll={onTourScroll}
           onMomentumScrollEnd={onTourMomentumScrollEnd}
           onScrollEndDrag={onTourScrollEndDrag}
@@ -1919,7 +1920,13 @@ export default function PanchangScreen() {
           onRequestClose={() => setIsSankalpaModalVisible(false)}
         >
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 }]}>
+            <View
+              style={[
+                styles.modalContent,
+                isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 },
+                { paddingBottom: Math.max(24, insets.bottom + 14) },
+              ]}
+            >
               <View style={styles.modalHeader}>
                 <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 10 }}>
                   <Text style={{ fontSize: 20 }}>📜</Text>
@@ -1942,7 +1949,7 @@ export default function PanchangScreen() {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
                 <View style={[styles.sankalpaPillHeader, isDark && { backgroundColor: theme.cardMuted }]}>
                   <Text style={[styles.sankalpaPillLocation, isDark && { color: theme.text }]}>📍 {cleanIndianLocation(location.name, isHi)}</Text>
                   <Text style={[styles.sankalpaPillDate, isDark && { color: theme.textSecondary }]}>
@@ -2011,7 +2018,13 @@ export default function PanchangScreen() {
           onRequestClose={() => setIsSadhanaModalVisible(false)}
         >
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 }]}>
+            <View
+              style={[
+                styles.modalContent,
+                isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 },
+                { paddingBottom: Math.max(24, insets.bottom + 14) },
+              ]}
+            >
               <View style={styles.modalHeader}>
                 <View style={{ backgroundColor: 'transparent', flex: 1 }}>
                   <Text style={[styles.modalTitle, isDark && { color: theme.text }]}>
@@ -2033,7 +2046,7 @@ export default function PanchangScreen() {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
                 {DAILY_SADHANA_HABITS.map((habit) => {
                   const isDone = completedHabits.includes(habit.id);
                   return (
@@ -2113,7 +2126,13 @@ export default function PanchangScreen() {
           onRequestClose={() => setIsVerseModalVisible(false)}
         >
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 }]}>
+            <View
+              style={[
+                styles.modalContent,
+                isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 },
+                { paddingBottom: Math.max(24, insets.bottom + 14) },
+              ]}
+            >
               <View style={styles.modalHeader}>
                 <Text style={[styles.modalTitle, isDark && { color: theme.text }, { flex: 1, paddingRight: 8 }]}>
                   {isHi ? selectedVerse.titleHi : selectedVerse.title}
@@ -2130,7 +2149,7 @@ export default function PanchangScreen() {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 380 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
                 <View style={[styles.contextPill, isDark && { backgroundColor: theme.primaryBg }]}>
                   <Ionicons name="time-outline" size={16} color={theme.primary} />
                   <Text style={[styles.contextPillText, isDark && { color: theme.primary }]}>
@@ -2216,7 +2235,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 16,
-    paddingBottom: 28,
+    paddingBottom: 36,
   },
 
   // Header Bar
@@ -3717,7 +3736,7 @@ const styles = StyleSheet.create({
   },
   modalSubtitle: {
     ...Typography.bodyMuted,
-    color: '#71717a',
+    color: '#52525b',
     marginTop: 2,
   },
   sankalpaPillHeader: {
@@ -3946,7 +3965,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   cityCoords: {
-    fontSize: 11,
-    color: '#a1a1aa',
+    fontSize: 12.5,
+    color: '#52525b',
+    marginTop: 2,
   },
 });

@@ -75,6 +75,7 @@ jest.mock('expo-router', () => ({
     back: jest.fn(),
     navigate: jest.fn(),
   }),
+  useNavigation: jest.fn(() => undefined),
   useFocusEffect: (callback) => {
     const React = require('react');
     React.useEffect(() => callback(), [callback]);
