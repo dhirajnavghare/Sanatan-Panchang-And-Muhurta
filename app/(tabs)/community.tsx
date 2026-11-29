@@ -20,6 +20,7 @@ import { Palette, Radius, Spacing } from '@/constants/Colors';
 import {
   fetchPublicChangelog,
   fetchPublicContributors,
+  getContributionTotal,
   sortContributorsByContribution,
   submitUserFeedback,
   submitReportedIssue,
@@ -96,10 +97,13 @@ export default function CommunityScreen() {
 
   // Contributors State
   const [contributors, setContributors] = useState<ContributorItem[]>([]);
-  const sortedContributors = useMemo(
-    () => sortContributorsByContribution(contributors),
-    [contributors]
-  );
+  const { activeContributors, futureContributors } = useMemo(() => {
+    const sorted = sortContributorsByContribution(contributors);
+    return {
+      activeContributors: sorted.filter((c) => getContributionTotal(c) > 0),
+      futureContributors: sorted.filter((c) => getContributionTotal(c) === 0),
+    };
+  }, [contributors]);
   const [totalContributors, setTotalContributors] = useState<number>(0);
   const [isContributorsLoading, setIsContributorsLoading] = useState(true);
   const [contributorsError, setContributorsError] = useState<string | null>(null);
@@ -713,8 +717,8 @@ export default function CommunityScreen() {
                 actionTestID="contributors-retry-btn"
                 onAction={loadContributors}
               />
-            ) : (
-              sortedContributors.map((c) => {
+            ) : (() => {
+              const renderContributorCard = (c: ContributorItem) => {
                 const roleLower = (c.role_in_project || 'contributor').toLowerCase();
                 const isLead = roleLower.includes('lead');
                 const isDev = roleLower.includes('developer');
@@ -815,8 +819,38 @@ export default function CommunityScreen() {
                     </View>
                   </View>
                 );
-              })
-            )}
+              };
+
+              return (
+                <>
+                  {activeContributors.map(renderContributorCard)}
+                  {futureContributors.length > 0 && (
+                    <View
+                      testID="future-contributors-section"
+                      style={[
+                        styles.futureContributorsSection,
+                        { borderTopColor: isDark ? theme.border : '#e4e4e7' },
+                      ]}
+                    >
+                      <View style={styles.futureContributorsHeader}>
+                        <Text
+                          testID="future-contributors-heading"
+                          style={[styles.sectionHeading, dynamicStyles.textPrimary]}
+                        >
+                          {isHi ? 'भावी योगदानकर्ता' : 'Future Contributors'}
+                        </Text>
+                        <Text style={[styles.sectionSub, dynamicStyles.textSecondary]}>
+                          {isHi
+                            ? 'आगामी योगदान हेतु जुड़े हुए टीम सदस्य'
+                            : 'Team members onboarded for upcoming contributions'}
+                        </Text>
+                      </View>
+                      {futureContributors.map(renderContributorCard)}
+                    </View>
+                  )}
+                </>
+              );
+            })()}
           </View>
         )}
 
@@ -1549,6 +1583,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 3,
     fontWeight: '600',
+  },
+  futureContributorsSection: {
+    marginTop: Spacing.md,
+    paddingTop: Spacing.lg,
+    borderTopWidth: 1,
+    gap: Spacing.md,
+  },
+  futureContributorsHeader: {
+    gap: 2,
   },
   formCard: {
     borderRadius: Radius.xl,

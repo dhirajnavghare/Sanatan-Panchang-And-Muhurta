@@ -423,4 +423,81 @@ describe('Community / Project Hub Screen Tests', () => {
     expect(screen.queryByText(/स्टोरी पॉइंट्स|Story Pts/)).toBeNull();
     expect(screen.queryByText(/समस्या हल|Resolved/)).toBeNull();
   });
+
+  it('groups zero-contribution members separately at the bottom under Future Contributors', async () => {
+    globalThis.fetch = jest.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes('changelog')) {
+        return { ok: true, status: 200, json: async () => ({ success: true, releases_count: 0, changelog: [] }) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          total_contributors: 3,
+          contributors: [
+            {
+              id: 301,
+              user_id: 301,
+              name: 'New Developer',
+              role_in_project: 'developer',
+              joined_at: '2026-01-01T00:00:00Z',
+              contributions: {
+                stories_assigned: 1,
+                stories_completed: 0,
+                story_points_completed: 0,
+                issues_assigned: 0,
+                issues_resolved: 0,
+                issues_reported: 0,
+              },
+            },
+            {
+              id: 302,
+              user_id: 302,
+              name: 'Active Contributor',
+              role_in_project: 'developer',
+              joined_at: '2025-01-01T00:00:00Z',
+              contributions: {
+                stories_assigned: 4,
+                stories_completed: 4,
+                story_points_completed: 10,
+                issues_assigned: 1,
+                issues_resolved: 1,
+                issues_reported: 0,
+              },
+            },
+            {
+              id: 303,
+              user_id: 303,
+              name: 'Zero Reported Tester',
+              role_in_project: 'tester',
+              joined_at: '2026-02-01T00:00:00Z',
+              contributions: {
+                stories_assigned: 2,
+                stories_completed: 2, // ignored for tester -> total = 0
+                story_points_completed: 5,
+                issues_assigned: 1,
+                issues_resolved: 1, // ignored for tester -> total = 0
+                issues_reported: 0,
+              },
+            },
+          ],
+        }),
+      };
+    });
+
+    await renderCommunity();
+    await fireEvent.press(screen.getByTestId('community-segment-contributors'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('future-contributors-section')).toBeTruthy();
+      expect(screen.getByTestId('future-contributors-heading')).toBeTruthy();
+      const cards = screen.getAllByTestId(/^contributor-card-/);
+      expect(cards.map((card) => card.props.testID)).toEqual([
+        'contributor-card-302',
+        'contributor-card-301',
+        'contributor-card-303',
+      ]);
+    });
+  });
 });
