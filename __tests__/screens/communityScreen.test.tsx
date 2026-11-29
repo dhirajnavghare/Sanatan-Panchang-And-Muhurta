@@ -358,4 +358,69 @@ describe('Community / Project Hub Screen Tests', () => {
       ]);
     });
   });
+
+  it('shows only Reported stat for tester role and ranks testers solely by issues_reported', async () => {
+    globalThis.fetch = jest.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes('changelog')) {
+        return { ok: true, status: 200, json: async () => ({ success: true, releases_count: 0, changelog: [] }) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          total_contributors: 2,
+          contributors: [
+            {
+              id: 201,
+              user_id: 201,
+              name: 'QA Tester One',
+              role_in_project: 'tester',
+              joined_at: '2025-01-01T00:00:00Z',
+              contributions: {
+                stories_assigned: 10,
+                stories_completed: 10, // ignored for tester
+                story_points_completed: 30, // ignored for tester
+                issues_assigned: 5,
+                issues_resolved: 5, // ignored for tester
+                issues_reported: 2, // tester total = 2
+              },
+            },
+            {
+              id: 202,
+              user_id: 202,
+              name: 'QA Tester Two',
+              role_in_project: 'tester',
+              joined_at: '2025-01-01T00:00:00Z',
+              contributions: {
+                stories_assigned: 0,
+                stories_completed: 0,
+                story_points_completed: 0,
+                issues_assigned: 0,
+                issues_resolved: 0,
+                issues_reported: 9, // tester total = 9
+              },
+            },
+          ],
+        }),
+      };
+    });
+
+    await renderCommunity();
+    await fireEvent.press(screen.getByTestId('community-segment-contributors'));
+
+    await waitFor(() => {
+      const cards = screen.getAllByTestId(/^contributor-card-/);
+      expect(cards.map((card) => card.props.testID)).toEqual([
+        'contributor-card-202',
+        'contributor-card-201',
+      ]);
+    });
+
+    // Only Reported field should be rendered for testers
+    expect(screen.getAllByText(/रिपोर्ट|Reported/)).toHaveLength(2);
+    expect(screen.queryByText(/कहानियां पूर्ण|Stories Done/)).toBeNull();
+    expect(screen.queryByText(/स्टोरी पॉइंट्स|Story Pts/)).toBeNull();
+    expect(screen.queryByText(/समस्या हल|Resolved/)).toBeNull();
+  });
 });

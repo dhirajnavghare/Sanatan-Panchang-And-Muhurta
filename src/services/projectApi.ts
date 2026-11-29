@@ -168,14 +168,20 @@ export interface ContributorsResponse {
 
 /**
  * Computes a contributor's total contribution score:
- * stories done + issues resolved + issues reported.
+ * - For testers: issues reported only (stories/resolved are not valid for testers)
+ * - For other roles: stories done + issues resolved + issues reported
  */
 export function getContributionTotal(contributor: ContributorItem): number {
   const c = contributor.contributions;
+  const reported = Number(c?.issues_reported) || 0;
+  const isTester = (contributor.role_in_project || '').toLowerCase().includes('tester');
+  if (isTester) {
+    return reported;
+  }
   return (
     (Number(c?.stories_completed) || 0) +
     (Number(c?.issues_resolved) || 0) +
-    (Number(c?.issues_reported) || 0)
+    reported
   );
 }
 
