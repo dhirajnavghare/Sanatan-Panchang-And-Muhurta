@@ -166,6 +166,30 @@ export interface ContributorsResponse {
   contributors: ContributorItem[];
 }
 
+/**
+ * Computes a contributor's total contribution score:
+ * stories done + issues resolved + issues reported.
+ */
+export function getContributionTotal(contributor: ContributorItem): number {
+  const c = contributor.contributions;
+  return (
+    (Number(c?.stories_completed) || 0) +
+    (Number(c?.issues_resolved) || 0) +
+    (Number(c?.issues_reported) || 0)
+  );
+}
+
+/**
+ * Returns a new contributor array sorted from highest to lowest contribution total.
+ */
+export function sortContributorsByContribution(
+  contributors: readonly ContributorItem[]
+): ContributorItem[] {
+  return [...contributors].sort(
+    (a, b) => getContributionTotal(b) - getContributionTotal(a)
+  );
+}
+
 export type FeedbackCategory = 'general' | 'bug_report' | 'feature_request' | 'praise' | 'ui_ux';
 
 export interface FeedbackPayload {
