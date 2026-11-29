@@ -776,30 +776,34 @@ export default function CommunityScreen() {
 
                     {/* Contributions Stats Grid */}
                     <View style={[styles.contribStatsGrid, dynamicStyles.subCard]}>
-                      <View style={styles.contribStatItem}>
-                        <Text style={styles.contribStatNumber}>
-                          {c.contributions?.stories_completed ?? 0}
-                        </Text>
-                        <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
-                          {isHi ? 'कहानियां पूर्ण' : 'Stories Done'}
-                        </Text>
-                      </View>
-                      <View style={styles.contribStatItem}>
-                        <Text style={[styles.contribStatNumber, { color: Palette.accent }]}>
-                          {c.contributions?.story_points_completed ?? 0}
-                        </Text>
-                        <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
-                          {isHi ? 'स्टोरी पॉइंट्स' : 'Story Pts'}
-                        </Text>
-                      </View>
-                      <View style={styles.contribStatItem}>
-                        <Text style={[styles.contribStatNumber, { color: Palette.success }]}>
-                          {c.contributions?.issues_resolved ?? 0}
-                        </Text>
-                        <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
-                          {isHi ? 'समस्या हल' : 'Resolved'}
-                        </Text>
-                      </View>
+                      {!isTester && (
+                        <>
+                          <View style={styles.contribStatItem}>
+                            <Text style={styles.contribStatNumber}>
+                              {c.contributions?.stories_completed ?? 0}
+                            </Text>
+                            <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
+                              {isHi ? 'कहानियां पूर्ण' : 'Stories Done'}
+                            </Text>
+                          </View>
+                          <View style={styles.contribStatItem}>
+                            <Text style={[styles.contribStatNumber, { color: Palette.accent }]}>
+                              {c.contributions?.story_points_completed ?? 0}
+                            </Text>
+                            <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
+                              {isHi ? 'स्टोरी पॉइंट्स' : 'Story Pts'}
+                            </Text>
+                          </View>
+                          <View style={styles.contribStatItem}>
+                            <Text style={[styles.contribStatNumber, { color: Palette.success }]}>
+                              {c.contributions?.issues_resolved ?? 0}
+                            </Text>
+                            <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
+                              {isHi ? 'समस्या हल' : 'Resolved'}
+                            </Text>
+                          </View>
+                        </>
+                      )}
                       <View style={styles.contribStatItem}>
                         <Text style={[styles.contribStatNumber, { color: '#8b5cf6' }]}>
                           {c.contributions?.issues_reported ?? 0}
