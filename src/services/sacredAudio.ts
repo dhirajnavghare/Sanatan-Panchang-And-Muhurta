@@ -70,6 +70,82 @@ function getNativeShankhPlayer(): any {
   return nativeShankhPlayer;
 }
 
+/**
+ * Eagerly configures audio mode and pre-buffers Bell and Shankha players
+ * so the very first tap plays immediately without cold-load silence.
+ */
+export function preloadSacredAudio(): void {
+  if (Platform.OS === 'web') return;
+  configureNativeAudioMode().catch(() => {});
+  getNativeBellPlayer();
+  getNativeShankhPlayer();
+}
+
+function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
+  if (player.isLoaded !== false) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    let sub: { remove?: () => void } | null = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        sub?.remove?.();
+      } catch {
+        // Non-blocking cleanup
+      }
+      resolve();
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    if (typeof player.addListener === 'function') {
+      try {
+        sub = player.addListener('playbackStatusUpdate', (status: { isLoaded?: boolean }) => {
+          if (status?.isLoaded) {
+            finish();
+          }
+        });
+      } catch {
+        finish();
+      }
+    } else {
+      finish();
+    }
+  });
+}
+
+function playNativePlayer(player: any, volume: number): void {
+  if (!audioModeConfigured) {
+    configureNativeAudioMode().catch(() => {});
+  }
+  player.volume = Math.max(0, Math.min(1, volume));
+
+  if (player.isLoaded === false) {
+    void waitForPlayerLoaded(player).then(async () => {
+      if ((player.currentTime ?? 0) > 0 || player.playing) {
+        if (typeof player.seekTo === 'function') {
+          await player.seekTo(0).catch(() => {});
+        }
+      }
+      player.play();
+    });
+    return;
+  }
+
+  if (((player.currentTime ?? 0) > 0 || player.playing) && typeof player.seekTo === 'function') {
+    void Promise.resolve(player.seekTo(0))
+      .catch(() => {})
+      .then(() => {
+        player.play();
+      });
+    return;
+  }
+
+  player.play();
+}
+
 function playTempleBellWeb(volume: number): void {
   try {
     const ctx = getWebAudioContext();
@@ -159,16 +235,9 @@ export function playTempleBell(volume: number = 1.0): void {
       return;
     }
 
-    // Configure audio mode to ensure sound plays even if device hardware mute switch is active
-    configureNativeAudioMode().catch(() => {});
-
     const player = getNativeBellPlayer();
     if (player) {
-      player.volume = Math.max(0, Math.min(1, volume));
-      if (typeof player.seekTo === 'function') {
-        player.seekTo(0).catch?.(() => {});
-      }
-      player.play();
+      playNativePlayer(player, volume);
       return;
     }
 
@@ -190,16 +259,9 @@ export function playShankhNaad(volume: number = 1.0): void {
       return;
     }
 
-    // Configure audio mode to ensure sound plays even if device hardware mute switch is active
-    configureNativeAudioMode().catch(() => {});
-
     const player = getNativeShankhPlayer();
     if (player) {
-      player.volume = Math.max(0, Math.min(1, volume));
-      if (typeof player.seekTo === 'function') {
-        player.seekTo(0).catch?.(() => {});
-      }
-      player.play();
+      playNativePlayer(player, volume);
       return;
     }
 

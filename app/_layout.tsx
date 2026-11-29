@@ -8,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColorScheme } from '@/components/useColorScheme';
 import { LanguageProvider } from '@/src/core/i18n/LanguageContext';
 import { runStartupDiagnostics } from '@/src/services/startupDiagnostics';
+import { preloadSacredAudio } from '@/src/services/sacredAudio';
 import { TourProvider } from '@/src/services/appTourContext';
 import { InteractiveTourOverlay } from '@/src/components/InteractiveTourOverlay';
 import { ContextualHelpModal } from '@/src/components/ContextualHelpModal';
@@ -47,6 +48,7 @@ export default function RootLayout() {
 
   // Automated System Health & Invariant Verification at Startup
   useEffect(() => {
+    preloadSacredAudio();
     runStartupDiagnostics().catch((err) => {
       console.warn('[Sanatan Diagnostics] Diagnostics run failure:', err);
     });
