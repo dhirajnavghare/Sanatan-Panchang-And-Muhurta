@@ -200,11 +200,14 @@ export function useTourScroll<T extends ScrollableContainer>(
     [scrollRef]
   );
 
-  // Active-tab tap scrolls back to top ONLY when scrolled down; tapping while at top is a clean no-op.
+  // Scroll back to top both when switching into a previously scrolled tab ('focus')
+  // and when tapping the already-active tab ('tabPress'); no-ops when already at top.
   useEffect(() => {
     if (!navigation?.addListener) return undefined;
 
     let rafId: number | null = null;
+    let focusRafId: number | null = null;
+
     const handleTabPress = (event: { defaultPrevented?: boolean }) => {
       if (!navigation.isFocused?.()) return;
 
@@ -218,7 +221,21 @@ export function useTourScroll<T extends ScrollableContainer>(
       });
     };
 
-    const unsubscribers: (() => void)[] = [];
+    const handleFocus = () => {
+      if (focusRafId !== null) {
+        cancelAnimationFrame(focusRafId);
+      }
+      focusRafId = requestAnimationFrame(() => {
+        focusRafId = null;
+        const { isInteractiveTourActive: active, isTryModeActive: tryMode } = tourStateRef.current;
+        if (active && !tryMode) return;
+        scrollToTop(!reduceMotionRef.current);
+      });
+    };
+
+    const unsubscribers: (() => void)[] = [
+      navigation.addListener('focus', handleFocus),
+    ];
     let currentNav: TabPressNavigationLike | undefined = navigation;
     while (currentNav?.addListener) {
       unsubscribers.push(currentNav.addListener('tabPress', handleTabPress));
@@ -228,6 +245,9 @@ export function useTourScroll<T extends ScrollableContainer>(
     return () => {
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
+      }
+      if (focusRafId !== null) {
+        cancelAnimationFrame(focusRafId);
       }
       unsubscribers.forEach((unsubscribe) => unsubscribe());
     };
