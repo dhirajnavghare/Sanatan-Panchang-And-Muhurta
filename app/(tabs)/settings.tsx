@@ -19,6 +19,7 @@ import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '@/src/core/i18n/LanguageContext';
 import { Radius, Spacing } from '@/constants/Colors';
 import {
@@ -61,6 +62,7 @@ export default function SettingsScreen() {
   const isHi = language === 'hi';
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isCompactLayout = windowWidth < 380 || PixelRatio.getFontScale() > 1.25;
   const {
@@ -1186,6 +1188,7 @@ export default function SettingsScreen() {
             style={[
               styles.modalContent,
               isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 },
+              { paddingBottom: Math.max(24, insets.bottom + 14) },
             ]}
           >
             <View style={styles.modalHeader}>

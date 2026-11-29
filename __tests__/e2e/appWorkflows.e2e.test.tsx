@@ -250,4 +250,87 @@ describe('End-to-End Multi-Screen App Workflows (Real Expo Router Navigation)', 
       expect(screen.getByTestId('about-modal-scroll')).toBeTruthy();
     });
   }, 20000);
+
+  it('preserves state across rapid multi-tab transitions, avoids redundant refetches, and supports active-tab tap behavior', async () => {
+    await AsyncStorage.setItem('@sanatan_app_tour_completed_v1', 'true');
+    const routerResult = await renderRouter('./app', {
+      initialUrl: '/',
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('view-mode-planner-btn')).toBeTruthy();
+    });
+
+    // 1. Switch Home to Planner mode
+    await fireEvent.press(screen.getByTestId('view-mode-planner-btn'));
+    await waitFor(() => {
+      expect(screen.getByTestId('planner-view-mode-container')).toBeTruthy();
+    });
+
+    // 2. Navigate to Festivals & set search + category filter
+    await fireEvent.press(screen.getByText('पर्व-व्रत'));
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+    await waitFor(() => {
+      expect(routerResult.getPathname()).toBe('/festivals');
+      expect(screen.getByTestId('festival-search-input')).toBeTruthy();
+    });
+    await fireEvent.changeText(screen.getByTestId('festival-search-input'), 'Ekadashi');
+    await fireEvent.press(screen.getByTestId('category-chip-vrat'));
+
+    // 3. Rapidly cycle Muhurta -> Prayers -> More -> Settings via More pill -> Project -> Feedback draft
+    await fireEvent.press(screen.getByText('मुहूर्त'));
+    await waitFor(() => expect(routerResult.getPathname()).toBe('/muhurta'));
+
+    await fireEvent.press(screen.getByText('स्तोत्र-जप'));
+    await waitFor(() => expect(routerResult.getPathname()).toBe('/prayers'));
+
+    await fireEvent.press(screen.getByText('तीर्थ'));
+    await waitFor(() => {
+      expect(routerResult.getPathname()).toBe('/more');
+      expect(screen.getByTestId('more-to-settings-btn')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByTestId('more-to-settings-btn'));
+    await waitFor(() => expect(routerResult.getPathname()).toBe('/settings'));
+
+    await fireEvent.press(screen.getByText('प्रोजेक्ट'));
+    await waitFor(() => {
+      expect(routerResult.getPathname()).toBe('/community');
+      expect(screen.getByTestId('community-segment-feedback')).toBeTruthy();
+    });
+    const fetchCountAfterCommunityMount = (globalThis.fetch as jest.Mock).mock.calls.length;
+
+    await fireEvent.press(screen.getByTestId('community-segment-feedback'));
+    await fireEvent.changeText(screen.getByTestId('feedback-message-input'), 'Preserved across tabs');
+
+    // Tapping active Project tab when already at top MUST NOT reload or wipe draft
+    await fireEvent.press(screen.getByText('प्रोजेक्ट'));
+    await act(async () => {
+      jest.advanceTimersByTime(40);
+    });
+    expect(screen.getByTestId('feedback-message-input').props.value).toBe('Preserved across tabs');
+    expect((globalThis.fetch as jest.Mock).mock.calls.length).toBe(fetchCountAfterCommunityMount);
+
+    // Return to Home & Festivals and verify state stayed intact
+    await fireEvent.press(screen.getByText('दिनचर्या'));
+    await waitFor(() => {
+      expect(routerResult.getPathname()).toBe('/');
+      expect(screen.getByTestId('planner-view-mode-container')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByText('पर्व-व्रत'));
+    await waitFor(() => {
+      expect(routerResult.getPathname()).toBe('/festivals');
+      expect(screen.getByTestId('festival-search-input').props.value).toBe('Ekadashi');
+    });
+
+    // Tapping active Festivals tab repeatedly at top keeps filter & search untouched
+    await fireEvent.press(screen.getByText('पर्व-व्रत'));
+    await act(async () => {
+      jest.advanceTimersByTime(40);
+    });
+    expect(screen.getByTestId('festival-search-input').props.value).toBe('Ekadashi');
+  }, 30000);
 });

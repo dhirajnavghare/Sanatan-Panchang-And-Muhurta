@@ -53,7 +53,7 @@ describe('More Screen - Pilgrimage Sanctuaries & Lore Tests', () => {
       fireEvent.press(settingsPill);
     });
 
-    expect(router.push).toHaveBeenCalledWith('/(tabs)/settings');
+    expect(router.navigate).toHaveBeenCalledWith('/(tabs)/settings');
   });
 
   it('should switch temple circuit filters in the Temples section', async () => {

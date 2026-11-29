@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
+  AccessibilityInfo,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
   useWindowDimensions,
 } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTour } from '../services/appTourContext';
 import { SpotlightRect, TourTabRoute } from '../types/tour';
@@ -14,21 +15,41 @@ import { SpotlightRect, TourTabRoute } from '../types/tour';
 interface ScrollableContainer {
   scrollTo?: (options: { y?: number; x?: number; animated?: boolean }) => void;
   scrollToOffset?: (options: { offset: number; animated?: boolean }) => void;
+  getScrollResponder?: () => ScrollableContainer | null | undefined;
+}
+
+interface UseTourScrollOptions {
+  /**
+   * Optional handler run when tapping the already-active bottom tab while scrolled
+   * at the top (or inside a nested sub-view). Return true to indicate a nested view
+   * was reset/popped so scroll reset can be skipped or handled cleanly.
+   */
+  onActiveTabReset?: () => boolean | void;
+}
+
+interface TabPressNavigationLike {
+  isFocused?: () => boolean;
+  addListener?: (eventName: string, cb: (event: { defaultPrevented?: boolean }) => void) => () => void;
+  getParent?: () => TabPressNavigationLike | undefined;
 }
 
 /**
  * Coordinates vertical ScrollView / FlatList scrolling, tab focus notification,
- * and post-scroll re-measurement with the interactive tour overlay.
+ * active-tab tap-to-scroll-to-top, and post-scroll re-measurement with the tour overlay.
  */
 export function useTourScroll<T extends ScrollableContainer>(
   tabRoute: TourTabRoute,
-  scrollRef: React.RefObject<T | null>
+  scrollRef: React.RefObject<T | null>,
+  options?: UseTourScrollOptions
 ) {
   const {
     registerScrollContainer,
     requestActiveTargetMeasure,
     notifyTabFocused,
+    isInteractiveTourActive,
+    isTryModeActive,
   } = useTour();
+  const navigation = useNavigation() as unknown as TabPressNavigationLike | undefined;
   const { height: winHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scrollYRef = useRef(0);
@@ -36,6 +57,32 @@ export function useTourScroll<T extends ScrollableContainer>(
   const viewportHeightRef = useRef(0);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expectingPostScrollMeasureRef = useRef(false);
+  const reduceMotionRef = useRef(false);
+  const tourStateRef = useRef({
+    isInteractiveTourActive,
+    isTryModeActive,
+  });
+  const onActiveTabResetRef = useRef(options?.onActiveTabReset);
+
+  useLayoutEffect(() => {
+    tourStateRef.current = { isInteractiveTourActive, isTryModeActive };
+  }, [isInteractiveTourActive, isTryModeActive]);
+
+  useLayoutEffect(() => {
+    onActiveTabResetRef.current = options?.onActiveTabReset;
+  }, [options?.onActiveTabReset]);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.resolve(AccessibilityInfo.isReduceMotionEnabled?.())
+      .then((enabled) => {
+        if (mounted) reduceMotionRef.current = Boolean(enabled);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const flushPostScrollMeasure = useCallback(() => {
     if (settleTimerRef.current) {
@@ -125,6 +172,67 @@ export function useTourScroll<T extends ScrollableContainer>(
     }
   }, []);
 
+  const scrollToTop = useCallback(
+    (animated = !reduceMotionRef.current): boolean => {
+      if (scrollYRef.current <= 6) {
+        return false;
+      }
+      const current = scrollRef.current;
+      const node: ScrollableContainer | null = !current
+        ? null
+        : typeof current.scrollTo === 'function' || typeof current.scrollToOffset === 'function'
+          ? current
+          : typeof current.getScrollResponder === 'function'
+            ? (current.getScrollResponder() ?? null)
+            : current;
+      if (!node) return false;
+
+      if (typeof node.scrollToOffset === 'function') {
+        node.scrollToOffset({ offset: 0, animated });
+      } else if (typeof node.scrollTo === 'function') {
+        node.scrollTo({ y: 0, animated });
+      } else {
+        return false;
+      }
+      scrollYRef.current = 0;
+      return true;
+    },
+    [scrollRef]
+  );
+
+  // Active-tab tap scrolls back to top ONLY when scrolled down; tapping while at top is a clean no-op.
+  useEffect(() => {
+    if (!navigation?.addListener) return undefined;
+
+    let rafId: number | null = null;
+    const handleTabPress = (event: { defaultPrevented?: boolean }) => {
+      if (!navigation.isFocused?.()) return;
+
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        if (event?.defaultPrevented) return;
+        const { isInteractiveTourActive: active, isTryModeActive: tryMode } = tourStateRef.current;
+        if (active && !tryMode) return;
+        if (onActiveTabResetRef.current?.() === true) return;
+        scrollToTop(!reduceMotionRef.current);
+      });
+    };
+
+    const unsubscribers: (() => void)[] = [];
+    let currentNav: TabPressNavigationLike | undefined = navigation;
+    while (currentNav?.addListener) {
+      unsubscribers.push(currentNav.addListener('tabPress', handleTabPress));
+      currentNav = currentNav.getParent?.();
+    }
+
+    return () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+      unsubscribers.forEach((unsubscribe) => unsubscribe());
+    };
+  }, [navigation, scrollToTop]);
+
   useEffect(() => {
     return registerScrollContainer(tabRoute, (rect: SpotlightRect) => {
       const node = scrollRef.current;
@@ -197,6 +305,7 @@ export function useTourScroll<T extends ScrollableContainer>(
     onContentSizeChange,
     onLayout,
     resetScrollOffset,
+    scrollToTop,
     scrollYRef,
   };
 }

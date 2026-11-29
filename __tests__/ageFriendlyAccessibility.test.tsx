@@ -57,8 +57,8 @@ const renderWithProviders = (node: React.ReactElement) =>
 const getFlatStyle = (node: any) => StyleSheet.flatten(node.props.style) || {};
 
 describe('Age-friendly Universal Simplicity & Accessibility Invariants', () => {
-  afterEach(() => {
-    cleanup();
+  afterEach(async () => {
+    await cleanup();
     jest.restoreAllMocks();
   });
 
@@ -204,7 +204,10 @@ describe('Age-friendly Universal Simplicity & Accessibility Invariants', () => {
 
     it('FestivalsScreen keeps search input >= 48dp and year/category buttons >= 44dp', async () => {
       await renderWithProviders(<FestivalsScreen />);
-      await waitFor(() => expect(screen.getByTestId('festival-search-input')).toBeTruthy(), { timeout: 10000 });
+      await waitFor(() => {
+        expect(screen.getByTestId('festival-search-input')).toBeTruthy();
+        expect(screen.getAllByTestId(/^fest-expand-/).length).toBeGreaterThan(0);
+      }, { timeout: 10000 });
 
       expect(getFlatStyle(screen.getByTestId('festivals-help-btn')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
       expect(getFlatStyle(screen.getByTestId('year-btn-2025')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
@@ -213,7 +216,7 @@ describe('Age-friendly Universal Simplicity & Accessibility Invariants', () => {
       expect(getFlatStyle(screen.getByTestId('festival-search-input')).fontSize).toBeGreaterThanOrEqual(15);
       expect(getFlatStyle(screen.getByTestId('category-chip-all')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
 
-      fireEvent.changeText(screen.getByTestId('festival-search-input'), 'Ekadashi');
+      await fireEvent.changeText(screen.getByTestId('festival-search-input'), 'Ekadashi');
       await waitFor(() => expect(screen.getByTestId('clear-search-icon')).toBeTruthy());
       expect(getFlatStyle(screen.getByTestId('clear-search-icon')).minWidth).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
       expect(getFlatStyle(screen.getByTestId('clear-search-icon')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);

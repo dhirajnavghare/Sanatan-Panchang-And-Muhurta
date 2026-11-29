@@ -44,11 +44,14 @@ export default function MuhurtaScreen() {
     onScroll: onTourScroll,
     onMomentumScrollEnd: onTourMomentumScrollEnd,
     onScrollEndDrag: onTourScrollEndDrag,
+    onContentSizeChange: onTourContentSizeChange,
+    onLayout: onTourScrollLayout,
   } = useTourScroll('/(tabs)/muhurta', listRef);
   const {
     onHorizontalScroll,
     onHorizontalMomentumScrollEnd,
     onHorizontalScrollEndDrag,
+    onHorizontalContentSizeChange,
   } = useTourHorizontalScroll(
     '/(tabs)/muhurta',
     hListRef,
@@ -91,10 +94,10 @@ export default function MuhurtaScreen() {
   );
 
   const currentQueryKey = `${selectedCategory}|${daysCount}|${suitabilityFilter}|${userLocation.name}_${userLocation.latitude}_${userLocation.longitude}`;
-  const isCalculating = calcResult?.key !== currentQueryKey;
+  const isInitialLoading = calcResult === null;
   const evaluations = useMemo(
-    () => (calcResult?.key === currentQueryKey ? calcResult.evaluations : []),
-    [calcResult, currentQueryKey]
+    () => calcResult?.evaluations ?? [],
+    [calcResult]
   );
 
   // Defer heavy astrological search off the critical render path
@@ -180,6 +183,7 @@ export default function MuhurtaScreen() {
           onScroll={onHorizontalScroll}
           onMomentumScrollEnd={onHorizontalMomentumScrollEnd}
           onScrollEndDrag={onHorizontalScrollEndDrag}
+          onContentSizeChange={onHorizontalContentSizeChange}
           scrollEventThrottle={16}
           renderItem={({ item }) => {
             const isSelected = item.id === selectedCategory;
@@ -440,7 +444,7 @@ export default function MuhurtaScreen() {
         </View>
       </TourTarget>
 
-      {!isCalculating && (
+      {!isInitialLoading && (
         <View style={styles.resultsSummaryBar}>
           <Text style={[styles.resultsCountText, isDark && { color: theme.text }]}>
             {isHi
@@ -452,7 +456,7 @@ export default function MuhurtaScreen() {
     </View>
   );
 
-  const listEmpty = isCalculating ? (
+  const listEmpty = isInitialLoading ? (
     <LoadingIndicator
       message={
         isHi
@@ -663,7 +667,7 @@ export default function MuhurtaScreen() {
       ref={listRef}
       style={[styles.container, { backgroundColor: theme.bg }]}
       contentContainerStyle={styles.content}
-      data={isCalculating ? [] : evaluations}
+      data={isInitialLoading ? [] : evaluations}
       keyExtractor={(item) => item.isoDate}
       renderItem={renderEvaluationItem}
       ListHeaderComponent={listHeader}
@@ -676,6 +680,8 @@ export default function MuhurtaScreen() {
       onScroll={onTourScroll}
       onMomentumScrollEnd={onTourMomentumScrollEnd}
       onScrollEndDrag={onTourScrollEndDrag}
+      onContentSizeChange={onTourContentSizeChange}
+      onLayout={onTourScrollLayout}
       scrollEventThrottle={16}
       scrollEnabled={!isInteractiveTourActive || isTryModeActive}
     />

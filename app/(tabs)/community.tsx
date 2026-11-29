@@ -62,11 +62,14 @@ export default function CommunityScreen() {
     onScroll: onTourScroll,
     onMomentumScrollEnd: onTourMomentumScrollEnd,
     onScrollEndDrag: onTourScrollEndDrag,
+    onContentSizeChange: onTourContentSizeChange,
+    onLayout: onTourScrollLayout,
   } = useTourScroll('/(tabs)/community', scrollRef);
   const {
     onHorizontalScroll,
     onHorizontalMomentumScrollEnd,
     onHorizontalScrollEndDrag,
+    onHorizontalContentSizeChange,
   } = useTourHorizontalScroll(
     '/(tabs)/community',
     segmentScrollRef,
@@ -149,15 +152,20 @@ export default function CommunityScreen() {
     [isHi]
   );
 
-  // Load User Profile for auto-filling name
+  const formatApiErrorRef = useRef(formatApiError);
+  useEffect(() => {
+    formatApiErrorRef.current = formatApiError;
+  }, [formatApiError]);
+
+  // Load User Profile for auto-filling name without overwriting user edits
   useEffect(() => {
     let mounted = true;
     loadUserProfile()
       .then((prof) => {
         if (!mounted) return;
         if (prof?.name && prof.name !== 'साधक' && prof.name !== 'Sadhak' && prof.name !== 'Sadhaka') {
-          setFeedbackName(prof.name);
-          setIssueName(prof.name);
+          setFeedbackName((prev) => prev || prof.name);
+          setIssueName((prev) => prev || prof.name);
         }
       })
       .catch(() => {});
@@ -177,13 +185,13 @@ export default function CommunityScreen() {
       updateTourRuntimeContext({ hasNetworkErrorOnCommunity: false });
     } catch (err: unknown) {
       setChangelogError(
-        formatApiError(err, 'Failed to load releases', 'रिलीज़ इतिहास लोड नहीं हो सका।')
+        formatApiErrorRef.current(err, 'Failed to load releases', 'रिलीज़ इतिहास लोड नहीं हो सका।')
       );
       updateTourRuntimeContext({ hasNetworkErrorOnCommunity: true });
     } finally {
       setIsChangelogLoading(false);
     }
-  }, [formatApiError, updateTourRuntimeContext]);
+  }, [updateTourRuntimeContext]);
 
   // Fetch Contributors (user-triggered refresh)
   const loadContributors = useCallback(async () => {
@@ -196,14 +204,15 @@ export default function CommunityScreen() {
       updateTourRuntimeContext({ hasNetworkErrorOnCommunity: false });
     } catch (err: unknown) {
       setContributorsError(
-        formatApiError(err, 'Failed to load contributors', 'योगदानकर्ता विवरण लोड नहीं हो सका।')
+        formatApiErrorRef.current(err, 'Failed to load contributors', 'योगदानकर्ता विवरण लोड नहीं हो सका।')
       );
       updateTourRuntimeContext({ hasNetworkErrorOnCommunity: true });
     } finally {
       setIsContributorsLoading(false);
     }
-  }, [formatApiError, updateTourRuntimeContext]);
+  }, [updateTourRuntimeContext]);
 
+  // Fetch once on mount so language switches or tab revisits preserve fetched data cleanly
   useEffect(() => {
     let mounted = true;
     fetchPublicChangelog()
@@ -217,7 +226,7 @@ export default function CommunityScreen() {
       .catch((err: unknown) => {
         if (!mounted) return;
         setChangelogError(
-          formatApiError(err, 'Failed to load releases', 'रिलीज़ इतिहास लोड नहीं हो सका।')
+          formatApiErrorRef.current(err, 'Failed to load releases', 'रिलीज़ इतिहास लोड नहीं हो सका।')
         );
         updateTourRuntimeContext({ hasNetworkErrorOnCommunity: true });
       })
@@ -235,7 +244,7 @@ export default function CommunityScreen() {
       .catch((err: unknown) => {
         if (!mounted) return;
         setContributorsError(
-          formatApiError(err, 'Failed to load contributors', 'योगदानकर्ता विवरण लोड नहीं हो सका।')
+          formatApiErrorRef.current(err, 'Failed to load contributors', 'योगदानकर्ता विवरण लोड नहीं हो सका।')
         );
       })
       .finally(() => {
@@ -245,7 +254,7 @@ export default function CommunityScreen() {
     return () => {
       mounted = false;
     };
-  }, [formatApiError, updateTourRuntimeContext]);
+  }, [updateTourRuntimeContext]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -438,9 +447,12 @@ export default function CommunityScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Palette.primary} />}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         onScroll={onTourScroll}
         onMomentumScrollEnd={onTourMomentumScrollEnd}
         onScrollEndDrag={onTourScrollEndDrag}
+        onContentSizeChange={onTourContentSizeChange}
+        onLayout={onTourScrollLayout}
         scrollEventThrottle={16}
         scrollEnabled={!isInteractiveTourActive || isTryModeActive}
       >
@@ -498,6 +510,7 @@ export default function CommunityScreen() {
           onScroll={onHorizontalScroll}
           onMomentumScrollEnd={onHorizontalMomentumScrollEnd}
           onScrollEndDrag={onHorizontalScrollEndDrag}
+          onContentSizeChange={onHorizontalContentSizeChange}
           scrollEventThrottle={16}
         >
           {[

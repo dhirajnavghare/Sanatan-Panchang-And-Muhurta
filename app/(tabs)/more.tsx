@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TEMPLES_DATABASE } from '@/src/core/temples/data';
 import { TempleRecord } from '@/src/core/temples/types';
 import { DEITIES_DATABASE } from '@/src/core/devatas/data';
@@ -62,6 +63,7 @@ export default function MoreScreen() {
   const isHi = language === 'hi';
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isCompactLayout = windowWidth < 380 || PixelRatio.getFontScale() > 1.25;
   const { openHelp, isInteractiveTourActive, isTryModeActive, currentTourStep } = useTour();
@@ -70,6 +72,8 @@ export default function MoreScreen() {
     onScroll: onTourScroll,
     onMomentumScrollEnd: onTourMomentumScrollEnd,
     onScrollEndDrag: onTourScrollEndDrag,
+    onContentSizeChange: onTourContentSizeChange,
+    onLayout: onTourScrollLayout,
   } = useTourScroll('/(tabs)/more', scrollRef);
 
   const [userProfile, setUserProfile] = useState<UserSacredProfile>(DEFAULT_USER_PROFILE);
@@ -173,6 +177,8 @@ export default function MoreScreen() {
       onScroll={onTourScroll}
       onMomentumScrollEnd={onTourMomentumScrollEnd}
       onScrollEndDrag={onTourScrollEndDrag}
+      onContentSizeChange={onTourContentSizeChange}
+      onLayout={onTourScrollLayout}
       scrollEventThrottle={16}
       scrollEnabled={!isInteractiveTourActive || isTryModeActive}
     >
@@ -223,7 +229,7 @@ export default function MoreScreen() {
             ]}
             onPress={() => {
               triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
-              router.push('/(tabs)/settings');
+              router.navigate('/(tabs)/settings' as any);
             }}
             activeOpacity={0.8}
           >
@@ -740,6 +746,7 @@ export default function MoreScreen() {
             style={[
               styles.modalContent,
               isDark && { backgroundColor: theme.surface, borderColor: theme.border, borderTopWidth: 1 },
+              { paddingBottom: Math.max(24, insets.bottom + 14) },
             ]}
           >
             {selectedDeityModal && (
