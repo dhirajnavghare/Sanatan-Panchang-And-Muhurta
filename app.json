@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sanatan Panchang & Muhurta",
     "slug": "sanatan-panchang",
-    "version": "1.0.0",
+    "version": "1.0.10",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sanatan",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "cc.sanatan.app",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -64,7 +64,8 @@
       ],
       "expo-asset",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withOptionalHardwareFeatures"
     ],
     "experiments": {
       "typedRoutes": true
