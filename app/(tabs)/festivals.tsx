@@ -63,16 +63,27 @@ export default function FestivalsScreen() {
     FESTIVALS_HORIZONTAL_TOUR_TARGETS
   );
 
+  const yearOptions = useMemo(() => {
+    const cy = new Date().getFullYear();
+    return [cy - 1, cy, cy + 1];
+  }, []);
   const [userLocation, setUserLocation] = useState<GeoLocation>(PRESET_CITIES[0]);
   const [year, setYear] = useState<number>(() => new Date().getFullYear());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<FestivalCategory>('all');
   const [expandedFestivalId, setExpandedFestivalId] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [timelineState, setTimelineState] = useState<{
     key: string;
+    locationKey: string;
+    year: number;
+    error: string | null;
     response: FestivalTimelineResponse;
   }>(() => ({
     key: '',
+    locationKey: '',
+    year: new Date().getFullYear(),
+    error: null,
     response: {
       year: new Date().getFullYear(),
       totalCount: 0,
@@ -89,7 +100,16 @@ export default function FestivalsScreen() {
       loadUserLocation()
         .then((loc) => {
           if (mounted && loc) {
-            setUserLocation(loc);
+            setUserLocation((prev) =>
+              prev.name !== loc.name ||
+              prev.latitude !== loc.latitude ||
+              prev.longitude !== loc.longitude ||
+              prev.altitude !== loc.altitude ||
+              prev.useElevationDip !== loc.useElevationDip ||
+              prev.timezone !== loc.timezone
+                ? loc
+                : prev
+            );
           }
         })
         .catch(() => {});
@@ -99,8 +119,14 @@ export default function FestivalsScreen() {
     }, [])
   );
 
-  const currentQueryKey = `${year}|${selectedCategory}|${searchQuery}|${userLocation.name}_${userLocation.latitude}_${userLocation.longitude}`;
-  const isInitialLoading = timelineState.key === '';
+  const locationKey = `${userLocation.name}_${userLocation.latitude}_${userLocation.longitude}_${userLocation.altitude ?? 0}_${userLocation.useElevationDip ? 1 : 0}_${userLocation.timezone}`;
+  const currentQueryKey = `${year}|${selectedCategory}|${searchQuery}|${locationKey}`;
+  const isYearOrLocationStale =
+    timelineState.key === '' ||
+    timelineState.year !== year ||
+    timelineState.locationKey !== locationKey;
+  const timelineError = isYearOrLocationStale ? null : timelineState.error;
+  const isInitialLoading = isYearOrLocationStale;
   const timeline = useMemo(() => timelineState.response, [timelineState.response]);
 
   // Compute synchronously when the year cache is warm (e.g. search/category filters) to eliminate flash/scroll jump;
@@ -117,11 +143,32 @@ export default function FestivalsScreen() {
           userLocation
         );
         if (isMounted) {
-          setTimelineState({ key: currentQueryKey, response: res });
+          setTimelineState({
+            key: currentQueryKey,
+            locationKey,
+            year,
+            error: null,
+            response: res,
+          });
         }
       } catch {
         if (isMounted) {
-          setTimelineState((prev) => ({ ...prev, key: currentQueryKey }));
+          setTimelineState({
+            key: currentQueryKey,
+            locationKey,
+            year,
+            error: isHi
+              ? 'पर्व एवं व्रत गणना में त्रुटि हुई। कृपया पुनः प्रयास करें।'
+              : 'Could not compute festival calendar. Please try again.',
+            response: {
+              year,
+              totalCount: 0,
+              location: userLocation,
+              categories: [],
+              months: [],
+              festivals: [],
+            },
+          });
         }
       }
     };
@@ -142,12 +189,33 @@ export default function FestivalsScreen() {
         )
           .then((res) => {
             if (isMounted && res) {
-              setTimelineState({ key: currentQueryKey, response: res });
+              setTimelineState({
+                key: currentQueryKey,
+                locationKey,
+                year,
+                error: null,
+                response: res,
+              });
             }
           })
           .catch(() => {
             if (isMounted) {
-              setTimelineState((prev) => ({ ...prev, key: currentQueryKey }));
+              setTimelineState({
+                key: currentQueryKey,
+                locationKey,
+                year,
+                error: isHi
+                  ? 'पर्व एवं व्रत गणना में त्रुटि हुई। कृपया पुनः प्रयास करें।'
+                  : 'Could not compute festival calendar. Please try again.',
+                response: {
+                  year,
+                  totalCount: 0,
+                  location: userLocation,
+                  categories: [],
+                  months: [],
+                  festivals: [],
+                },
+              });
             }
           });
         return;
@@ -160,7 +228,18 @@ export default function FestivalsScreen() {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [year, selectedCategory, searchQuery, userLocation, currentQueryKey, isInteractiveTourActive, isTryModeActive]);
+  }, [
+    year,
+    selectedCategory,
+    searchQuery,
+    userLocation,
+    locationKey,
+    currentQueryKey,
+    retryNonce,
+    isHi,
+    isInteractiveTourActive,
+    isTryModeActive,
+  ]);
 
   const handleYearSelect = (y: number) => {
     if (y === year) return;
@@ -198,7 +277,7 @@ export default function FestivalsScreen() {
           {/* Year Pills */}
           <TourTarget targetId="festivals-year-switcher" borderRadius={14} style={{ flex: 1, minWidth: 160 }}>
             <View style={[styles.yearRow, { width: '100%' }, isDark && { backgroundColor: theme.cardMuted }]}>
-              {[2025, 2026, 2027].map((y) => (
+              {yearOptions.map((y) => (
                 <TouchableOpacity
                   key={y}
                   testID={`year-btn-${y}`}
@@ -348,7 +427,7 @@ export default function FestivalsScreen() {
     </View>
   );
 
-  const listHeader = !isInitialLoading ? (
+  const listHeader = !isInitialLoading && !timelineError ? (
     <View style={styles.summaryBar}>
       <Text style={[styles.summaryText, isDark && { color: theme.text }]}>
         {isHi
@@ -380,6 +459,17 @@ export default function FestivalsScreen() {
           ? 'पर्व एवं व्रत तालिका लोड हो रही है...'
           : 'Loading Festival Calendar...'
       }
+    />
+  ) : timelineError ? (
+    <ScreenStateView
+      testID="festivals-error-view"
+      tone="error"
+      iconName="alert-circle-outline"
+      title={isHi ? 'पर्व तालिका लोड नहीं हो सकी' : 'Unable to Load Festivals'}
+      description={timelineError}
+      actionLabel={isHi ? 'पुनः प्रयास करें' : 'Retry'}
+      actionTestID="festivals-retry-btn"
+      onAction={() => setRetryNonce((n) => n + 1)}
     />
   ) : (
     <ScreenStateView
@@ -611,14 +701,14 @@ export default function FestivalsScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: theme.bg }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       {fixedFilterHeader}
       <FlatList
         ref={listRef}
         style={[styles.container, { backgroundColor: theme.bg }]}
         contentContainerStyle={styles.content}
-        data={isInitialLoading ? [] : timeline.festivals}
+        data={isInitialLoading || timelineError ? [] : timeline.festivals}
         keyExtractor={(item) => item.id}
         renderItem={renderFestivalItem}
         ListHeaderComponent={listHeader}
@@ -901,6 +991,8 @@ const styles = StyleSheet.create({
   },
   categoryBadgeText: {
     fontSize: 12,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#52525b',
   },
@@ -912,6 +1004,8 @@ const styles = StyleSheet.create({
   },
   statusBadgeTodayText: {
     fontSize: 12,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#b45309',
   },
@@ -923,6 +1017,8 @@ const styles = StyleSheet.create({
   },
   statusBadgeTomorrowText: {
     fontSize: 12,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#1d4ed8',
   },
@@ -934,6 +1030,8 @@ const styles = StyleSheet.create({
   },
   statusBadgeUpcomingText: {
     fontSize: 12,
+    lineHeight: 18,
+    includeFontPadding: true,
     color: '#52525b',
     fontWeight: '600',
   },

@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,10 +40,9 @@ import {
   scheduleDailySacredReminders,
   presentTestNotification,
 } from '@/src/services/sacredNotifications';
-import { calculatePanchang, PRESET_CITIES } from '@/src/core/panchang';
+import { calculatePanchang, parseCivilDate, PRESET_CITIES } from '@/src/core/panchang';
 import { cleanIndianLocation } from '@/src/core/i18n/formatters';
 import { getDayPlans } from '@/src/services/dayplanner';
-import { getDateKey } from '@/src/services/sadhana';
 import { useTour } from '@/src/services/appTourContext';
 import { TourTarget } from '@/src/components/TourTarget';
 import { useTourScroll } from '@/src/hooks/useTourScroll';
@@ -96,15 +96,21 @@ export default function SettingsScreen() {
     message: string;
   } | null>(null);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userProfileRef = useRef<UserSacredProfile>(DEFAULT_USER_PROFILE);
+  const isMountedRef = useRef(true);
+  const profileQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const showFeedback = useCallback(
     (message: string, tone: 'success' | 'info' | 'warning' = 'success') => {
+      if (!isMountedRef.current) return;
       setStatusFeedback({ tone, message });
       if (feedbackTimerRef.current) {
         clearTimeout(feedbackTimerRef.current);
       }
       feedbackTimerRef.current = setTimeout(() => {
-        setStatusFeedback(null);
+        if (isMountedRef.current) {
+          setStatusFeedback(null);
+        }
         feedbackTimerRef.current = null;
       }, 2500);
     },
@@ -112,19 +118,87 @@ export default function SettingsScreen() {
   );
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (feedbackTimerRef.current) {
         clearTimeout(feedbackTimerRef.current);
       }
     };
   }, []);
 
+  const rescheduleSafely = useCallback(
+    async (profile: UserSacredProfile, loc: GeoLocation, lang: 'hi' | 'en') => {
+      try {
+        const now = new Date();
+        const panchang = calculatePanchang(now, loc);
+        const dateKey = parseCivilDate(now, loc.timezone).isoDate;
+        const plans = await getDayPlans(dateKey);
+        await scheduleDailySacredReminders(panchang, profile, plans, loc.timezone, 7, loc, lang);
+      } catch {
+        // Non-blocking: scheduling errors must never roll back saved preferences or crash UI
+      }
+    },
+    []
+  );
+
+  const commitProfileUpdate = useCallback(
+    async (
+      updater: (current: UserSacredProfile) => UserSacredProfile,
+      options?: {
+        feedbackOnSuccess?: { message: string; tone?: 'success' | 'info' | 'warning' };
+        reschedule?: boolean;
+      }
+    ): Promise<boolean> => {
+      let saved = false;
+      const run = async () => {
+        const prev = userProfileRef.current;
+        const updated = updater(prev);
+        userProfileRef.current = updated;
+        if (isMountedRef.current) setUserProfile(updated);
+
+        const ok = await saveUserProfile(updated);
+        if (!ok) {
+          userProfileRef.current = prev;
+          if (isMountedRef.current) {
+            setUserProfile(prev);
+            showFeedback(
+              isHi
+                ? 'सेटिंग्स सहेजी नहीं जा सकीं। कृपया पुनः प्रयास करें।'
+                : 'Could not save settings. Please try again.',
+              'warning'
+            );
+          }
+          return;
+        }
+        saved = true;
+        if (options?.feedbackOnSuccess) {
+          showFeedback(
+            options.feedbackOnSuccess.message,
+            options.feedbackOnSuccess.tone ?? 'success'
+          );
+        }
+        if (options?.reschedule) {
+          await rescheduleSafely(updated, userLocation, language);
+        }
+      };
+
+      profileQueueRef.current = profileQueueRef.current.then(run, run).catch(() => {});
+      await profileQueueRef.current;
+      return saved;
+    },
+    [isHi, language, rescheduleSafely, showFeedback, userLocation]
+  );
+
   useFocusEffect(
     useCallback(() => {
       let mounted = true;
       loadUserProfile()
         .then((p) => {
-          if (mounted) setUserProfile(p);
+          if (mounted) {
+            userProfileRef.current = p;
+            setUserProfile(p);
+          }
         })
         .catch(() => {});
       loadUserLocation()
@@ -159,41 +233,51 @@ export default function SettingsScreen() {
   );
 
   const handleSelectCity = async (city: GeoLocation) => {
-    triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
+    triggerHaptic('tap', userProfileRef.current.hapticsEnabled).catch(() => {});
     setIsCityModalVisible(false);
-    setUserLocation(city);
-    await saveUserLocation(city);
+    const ok = await saveUserLocation(city);
+    if (!ok) {
+      showFeedback(
+        isHi
+          ? 'पञ्चाङ्ग नगर सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।'
+          : 'Could not save selected city. Please try again.',
+        'warning'
+      );
+      return;
+    }
+    if (isMountedRef.current) setUserLocation(city);
     showFeedback(
       isHi ? `पञ्चाङ्ग नगर बदला गया: ${city.name}` : `Panchang city updated: ${city.name}`
     );
-    const panchang = calculatePanchang(new Date(), city);
-    const plans = await getDayPlans(getDateKey(new Date()));
-    await scheduleDailySacredReminders(panchang, userProfile, plans, city.timezone, 7, city, language);
+    await rescheduleSafely(userProfileRef.current, city, language);
   };
 
   const handleGpsDetect = async () => {
+    let detectedLocation: GeoLocation | null = null;
     try {
       setIsLocating(true);
-      triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
+      triggerHaptic('tap', userProfileRef.current.hapticsEnabled).catch(() => {});
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         updateTourRuntimeContext({ locationPermission: 'denied' });
-        Alert.alert(
-          isHi ? 'अनुमति अस्वीकृत' : 'Permission Denied',
-          isHi
-            ? 'सटीक सूर्योदय व पञ्चाङ्ग गणना हेतु कृपया स्थान अनुमति प्रदान करें या सूची से अपना शहर चुनें।'
-            : 'Location permission is needed to detect sunrise & Rahu Kaal accurately — or select a city manually.',
-          [
-            { text: isHi ? 'ठीक है' : 'OK', style: 'cancel' },
-            {
-              text: isHi ? 'सेटिंग्स खोलें' : 'Open Settings',
-              onPress: () => {
-                Linking.openSettings().catch(() => {});
+        if (isMountedRef.current) {
+          Alert.alert(
+            isHi ? 'अनुमति अस्वीकृत' : 'Permission Denied',
+            isHi
+              ? 'सटीक सूर्योदय व पञ्चाङ्ग गणना हेतु कृपया स्थान अनुमति प्रदान करें या सूची से अपना शहर चुनें।'
+              : 'Location permission is needed to detect sunrise & Rahu Kaal accurately — or select a city manually.',
+            [
+              { text: isHi ? 'ठीक है' : 'OK', style: 'cancel' },
+              {
+                text: isHi ? 'सेटिंग्स खोलें' : 'Open Settings',
+                onPress: () => {
+                  Linking.openSettings().catch(() => {});
+                },
               },
-            },
-          ]
-        );
-        setIsLocating(false);
+            ]
+          );
+          setIsLocating(false);
+        }
         return;
       }
       updateTourRuntimeContext({ locationPermission: 'granted' });
@@ -202,57 +286,70 @@ export default function SettingsScreen() {
       const { latitude, longitude, altitude } = loc.coords;
       const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
 
-      const detectedLocation: GeoLocation = {
+      detectedLocation = {
         name: isHi ? 'वर्तमान जीपीएस स्थान' : 'Current GPS Location',
         latitude,
         longitude,
         altitude: altitude ?? 0,
         timezone: detectedTz,
       };
-      await saveUserLocation(detectedLocation);
-      setUserLocation(detectedLocation);
-      setIsLocating(false);
-      setIsCityModalVisible(false);
-      showFeedback(
-        isHi ? 'जीपीएस द्वारा आपका वर्तमान स्थान सहेजा गया' : 'Current GPS location updated'
-      );
-
-      const panchang = calculatePanchang(new Date(), detectedLocation);
-      const plans = await getDayPlans(getDateKey(new Date()));
-      await scheduleDailySacredReminders(panchang, userProfile, plans, detectedTz, 7, detectedLocation, language);
     } catch {
-      setIsLocating(false);
-      Alert.alert(
-        isHi ? 'स्थान त्रुटि' : 'Location Error',
-        isHi ? 'जीपीएस स्थान प्राप्त नहीं हो सका।' : 'Could not detect GPS location.'
-      );
+      if (isMountedRef.current) {
+        setIsLocating(false);
+        Alert.alert(
+          isHi ? 'स्थान त्रुटि' : 'Location Error',
+          isHi ? 'जीपीएस स्थान प्राप्त नहीं हो सका।' : 'Could not detect GPS location.'
+        );
+      }
+      return;
     }
+
+    if (!detectedLocation) return;
+    const saved = await saveUserLocation(detectedLocation);
+    if (!isMountedRef.current) return;
+    setIsLocating(false);
+    if (!saved) {
+      showFeedback(
+        isHi
+          ? 'जीपीएस स्थान प्राप्त हुआ पर सहेजा नहीं जा सका।'
+          : 'GPS location detected, but could not be saved.',
+        'warning'
+      );
+      return;
+    }
+    setUserLocation(detectedLocation);
+    setIsCityModalVisible(false);
+    showFeedback(
+      isHi ? 'जीपीएस द्वारा आपका वर्तमान स्थान सहेजा गया' : 'Current GPS location updated'
+    );
+    await rescheduleSafely(userProfileRef.current, detectedLocation, language);
   };
 
   const handleSaveProfile = async (updated: UserSacredProfile) => {
-    setUserProfile(updated);
-    await saveUserProfile(updated);
-    showFeedback(isHi ? 'धार्मिक प्रोफ़ाइल सहेजी गई' : 'Sacred profile updated');
-    const panchang = calculatePanchang(new Date(), userLocation);
-    const plans = await getDayPlans(getDateKey(new Date()));
-    await scheduleDailySacredReminders(panchang, updated, plans, userLocation.timezone, 7, userLocation, language);
+    const ok = await commitProfileUpdate(() => updated, {
+      feedbackOnSuccess: {
+        message: isHi ? 'धार्मिक प्रोफ़ाइल सहेजी गई' : 'Sacred profile updated',
+      },
+      reschedule: true,
+    });
+    if (!ok) {
+      throw new Error('Failed to persist user profile');
+    }
   };
 
   const handleLanguageSelect = async (lang: 'hi' | 'en') => {
     if (lang === language) return;
-    triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
+    triggerHaptic('tap', userProfileRef.current.hapticsEnabled).catch(() => {});
     setLanguage(lang);
     showFeedback(
       lang === 'hi' ? 'ऍप भाषा हिंदी में बदली गई' : 'App language switched to English'
     );
-    const panchang = calculatePanchang(new Date(), userLocation);
-    const plans = await getDayPlans(getDateKey(new Date()));
-    await scheduleDailySacredReminders(panchang, userProfile, plans, userLocation.timezone, 7, userLocation, lang);
+    await rescheduleSafely(userProfileRef.current, userLocation, lang);
   };
 
   const handleCalendarSystemSelect = (sys: 'purnimanta' | 'amanta') => {
     if (sys === calendarSystem) return;
-    triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
+    triggerHaptic('tap', userProfileRef.current.hapticsEnabled).catch(() => {});
     setCalendarSystem(sys);
     showFeedback(
       sys === 'purnimanta'
@@ -262,80 +359,91 @@ export default function SettingsScreen() {
   };
 
   const handleToggleMasterNotifications = async (val: boolean) => {
-    triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
-    const updated = {
-      ...userProfile,
-      notificationsEnabled: val,
-    };
-    setUserProfile(updated);
-    await saveUserProfile(updated);
-    showFeedback(
-      val
-        ? (isHi ? 'दैनिक मुहूर्त अलर्ट सक्रिय किए गए' : 'Daily Muhurta alerts enabled')
-        : (isHi ? 'दैनिक मुहूर्त अलर्ट बंद किए गए' : 'Daily Muhurta alerts paused'),
-      val ? 'success' : 'info'
+    triggerHaptic('tap', userProfileRef.current.hapticsEnabled).catch(() => {});
+    await commitProfileUpdate(
+      (current) => ({
+        ...current,
+        notificationsEnabled: val,
+      }),
+      {
+        feedbackOnSuccess: {
+          message: val
+            ? (isHi ? 'दैनिक मुहूर्त अलर्ट सक्रिय किए गए' : 'Daily Muhurta alerts enabled')
+            : (isHi ? 'दैनिक मुहूर्त अलर्ट बंद किए गए' : 'Daily Muhurta alerts paused'),
+          tone: val ? 'success' : 'info',
+        },
+        reschedule: true,
+      }
     );
-    const panchang = calculatePanchang(new Date(), userLocation);
-    const plans = await getDayPlans(getDateKey(new Date()));
-    await scheduleDailySacredReminders(panchang, updated, plans, userLocation.timezone, 7, userLocation, language);
   };
 
   const handleToggleNotifCategory = async (
     category: keyof UserNotificationPreferences,
     val: boolean
   ) => {
-    triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
-    const updated: UserSacredProfile = {
-      ...userProfile,
-      notifications: {
-        ...userProfile.notifications,
-        [category]: val,
-      },
-    };
-    setUserProfile(updated);
-    await saveUserProfile(updated);
-    const panchang = calculatePanchang(new Date(), userLocation);
-    const plans = await getDayPlans(getDateKey(new Date()));
-    await scheduleDailySacredReminders(panchang, updated, plans, userLocation.timezone, 7, userLocation, language);
+    triggerHaptic('tap', userProfileRef.current.hapticsEnabled).catch(() => {});
+    await commitProfileUpdate(
+      (current) => ({
+        ...current,
+        notifications: {
+          ...current.notifications,
+          [category]: val,
+        },
+      }),
+      { reschedule: true }
+    );
   };
 
   const handleToggleAudio = async (val: boolean) => {
-    triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
-    const updated = { ...userProfile, audioEnabled: val };
-    setUserProfile(updated);
-    await saveUserProfile(updated);
-    showFeedback(
-      val
-        ? (isHi ? 'मन्दिर घंटी एवं शंख ध्वनि चालू की गई' : 'Temple bell & Shankh audio enabled')
-        : (isHi ? 'मन्दिर ध्वनि बंद की गई' : 'Sacred audio muted'),
-      val ? 'success' : 'info'
+    triggerHaptic('tap', userProfileRef.current.hapticsEnabled).catch(() => {});
+    await commitProfileUpdate(
+      (current) => ({ ...current, audioEnabled: val }),
+      {
+        feedbackOnSuccess: {
+          message: val
+            ? (isHi ? 'मन्दिर घंटी एवं शंख ध्वनि चालू की गई' : 'Temple bell & Shankh audio enabled')
+            : (isHi ? 'मन्दिर ध्वनि बंद की गई' : 'Sacred audio muted'),
+          tone: val ? 'success' : 'info',
+        },
+      }
     );
   };
 
   const handleToggleHaptics = async (val: boolean) => {
     if (val) triggerHaptic('tap', true).catch(() => {});
-    const updated = { ...userProfile, hapticsEnabled: val };
-    setUserProfile(updated);
-    await saveUserProfile(updated);
-    showFeedback(
-      val
-        ? (isHi ? 'स्पर्श कम्पन चालू' : 'Tactile haptics enabled')
-        : (isHi ? 'स्पर्श कम्पन बंद' : 'Tactile haptics disabled'),
-      val ? 'success' : 'info'
+    await commitProfileUpdate(
+      (current) => ({ ...current, hapticsEnabled: val }),
+      {
+        feedbackOnSuccess: {
+          message: val
+            ? (isHi ? 'स्पर्श कम्पन चालू' : 'Tactile haptics enabled')
+            : (isHi ? 'स्पर्श कम्पन बंद' : 'Tactile haptics disabled'),
+          tone: val ? 'success' : 'info',
+        },
+      }
     );
   };
 
   const handleSendTestNotification = async () => {
-    triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
-    await presentTestNotification(
+    triggerHaptic('tap', userProfileRef.current.hapticsEnabled).catch(() => {});
+    const sent = await presentTestNotification(
       isHi ? '🌟 अभिजित मुहूर्त सक्रिय है (महाशुभ विजय काल)' : '🌟 Abhijit Muhurta is Active Now',
       isHi
         ? 'भगवान विष्णु का परम प्रिय काल • समस्त शुभ कार्य, महत्वपूर्ण निर्णय व आरम्भ हेतु सर्वोत्तम • 🎯 आपके नियोजित कार्य: नया अनुबंध हस्ताक्षर'
         : 'Auspicious hour of Lord Vishnu • Supreme for vital launches & agreements • 🎯 Your tasks: Sign agreement'
     );
-    showFeedback(
-      isHi ? 'परीक्षण सूचना भेजी गई 🔔' : 'Test notification dispatched'
-    );
+    if (sent) {
+      showFeedback(
+        isHi ? 'परीक्षण सूचना भेजी गई 🔔' : 'Test notification dispatched'
+      );
+    } else {
+      showFeedback(
+        isHi
+          ? 'सूचना अनुमति नहीं मिली या इस डिवाइस पर उपलब्ध नहीं है।'
+          : 'Notification permission denied or unavailable on this device.',
+        'warning'
+      );
+    }
   };
 
   const handleOpenFeedback = async (url: string) => {
@@ -1062,7 +1170,9 @@ export default function SettingsScreen() {
             : 'Pure mathematical ephemeris with zero approximations, computed from NASA JPL & Jean Meeus first principles. 100% Free & Ad-free.'}
         </Text>
         <Text style={[styles.aboutVersion, isDark && { color: theme.textSubtle }]}>
-          {isHi ? 'संस्करण 1.0.0 • पूर्णतः निःशुल्क धर्म सेवा' : 'Version 1.0.0 • 100% Free Dharma'}
+          {isHi
+            ? `संस्करण ${Constants.expoConfig?.version ?? '1.0.10'} • पूर्णतः निःशुल्क धर्म सेवा`
+            : `Version ${Constants.expoConfig?.version ?? '1.0.10'} • 100% Free Dharma`}
         </Text>
       </View>
 
@@ -1243,6 +1353,7 @@ export default function SettingsScreen() {
               data={PRESET_CITIES}
               keyExtractor={(item) => item.name}
               style={{ maxHeight: 360 }}
+              contentContainerStyle={{ paddingBottom: 12 }}
               renderItem={({ item }) => {
                 const isSelected = item.name === userLocation.name;
                 const isPrimeMeridian = item.name.includes('Standard Meridian') || item.name.includes('Ujjain');
@@ -1547,6 +1658,8 @@ const styles = StyleSheet.create({
   offlineBadgeText: {
     color: '#ffffff',
     fontSize: 12,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '800',
     letterSpacing: 0.4,
   },
@@ -1703,7 +1816,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     paddingVertical: 14,
     borderRadius: 14,
     marginBottom: 12,
@@ -1751,7 +1864,9 @@ const styles = StyleSheet.create({
   },
   meridianTagText: {
     color: '#92400e',
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     fontWeight: '800',
     letterSpacing: 0.4,
   },

@@ -39,12 +39,13 @@ export default function RootLayout() {
 
   // Safety fallback: allow ample time for mobile font engine before forcing ready
   useEffect(() => {
+    if (loaded || error) return undefined;
     const timer = setTimeout(() => {
       setTimedOut(true);
       SplashScreen.hideAsync().catch(() => {});
     }, 3500);
     return () => clearTimeout(timer);
-  }, []);
+  }, [loaded, error]);
 
   // Automated System Health & Invariant Verification at Startup
   useEffect(() => {

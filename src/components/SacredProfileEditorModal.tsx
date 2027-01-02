@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { InlineFeedbackBanner } from './ui/ScreenStateView';
 import {
   UserSacredProfile,
   POPULAR_GOTRAS,
@@ -45,14 +46,23 @@ export function SacredProfileEditorModal({
   onSave,
   isHi,
 }: SacredProfileEditorModalProps) {
+  const isSavingRef = useRef(false);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={() => {
+        if (!isSavingRef.current) onClose();
+      }}
+    >
       {visible ? (
         <SacredProfileEditorContent
           profile={profile}
           onSave={onSave}
           onClose={onClose}
           isHi={isHi}
+          isSavingRef={isSavingRef}
         />
       ) : null}
     </Modal>
@@ -64,6 +74,7 @@ interface ContentProps {
   onSave: (updated: UserSacredProfile) => Promise<void>;
   onClose: () => void;
   isHi: boolean;
+  isSavingRef: React.MutableRefObject<boolean>;
 }
 
 function SacredProfileEditorContent({
@@ -71,6 +82,7 @@ function SacredProfileEditorContent({
   onSave,
   onClose,
   isHi,
+  isSavingRef,
 }: ContentProps) {
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
@@ -86,13 +98,14 @@ function SacredProfileEditorContent({
   const [notificationsEnabled, setNotificationsEnabled] = useState(profile.notificationsEnabled);
   const [notifs, setNotifs] = useState(profile.notifications);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleSave = async () => {
-    if (isSaving) return;
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
     setIsSaving(true);
+    setSaveError(null);
     try {
-      triggerHaptic('tap', hapticsEnabled).catch(() => {});
-      if (audioEnabled) playTempleBell(1.0);
       const updated: UserSacredProfile = {
         ...profile,
         name: name.trim() || (isHi ? 'साधक' : 'Sadhak'),
@@ -105,8 +118,17 @@ function SacredProfileEditorContent({
         notifications: notifs,
       };
       await onSave(updated);
+      void triggerHaptic('tap', hapticsEnabled).catch(() => {});
+      if (audioEnabled) playTempleBell(1.0);
       onClose();
+    } catch {
+      setSaveError(
+        isHi
+          ? 'प्रोफाइल सहेजने में त्रुटि हुई। कृपया पुनः प्रयास करें।'
+          : 'Could not save your profile. Please try again.'
+      );
     } finally {
+      isSavingRef.current = false;
       setIsSaving(false);
     }
   };
@@ -138,7 +160,10 @@ function SacredProfileEditorContent({
             accessibilityRole="button"
             accessibilityLabel={isHi ? 'प्रोफाइल बंद करें' : 'Close profile editor'}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            onPress={onClose}
+            onPress={() => {
+              if (!isSavingRef.current) onClose();
+            }}
+            disabled={isSaving}
             style={[styles.closeBtn, isDark && { backgroundColor: theme.cardMuted }]}
             activeOpacity={0.7}
           >
@@ -527,12 +552,18 @@ function SacredProfileEditorContent({
 
             {/* Actions */}
             <View style={styles.actionsRow}>
+              {saveError ? (
+                <InlineFeedbackBanner tone="error" message={saveError} style={{ marginBottom: 8 }} />
+              ) : null}
               <AppButton
                 testID="profile-cancel-btn"
                 accessibilityLabel={isHi ? 'रद्द करें' : 'Cancel'}
                 label={isHi ? 'रद्द करें' : 'Cancel'}
                 variant="outline"
-                onPress={onClose}
+                disabled={isSaving}
+                onPress={() => {
+                  if (!isSavingRef.current) onClose();
+                }}
                 style={{ minWidth: 110, borderRadius: 16 }}
               />
               <AppButton
@@ -728,7 +759,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   saveBtn: {
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',

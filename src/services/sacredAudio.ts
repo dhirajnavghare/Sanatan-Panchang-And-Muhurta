@@ -29,19 +29,26 @@ export const TEMPLE_BELL_HARMONICS = [
 ];
 
 let audioModeConfigured = false;
-async function configureNativeAudioMode(): Promise<void> {
-  if (audioModeConfigured || Platform.OS === 'web') return;
-  try {
-    if (typeof setAudioModeAsync === 'function') {
-      await setAudioModeAsync({
-        playsInSilentMode: true,
-        interruptionMode: 'mixWithOthers',
-      });
-      audioModeConfigured = true;
+let audioModePromise: Promise<void> | null = null;
+function configureNativeAudioMode(): Promise<void> {
+  if (audioModeConfigured || Platform.OS === 'web') return Promise.resolve();
+  if (audioModePromise) return audioModePromise;
+  audioModePromise = (async () => {
+    try {
+      if (typeof setAudioModeAsync === 'function') {
+        await setAudioModeAsync({
+          playsInSilentMode: true,
+          interruptionMode: 'mixWithOthers',
+        });
+        audioModeConfigured = true;
+      }
+    } catch {
+      // Non-blocking fallback
+    } finally {
+      audioModePromise = null;
     }
-  } catch {
-    // Non-blocking fallback
-  }
+  })();
+  return audioModePromise;
 }
 
 // Cached audio player instances for native mobile
@@ -81,17 +88,22 @@ export function preloadSacredAudio(): void {
   getNativeShankhPlayer();
 }
 
+const pendingLoadMap = new WeakMap<object, Promise<void>>();
+
 function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
   if (player.isLoaded !== false) {
     return Promise.resolve();
   }
-  return new Promise((resolve) => {
+  const existing = pendingLoadMap.get(player);
+  if (existing) return existing;
+  const promise = new Promise<void>((resolve) => {
     let settled = false;
     let sub: { remove?: () => void } | null = null;
     const finish = () => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      pendingLoadMap.delete(player);
       try {
         sub?.remove?.();
       } catch {
@@ -114,36 +126,50 @@ function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
       finish();
     }
   });
+  pendingLoadMap.set(player, promise);
+  return promise;
 }
 
 function playNativePlayer(player: any, volume: number): void {
-  if (!audioModeConfigured) {
-    configureNativeAudioMode().catch(() => {});
-  }
+  const safePlay = () => {
+    try {
+      if (player.isLoaded === false) return;
+      player.play();
+    } catch {
+      // Non-blocking playback fallback
+    }
+  };
+
   player.volume = Math.max(0, Math.min(1, volume));
 
-  if (player.isLoaded === false) {
-    void waitForPlayerLoaded(player).then(async () => {
-      if ((player.currentTime ?? 0) > 0 || player.playing) {
-        if (typeof player.seekTo === 'function') {
-          await player.seekTo(0).catch(() => {});
-        }
-      }
-      player.play();
-    });
+  const start = async () => {
+    if (!audioModeConfigured) {
+      await configureNativeAudioMode();
+    }
+    if (player.isLoaded === false) {
+      await waitForPlayerLoaded(player);
+      if (player.isLoaded === false) return;
+    }
+    if (((player.currentTime ?? 0) > 0 || player.playing) && typeof player.seekTo === 'function') {
+      await Promise.resolve(player.seekTo(0)).catch(() => {});
+    }
+    safePlay();
+  };
+
+  // Preserve synchronous play path when audio mode and player are already ready
+  if (audioModeConfigured && player.isLoaded !== false) {
+    if (((player.currentTime ?? 0) > 0 || player.playing) && typeof player.seekTo === 'function') {
+      void Promise.resolve(player.seekTo(0))
+        .catch(() => {})
+        .then(safePlay)
+        .catch(() => {});
+      return;
+    }
+    safePlay();
     return;
   }
 
-  if (((player.currentTime ?? 0) > 0 || player.playing) && typeof player.seekTo === 'function') {
-    void Promise.resolve(player.seekTo(0))
-      .catch(() => {})
-      .then(() => {
-        player.play();
-      });
-    return;
-  }
-
-  player.play();
+  void start().catch(() => {});
 }
 
 function playTempleBellWeb(volume: number): void {

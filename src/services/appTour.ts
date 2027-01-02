@@ -30,10 +30,14 @@ export async function hasSeenAppTour(): Promise<boolean> {
 /**
  * Marks the app walkthrough tour as completed so it won't pop up automatically again.
  */
+let sectionWriteChain: Promise<string[]> = Promise.resolve([]);
+
 export async function markAppTourCompleted(version: number = APP_TOUR_VERSION): Promise<void> {
   try {
-    await AsyncStorage.setItem(APP_TOUR_KEY, 'true');
-    await AsyncStorage.setItem(APP_TOUR_VERSION_KEY, String(version));
+    await AsyncStorage.multiSet([
+      [APP_TOUR_KEY, 'true'],
+      [APP_TOUR_VERSION_KEY, String(version)],
+    ]);
     await AsyncStorage.removeItem(APP_TOUR_PROGRESS_KEY);
   } catch {
     // Ignore storage errors safely
@@ -79,17 +83,21 @@ export async function clearTourProgressStep(): Promise<void> {
  * Records completion of an individual feature walkthrough section.
  */
 export async function markTourSectionCompleted(sectionId: string): Promise<string[]> {
-  try {
-    const existing = await getCompletedTourSections();
-    if (!existing.includes(sectionId)) {
-      const updated = [...existing, sectionId];
-      await AsyncStorage.setItem(APP_TOUR_SECTIONS_KEY, JSON.stringify(updated));
-      return updated;
+  const task = sectionWriteChain.then(async () => {
+    try {
+      const existing = await getCompletedTourSections();
+      if (!existing.includes(sectionId)) {
+        const updated = [...existing, sectionId];
+        await AsyncStorage.setItem(APP_TOUR_SECTIONS_KEY, JSON.stringify(updated));
+        return updated;
+      }
+      return existing;
+    } catch {
+      return [];
     }
-    return existing;
-  } catch {
-    return [];
-  }
+  });
+  sectionWriteChain = task.catch(() => []);
+  return task;
 }
 
 export async function getCompletedTourSections(): Promise<string[]> {

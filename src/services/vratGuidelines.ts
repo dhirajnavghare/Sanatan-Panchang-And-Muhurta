@@ -55,9 +55,15 @@ export function getTodayVratGuidance(
         minute: '2-digit',
         hour12: true,
         timeZone: timezone,
-      }).format(dateObj);
+      })
+        .format(dateObj)
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
-      return dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return dateObj
+        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     }
   };
 
@@ -65,30 +71,41 @@ export function getTodayVratGuidance(
   if (isKrishna && pakshaIdx === 4) {
     const isAngarki = dayOfWeek === 2; // Falls on Tuesday
     const moonrise = panchang.moonTimes.moonrise;
-    const nowMs = date.getTime();
     let moonriseCountdown: string | null = null;
     let moonriseCountdownHi: string | null = null;
     let moonriseCountdownEn: string | null = null;
     let hasMoonRisen = false;
 
     if (moonrise) {
-      const moonriseMs = new Date(moonrise).getTime();
-      if (nowMs >= moonriseMs) {
-        hasMoonRisen = true;
-        moonriseCountdownHi = 'चन्द्रोदय हो चुका है • चन्द्र अर्घ्य देकर व्रत पूर्ण करें';
-        moonriseCountdownEn = 'Moon has risen • Offer Arghya to break the fast';
-        moonriseCountdown = moonriseCountdownHi;
-      } else {
-        const diffMins = Math.floor((moonriseMs - nowMs) / 60000);
-        const hours = Math.floor(diffMins / 60);
-        const mins = diffMins % 60;
-        moonriseCountdownHi = hours > 0
-          ? `चन्द्र दर्शन में लगभग ${hours} घण्टे ${mins} मिनट शेष`
-          : `चन्द्र दर्शन में लगभग ${mins} मिनट शेष`;
-        moonriseCountdownEn = hours > 0
-          ? `Moonrise in about ${hours} hr ${mins} min`
-          : `Moonrise in about ${mins} min`;
-        moonriseCountdown = moonriseCountdownHi;
+      const realNow = new Date();
+      const isViewingRealToday =
+        parseCivilDate(realNow, timezone).isoDate === parseCivilDate(date, timezone).isoDate;
+      if (isViewingRealToday) {
+        const nowMs = realNow.getTime();
+        const moonriseMs = new Date(moonrise).getTime();
+        if (nowMs >= moonriseMs) {
+          hasMoonRisen = true;
+          moonriseCountdownHi = 'चन्द्रोदय हो चुका है • चन्द्र अर्घ्य देकर व्रत पूर्ण करें';
+          moonriseCountdownEn = 'Moon has risen • Offer Arghya to break the fast';
+          moonriseCountdown = moonriseCountdownHi;
+        } else {
+          const diffMins = Math.floor((moonriseMs - nowMs) / 60000);
+          const hours = Math.floor(diffMins / 60);
+          const mins = diffMins % 60;
+          moonriseCountdownHi =
+            diffMins === 0
+              ? 'चन्द्र दर्शन होने ही वाला है (1 मिनट से कम शेष)'
+              : hours > 0
+                ? `चन्द्र दर्शन में लगभग ${hours} घण्टे ${mins} मिनट शेष`
+                : `चन्द्र दर्शन में लगभग ${mins} मिनट शेष`;
+          moonriseCountdownEn =
+            diffMins === 0
+              ? 'Moonrise imminent (less than 1 min)'
+              : hours > 0
+                ? `Moonrise in about ${hours} hr ${mins} min`
+                : `Moonrise in about ${mins} min`;
+          moonriseCountdown = moonriseCountdownHi;
+        }
       }
     }
 

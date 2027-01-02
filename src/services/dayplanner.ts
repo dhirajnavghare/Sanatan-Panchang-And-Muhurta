@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PanchangData } from '@/src/core/panchang/types';
+import { parseCivilDate } from '@/src/core/panchang/festivals';
+import { getTimezoneOffsetMinutes } from '@/src/core/panchang/astronomy';
 
 export interface TodoItem {
   id: string;
@@ -54,22 +56,26 @@ export async function getDayPlans(dateKey: string): Promise<DayPlansMap> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_PREFIX + dateKey);
     if (!raw) return {};
-    const parsed: DayPlansMap = JSON.parse(raw);
-    // Normalize any legacy plan without todos array
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const valid: DayPlansMap = {};
+    // Normalize any legacy plan without todos array and drop corrupt entries
     for (const key of Object.keys(parsed)) {
       const p = parsed[key];
-      if (p.taskText && (!p.todos || p.todos.length === 0)) {
+      if (!p || typeof p !== 'object' || Array.isArray(p)) continue;
+      if (p.taskText && (!Array.isArray(p.todos) || p.todos.length === 0)) {
         p.todos = [
           {
-            id: 'todo_' + p.updatedAt,
-            text: p.taskText,
+            id: 'todo_' + (p.updatedAt ?? Date.now()),
+            text: String(p.taskText),
             isCompleted: Boolean(p.isCompleted),
-            createdAt: p.updatedAt,
+            createdAt: p.updatedAt ?? Date.now(),
           },
         ];
       }
+      valid[key] = p as UserSlotPlan;
     }
-    return parsed;
+    return valid;
   } catch {
     return {};
   }
@@ -81,10 +87,10 @@ export async function addTodoToSlot(
   taskText: string
 ): Promise<DayPlansMap> {
   const trimmed = taskText.trim();
-  if (!trimmed) return getDayPlans(dateKey);
+  const current = await getDayPlans(dateKey);
+  if (!trimmed) return current;
 
   try {
-    const current = await getDayPlans(dateKey);
     const existing = current[slotId];
     const todos: TodoItem[] = existing?.todos ? [...existing.todos] : [];
 
@@ -109,7 +115,7 @@ export async function addTodoToSlot(
     await AsyncStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(current));
     return current;
   } catch {
-    return {};
+    return await getDayPlans(dateKey);
   }
 }
 
@@ -118,8 +124,8 @@ export async function toggleTodoItem(
   slotId: string,
   todoId: string
 ): Promise<DayPlansMap> {
+  const current = await getDayPlans(dateKey);
   try {
-    const current = await getDayPlans(dateKey);
     const slotPlan = current[slotId];
     if (!slotPlan || !slotPlan.todos) return current;
 
@@ -135,7 +141,7 @@ export async function toggleTodoItem(
     await AsyncStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(current));
     return current;
   } catch {
-    return {};
+    return await getDayPlans(dateKey);
   }
 }
 
@@ -144,8 +150,8 @@ export async function deleteTodoItem(
   slotId: string,
   todoId: string
 ): Promise<DayPlansMap> {
+  const current = await getDayPlans(dateKey);
   try {
-    const current = await getDayPlans(dateKey);
     const slotPlan = current[slotId];
     if (!slotPlan || !slotPlan.todos) return current;
 
@@ -162,7 +168,7 @@ export async function deleteTodoItem(
     await AsyncStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(current));
     return current;
   } catch {
-    return {};
+    return await getDayPlans(dateKey);
   }
 }
 
@@ -172,8 +178,8 @@ export async function saveSlotPlan(
   taskText: string,
   isCompleted: boolean = false
 ): Promise<DayPlansMap> {
+  const current = await getDayPlans(dateKey);
   try {
-    const current = await getDayPlans(dateKey);
     const trimmed = taskText.trim();
     if (!trimmed) {
       delete current[slotId];
@@ -195,7 +201,7 @@ export async function saveSlotPlan(
     await AsyncStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(current));
     return current;
   } catch {
-    return {};
+    return await getDayPlans(dateKey);
   }
 }
 
@@ -203,8 +209,8 @@ export async function toggleSlotCompletion(
   dateKey: string,
   slotId: string
 ): Promise<DayPlansMap> {
+  const current = await getDayPlans(dateKey);
   try {
-    const current = await getDayPlans(dateKey);
     const slotPlan = current[slotId];
     if (slotPlan) {
       const nextCompleted = !slotPlan.isCompleted;
@@ -217,7 +223,7 @@ export async function toggleSlotCompletion(
     }
     return current;
   } catch {
-    return {};
+    return await getDayPlans(dateKey);
   }
 }
 
@@ -241,9 +247,15 @@ export function getLiveCosmicStatus(
         minute: '2-digit',
         hour12: true,
         timeZone: timezone,
-      }).format(date);
+      })
+        .format(date)
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return date
+        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     }
   };
 
@@ -316,13 +328,35 @@ export function getLiveCosmicStatus(
     }
   }
 
-  // 4. Check Active Choghadiya (Day or Night)
+  // 4. Check Active Choghadiya (Day or Night) without falsely surfacing a future daytime slot pre-dawn
   const allChoghadiyas = [...panchang.choghadiya.day, ...panchang.choghadiya.night];
   const activeCh = allChoghadiyas.find((c) => {
     const s = new Date(c.startTime).getTime();
     const e = new Date(c.endTime).getTime();
     return nowMs >= s && nowMs <= e;
-  }) || allChoghadiyas[0];
+  });
+
+  if (!activeCh && panchang.muhurtas.pratahSandhya) {
+    const psStart = new Date(panchang.muhurtas.pratahSandhya.startTime);
+    const psEnd = new Date(panchang.muhurtas.pratahSandhya.endTime);
+    if (nowMs >= psStart.getTime() && nowMs <= psEnd.getTime()) {
+      return {
+        statusType: 'shubh',
+        titleHi: 'अभी प्रातः सन्ध्या वेला चल रही है',
+        titleEn: 'Pratah Sandhya (Dawn) is Active',
+        windowHi: `${formatShort(psStart)} से ${formatShort(psEnd)} तक`,
+        windowEn: `${formatShort(psStart)} - ${formatShort(psEnd)}`,
+        badgeHi: '🌅 प्रातः सन्ध्या',
+        badgeEn: '🌅 Dawn Sandhya',
+        descriptionHi: 'स्नान, सूर्य अर्घ्य, गायत्री जप व दैनिक संकल्प हेतु उपयुक्त वेला',
+        descriptionEn: 'Ideal for morning bath, Surya Arghya, Gayatri japa & daily sankalpa',
+        accentColor: '#b45309',
+        badgeBg: '#fef3c7',
+        startTime: psStart,
+        endTime: psEnd,
+      };
+    }
+  }
 
   if (activeCh) {
     const start = new Date(activeCh.startTime);
@@ -552,6 +586,42 @@ export function buildDayPlannerSlots(panchang: PanchangData, now: Date = new Dat
     }
 
     if (isRahu) {
+      // On Fridays, Rahu Kaal overlaps Abhijit Muhurta — split cleanly so Abhijit is never dropped
+      if (abStart && abEnd && chStart.getTime() < abEnd.getTime() && chEnd.getTime() > abStart.getTime()) {
+        const rkEndClamped = new Date(Math.min(chEnd.getTime(), abStart.getTime()));
+        if (rkEndClamped.getTime() > chStart.getTime()) {
+          slots.push({
+            id: 'rahu_kaal',
+            title: `Rahu Kaal (${ch.name})`,
+            titleHi: `राहु काल (सावधानी वेला • ${ch.nameDevanagari})`,
+            startTime: chStart,
+            endTime: rkEndClamped,
+            quality: 'Ashubh',
+            suitability: 'Caution: Strictly avoid starting new ventures, signing contracts, travel, or financial speculation.',
+            suitabilityHi: 'त्याज्य समय: नया उद्यम आरम्भ, धन निवेश, यात्रा या शुभ कार्य कदापि न करें। केवल विश्राम व नियमित कर्म करें।',
+            suggestedTasks: ['Routine Chores', 'Internal Reflection', 'Mantra Japa'],
+            suggestedTasksHi: ['नियमित सामान्य कार्य', 'विश्राम व मौन', 'आत्म-चिंतन व मन्त्र जप'],
+            isCore: true,
+            isCurrent: isCurrentTime(chStart, rkEndClamped),
+          });
+        }
+        const abSlotStart = new Date(Math.max(chStart.getTime(), abStart.getTime()));
+        slots.push({
+          id: 'abhijit_muhurta',
+          title: 'Abhijit Muhurta',
+          titleHi: 'अभिजित मुहूर्त (महाशुभ विजय काल)',
+          startTime: abSlotStart,
+          endTime: abEnd,
+          quality: 'Mahashubh',
+          suitability: 'Supreme window ruled by Lord Vishnu. Note: Friday overlap with Rahu Kaal; exercise discernment for major launches.',
+          suitabilityHi: 'भगवान विष्णु का परम प्रिय विजय काल। (शुक्रवार को राहु काल से संयोग होने के कारण प्रमुख शुभ कार्य विवेकपूर्वक करें।)',
+          suggestedTasks: ['Decisive Decision', 'Sign Agreement', 'Major Launch'],
+          suggestedTasksHi: ['निर्णायक निर्णय', 'नया अनुबंध हस्ताक्षर', 'प्रमुख कार्य शुभारम्भ'],
+          isCore: true,
+          isCurrent: isCurrentTime(abSlotStart, abEnd),
+        });
+        return;
+      }
       slots.push({
         id: 'rahu_kaal',
         title: `Rahu Kaal (${ch.name})`,
@@ -658,8 +728,17 @@ export function buildDayPlannerSlots(panchang: PanchangData, now: Date = new Dat
     isCurrent: isCurrentTime(sunset, godhuliEnd),
   });
 
-  // 5. Evening Choghadiyas / Swadhyaya
-  const eveningEnd = new Date(sunset.getFullYear(), sunset.getMonth(), sunset.getDate(), 22, 0, 0);
+  // 5. Evening Choghadiyas / Swadhyaya (compute 22:00 in location.timezone, not device-local TZ)
+  const slotTz = panchang.location?.timezone || 'Asia/Kolkata';
+  const sunsetCivil = parseCivilDate(sunset, slotTz);
+  const eveningUtcGuess = Date.UTC(sunsetCivil.year, sunsetCivil.month - 1, sunsetCivil.day, 22, 0, 0);
+  let eveningOffset = getTimezoneOffsetMinutes(new Date(eveningUtcGuess), slotTz);
+  let eveningEndMs = eveningUtcGuess - eveningOffset * 60000;
+  const refinedEveningOffset = getTimezoneOffsetMinutes(new Date(eveningEndMs), slotTz);
+  if (refinedEveningOffset !== eveningOffset) {
+    eveningEndMs = eveningUtcGuess - refinedEveningOffset * 60000;
+  }
+  const eveningEnd = new Date(eveningEndMs);
   if (eveningEnd.getTime() > godhuliEnd.getTime()) {
     const midEvening = new Date(godhuliEnd.getTime() + (eveningEnd.getTime() - godhuliEnd.getTime()) / 2);
 
@@ -740,9 +819,15 @@ export function generateWhatsAppPanchangShare(
         minute: '2-digit',
         hour12: true,
         timeZone: timezone,
-      }).format(dateObj);
+      })
+        .format(dateObj)
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
-      return dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return dateObj
+        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     }
   };
 
@@ -798,12 +883,18 @@ export function generateWhatsAppPanchangShare(
     ? `${formatTime(panchang.muhurtas.rahuKaal.startTime)} - ${formatTime(panchang.muhurtas.rahuKaal.endTime)}`
     : '—';
 
-  const amritCh = panchang.choghadiya.day.find((c) => c.quality === 'Amrit');
+  const rahuStartMs = panchang.muhurtas.rahuKaal
+    ? new Date(panchang.muhurtas.rahuKaal.startTime).getTime()
+    : null;
+  const isNotRahu = (c: { startTime: Date | string }) =>
+    rahuStartMs === null || Math.abs(new Date(c.startTime).getTime() - rahuStartMs) > 60000;
+
+  const amritCh = panchang.choghadiya.day.find((c) => c.quality === 'Amrit' && isNotRahu(c));
   const amritStr = amritCh
     ? `${formatTime(amritCh.startTime)} - ${formatTime(amritCh.endTime)}`
     : '—';
 
-  const shubhCh = panchang.choghadiya.day.find((c) => c.quality === 'Shubh');
+  const shubhCh = panchang.choghadiya.day.find((c) => c.quality === 'Shubh' && isNotRahu(c));
   const shubhStr = shubhCh
     ? `${formatTime(shubhCh.startTime)} - ${formatTime(shubhCh.endTime)}`
     : '—';

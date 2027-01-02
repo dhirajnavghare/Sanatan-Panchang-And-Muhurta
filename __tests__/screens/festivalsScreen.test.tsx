@@ -26,32 +26,34 @@ describe('Festivals Screen - Comprehensive UI & Clicks Tests', () => {
   };
 
   it('should render the festivals screen with year switcher, search bar, and category chips', async () => {
+    const currentYear = new Date().getFullYear();
     await renderScreen();
 
-    expect(screen.getByTestId('year-btn-2026')).toBeTruthy();
+    expect(screen.getByTestId(`year-btn-${currentYear}`)).toBeTruthy();
     expect(screen.getByTestId('festival-search-input')).toBeTruthy();
     expect(screen.getByTestId('category-chip-all')).toBeTruthy();
     expect(screen.getByTestId('category-chip-vrat')).toBeTruthy();
   });
 
-  it('should switch the calendar year when user clicks year pills (2025, 2026, 2027)', async () => {
+  it('should switch the calendar year when user clicks year pills (prev, current, next)', async () => {
+    const currentYear = new Date().getFullYear();
     await renderScreen();
 
-    const year2025Btn = screen.getByTestId('year-btn-2025');
+    const prevYearBtn = screen.getByTestId(`year-btn-${currentYear - 1}`);
     await act(async () => {
-      fireEvent.press(year2025Btn);
+      fireEvent.press(prevYearBtn);
       await new Promise((r) => setTimeout(r, 80));
     });
 
-    expect(year2025Btn).toBeTruthy();
+    expect(prevYearBtn).toBeTruthy();
 
-    const year2027Btn = screen.getByTestId('year-btn-2027');
+    const nextYearBtn = screen.getByTestId(`year-btn-${currentYear + 1}`);
     await act(async () => {
-      fireEvent.press(year2027Btn);
+      fireEvent.press(nextYearBtn);
       await new Promise((r) => setTimeout(r, 80));
     });
 
-    expect(year2027Btn).toBeTruthy();
+    expect(nextYearBtn).toBeTruthy();
   });
 
   it('should filter festivals when category chip is selected', async () => {

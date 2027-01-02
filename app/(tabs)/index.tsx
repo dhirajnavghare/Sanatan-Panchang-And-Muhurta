@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Text,
   View,
+  AppState,
   useColorScheme,
   useWindowDimensions,
   PixelRatio,
@@ -21,6 +22,7 @@ import { TourTarget } from '@/src/components/TourTarget';
 
 import {
   calculatePanchang,
+  parseCivilDate,
   PRESET_CITIES,
   GeoLocation,
   PanchangData,
@@ -39,7 +41,6 @@ import {
   getCompletedHabits,
   toggleHabitCompletion,
   getSadhanaStreak,
-  getDateKey,
 } from '@/src/services/sadhana';
 import {
   buildDayPlannerSlots,
@@ -80,6 +81,20 @@ import {
   COMFORT_TOUCH_TARGET,
   Typography,
 } from '@/src/utils/theme';
+import { InlineFeedbackBanner } from '@/src/components/ui/ScreenStateView';
+
+function formatLocalizedDate(
+  date: Date,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  timezone: string
+): string {
+  try {
+    return date.toLocaleDateString(locale, { ...options, timeZone: timezone });
+  } catch {
+    return date.toLocaleDateString(locale, options);
+  }
+}
 
 export default function PanchangScreen() {
   const insets = useSafeAreaInsets();
@@ -91,13 +106,36 @@ export default function PanchangScreen() {
   const theme = getAppTheme(isDark);
 
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
+  const [now, setNow] = useState<Date>(() => new Date());
   const [viewMode, setViewMode] = useState<'daily' | 'planner' | 'monthly'>('daily');
   const [plannerFilter, setPlannerFilter] = useState<'core' | 'all' | 'planned'>('core');
   const [location, setLocation] = useState<GeoLocation>(PRESET_CITIES[0]);
 
   // Sacred Profile & Audio
   const [userProfile, setUserProfile] = useState<UserSacredProfile>(DEFAULT_USER_PROFILE);
+  const userProfileRef = useRef<UserSacredProfile>(DEFAULT_USER_PROFILE);
+  const isMountedRef = useRef(true);
   const [isShareCardModalVisible, setIsShareCardModalVisible] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const tick = () => setNow(new Date());
+    const interval = setInterval(tick, 60_000);
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        tick();
+      }
+    });
+    return () => {
+      isMountedRef.current = false;
+      clearInterval(interval);
+      appStateSub.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    userProfileRef.current = userProfile;
+  }, [userProfile]);
 
   // Tour & Contextual Guidance
   const {
@@ -209,11 +247,13 @@ export default function PanchangScreen() {
 
   // Sadhana tracking state
   const [completedHabits, setCompletedHabits] = useState<string[]>([]);
-  const [streakCount, setStreakCount] = useState<number>(1);
+  const [streakCount, setStreakCount] = useState<number>(0);
+  const [sadhanaError, setSadhanaError] = useState<string | null>(null);
 
   // Day Planner state: 'core' (default clean), 'all' (24h), 'planned' (my tasks)
   const [dayPlans, setDayPlans] = useState<DayPlansMap>({});
   const [editingInputs, setEditingInputs] = useState<Record<string, string>>({});
+  const [plannerError, setPlannerError] = useState<string | null>(null);
 
   // Serialize AsyncStorage read-modify-write mutations to prevent rapid-tap race conditions
   const mutationQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -222,32 +262,55 @@ export default function PanchangScreen() {
     return mutationQueueRef.current;
   }, []);
 
-  const dateKey = useMemo(() => getDateKey(currentDate), [currentDate]);
-  const todayKey = getDateKey(new Date());
+  const dateKey = useMemo(
+    () => parseCivilDate(currentDate, location.timezone).isoDate,
+    [currentDate, location.timezone]
+  );
+  const todayKey = useMemo(
+    () => parseCivilDate(now, location.timezone).isoDate,
+    [now, location.timezone]
+  );
+  const activeDateKeyRef = useRef<string>(dateKey);
+  useEffect(() => {
+    activeDateKeyRef.current = dateKey;
+  }, [dateKey]);
   const isSelectedToday = dateKey === todayKey;
 
   // Load Sadhana habits and Day Plans for current date without prefilling editingInputs
   useEffect(() => {
     let mounted = true;
-    Promise.all([getCompletedHabits(dateKey), getSadhanaStreak(), getDayPlans(dateKey)])
+    Promise.all([getCompletedHabits(dateKey), getSadhanaStreak(todayKey), getDayPlans(dateKey)])
       .then(([completed, streak, plans]) => {
-        if (!mounted) return;
+        if (!mounted || activeDateKeyRef.current !== dateKey) return;
         setCompletedHabits(completed);
         setStreakCount(streak);
         setDayPlans(plans);
         setEditingInputs({});
+        setPlannerError(null);
+        setSadhanaError(null);
       })
       .catch(() => {});
     return () => {
       mounted = false;
     };
-  }, [dateKey]);
+  }, [dateKey, todayKey]);
 
   const handleToggleHabit = async (habitId: string) => {
+    const targetDateKey = dateKey;
     await enqueueMutation(async () => {
-      const res = await toggleHabitCompletion(habitId, dateKey);
+      const res = await toggleHabitCompletion(habitId, targetDateKey);
+      if (!isMountedRef.current || activeDateKeyRef.current !== targetDateKey) return;
       setCompletedHabits(res.completedIds);
       setStreakCount(res.streak);
+      if (res.failed) {
+        setSadhanaError(
+          isHi
+            ? 'साधना प्रगति सहेजी नहीं जा सकी। कृपया पुनः प्रयास करें।'
+            : 'Could not save habit progress. Please try again.'
+        );
+      } else {
+        setSadhanaError(null);
+      }
     });
   };
 
@@ -259,8 +322,8 @@ export default function PanchangScreen() {
   const todayPanchang: PanchangData = useMemo(() => {
     return isSelectedToday
       ? panchang
-      : calculatePanchang(new Date(), location, 'Lahiri', new Date());
-  }, [isSelectedToday, panchang, location]);
+      : calculatePanchang(now, location, 'Lahiri', now);
+  }, [isSelectedToday, panchang, now, location]);
 
   const activeMasa =
     calendarSystem === 'amanta'
@@ -274,13 +337,14 @@ export default function PanchangScreen() {
   const spiritualPeriod = useMemo(() => {
     const sunrise = todayPanchang.sunTimes.sunrise ? new Date(todayPanchang.sunTimes.sunrise) : undefined;
     const sunset = todayPanchang.sunTimes.sunset ? new Date(todayPanchang.sunTimes.sunset) : undefined;
-    return getCurrentSpiritualPeriod(new Date(), sunrise, sunset);
-  }, [todayPanchang]);
+    return getCurrentSpiritualPeriod(now, sunrise, sunset, location.timezone);
+  }, [todayPanchang, now, location.timezone]);
 
   const weekdayDevata = useMemo(() => {
-    const day = currentDate.getDay();
+    const civil = parseCivilDate(currentDate, location.timezone);
+    const day = new Date(Date.UTC(civil.year, civil.month - 1, civil.day, 12, 0, 0)).getUTCDay();
     return WEEKDAY_DEVATAS[day] || WEEKDAY_DEVATAS[0];
-  }, [currentDate]);
+  }, [currentDate, location.timezone]);
 
   useFocusEffect(
     useCallback(() => {
@@ -292,7 +356,10 @@ export default function PanchangScreen() {
             if (
               prev.name !== loc.name ||
               prev.latitude !== loc.latitude ||
-              prev.longitude !== loc.longitude
+              prev.longitude !== loc.longitude ||
+              prev.altitude !== loc.altitude ||
+              prev.useElevationDip !== loc.useElevationDip ||
+              prev.timezone !== loc.timezone
             ) {
               return loc;
             }
@@ -302,7 +369,10 @@ export default function PanchangScreen() {
         .catch(() => {});
       loadUserProfile()
         .then((p) => {
-          if (mounted) setUserProfile(p);
+          if (mounted) {
+            userProfileRef.current = p;
+            setUserProfile(p);
+          }
         })
         .catch(() => {});
       return () => {
@@ -313,25 +383,28 @@ export default function PanchangScreen() {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([
-      loadUserProfile(),
-      isSelectedToday ? Promise.resolve(dayPlans) : getDayPlans(todayKey),
-    ])
-      .then(([profile, todayPlans]) => {
-        if (!mounted) return;
-        scheduleDailySacredReminders(
-          todayPanchang,
-          profile,
-          todayPlans,
-          location.timezone,
-          7,
-          location,
-          language
-        );
-      })
-      .catch(() => {});
+    const timer = setTimeout(() => {
+      Promise.all([
+        loadUserProfile(),
+        isSelectedToday ? Promise.resolve(dayPlans) : getDayPlans(todayKey),
+      ])
+        .then(([profile, todayPlans]) => {
+          if (!mounted) return;
+          scheduleDailySacredReminders(
+            todayPanchang,
+            profile,
+            todayPlans,
+            location.timezone,
+            7,
+            location,
+            language
+          ).catch(() => {});
+        })
+        .catch(() => {});
+    }, 350);
     return () => {
       mounted = false;
+      clearTimeout(timer);
     };
   }, [todayPanchang, todayKey, isSelectedToday, dayPlans, location, language]);
 
@@ -364,25 +437,36 @@ export default function PanchangScreen() {
   }, [panchang, currentDate, location.timezone]);
 
   const handleSaveRashi = useCallback(async (rashiIdx: number) => {
-    setUserProfile((prev) => {
-      const updated = { ...prev, rashi: rashiIdx };
-      saveUserProfile(updated).catch(() => {});
-      return updated;
-    });
-  }, []);
+    const prev = userProfileRef.current;
+    const updated = { ...prev, rashi: rashiIdx };
+    userProfileRef.current = updated;
+    if (isMountedRef.current) setUserProfile(updated);
+    const ok = await saveUserProfile(updated);
+    if (!ok) {
+      userProfileRef.current = prev;
+      if (isMountedRef.current) {
+        setUserProfile(prev);
+        setPlannerError(
+          isHi
+            ? 'राशि प्राथमिकता सहेजी नहीं जा सकी। कृपया पुनः प्रयास करें।'
+            : 'Could not save Rashi preference. Please try again.'
+        );
+      }
+    }
+  }, [isHi]);
 
   // Live Cosmic Status (Real-time pulse of right now)
   const liveStatus: LiveCosmicStatus = useMemo(() => {
-    return getLiveCosmicStatus(todayPanchang, new Date(), location.timezone);
-  }, [todayPanchang, location.timezone]);
+    return getLiveCosmicStatus(todayPanchang, now, location.timezone);
+  }, [todayPanchang, now, location.timezone]);
 
   // Day Planner Slots (highlight LIVE NOW only when inspecting today's date)
   const plannerSlots = useMemo(() => {
-    const baseSlots = buildDayPlannerSlots(panchang, currentDate);
+    const baseSlots = buildDayPlannerSlots(panchang, isSelectedToday ? now : currentDate);
     return isSelectedToday
       ? baseSlots
       : baseSlots.map((slot) => ({ ...slot, isCurrent: false }));
-  }, [panchang, currentDate, isSelectedToday]);
+  }, [panchang, currentDate, now, isSelectedToday]);
 
   // Tasks planned for the active cosmic window (today only)
   const activeSlotTodos = useMemo(() => {
@@ -457,30 +541,62 @@ export default function PanchangScreen() {
   const handleAddTodo = async (slotId: string, text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
-    setEditingInputs((prev) => ({ ...prev, [slotId]: '' }));
+    const targetDateKey = dateKey;
     await enqueueMutation(async () => {
-      const updated = await addTodoToSlot(dateKey, slotId, trimmed);
+      const updated = await addTodoToSlot(targetDateKey, slotId, trimmed);
+      if (!isMountedRef.current || activeDateKeyRef.current !== targetDateKey) return;
+      const saved = Boolean(
+        updated[slotId]?.todos?.some((t) => t.text.toLowerCase() === trimmed.toLowerCase()) ||
+          updated[slotId]?.taskText?.toLowerCase() === trimmed.toLowerCase()
+      );
       setDayPlans(updated);
+      if (saved) {
+        setEditingInputs((prev) => ({ ...prev, [slotId]: '' }));
+        setPlannerError(null);
+      } else {
+        setPlannerError(
+          isHi
+            ? 'कार्य सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।'
+            : 'Could not save task. Please try again.'
+        );
+      }
     });
   };
 
   const handleApplySuggestion = async (slotId: string, suggestion: string) => {
+    const targetDateKey = dateKey;
     await enqueueMutation(async () => {
-      const updated = await addTodoToSlot(dateKey, slotId, suggestion);
+      const updated = await addTodoToSlot(targetDateKey, slotId, suggestion);
+      if (!isMountedRef.current || activeDateKeyRef.current !== targetDateKey) return;
       setDayPlans(updated);
+      const saved = Boolean(
+        updated[slotId]?.todos?.some((t) => t.text.toLowerCase() === suggestion.trim().toLowerCase()) ||
+          updated[slotId]?.taskText?.toLowerCase() === suggestion.trim().toLowerCase()
+      );
+      setPlannerError(
+        saved
+          ? null
+          : isHi
+            ? 'कार्य सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।'
+            : 'Could not save task. Please try again.'
+      );
     });
   };
 
   const handleToggleTodo = async (slotId: string, todoId: string) => {
+    const targetDateKey = dateKey;
     await enqueueMutation(async () => {
-      const updated = await toggleTodoItem(dateKey, slotId, todoId);
+      const updated = await toggleTodoItem(targetDateKey, slotId, todoId);
+      if (!isMountedRef.current || activeDateKeyRef.current !== targetDateKey) return;
       setDayPlans(updated);
     });
   };
 
   const handleDeleteTodo = async (slotId: string, todoId: string) => {
+    const targetDateKey = dateKey;
     await enqueueMutation(async () => {
-      const updated = await deleteTodoItem(dateKey, slotId, todoId);
+      const updated = await deleteTodoItem(targetDateKey, slotId, todoId);
+      if (!isMountedRef.current || activeDateKeyRef.current !== targetDateKey) return;
       setDayPlans(updated);
     });
   };
@@ -558,6 +674,9 @@ export default function PanchangScreen() {
   // Reusable Hindu Day Planner Section
   const renderDayPlannerSection = () => (
     <View style={styles.plannerSection}>
+      {plannerError ? (
+        <InlineFeedbackBanner tone="error" message={plannerError} />
+      ) : null}
       {/* Hindu Day Planner Header & Tabs Control Bar (Target for Step 11) */}
       <TourTarget targetId="planner-view-mode-container" borderRadius={18}>
         <View style={{ backgroundColor: 'transparent' }}>
@@ -619,7 +738,7 @@ export default function PanchangScreen() {
               <TouchableOpacity
                 testID="planner-tab-all"
                 accessibilityRole="tab"
-                accessibilityLabel={isHi ? '24h सम्पूर्ण' : 'All 24h'}
+                accessibilityLabel={isHi ? '२४ घंटे सम्पूर्ण' : 'All 24h'}
                 accessibilityState={{ selected: effectivePlannerFilter === 'all' }}
                 style={[
                   styles.plannerFilterTab,
@@ -643,7 +762,7 @@ export default function PanchangScreen() {
                     effectivePlannerFilter === 'all' && styles.plannerFilterTabTextActive,
                   ]}
                 >
-                  {isHi ? '🕒 24h सम्पूर्ण' : '🕒 Full 24h'}
+                  {isHi ? '🕒 २४ घंटे सम्पूर्ण' : '🕒 Full 24h'}
                 </Text>
               </TouchableOpacity>
 
@@ -745,7 +864,7 @@ export default function PanchangScreen() {
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', flexShrink: 0, gap: 6 }}>
                     {slot.isCurrent && (
                       <View style={styles.currentActiveBadge}>
                         <Text style={styles.currentActiveBadgeText}>
@@ -779,9 +898,9 @@ export default function PanchangScreen() {
                     <View
                       style={[
                         styles.qualityBadge,
-                        isDark && { backgroundColor: theme.infoBg },
-                        isMahashubh && [styles.qualityBadgeMahashubh, isDark && { backgroundColor: theme.successBg }],
-                        isAshubh && [styles.qualityBadgeAshubh, isDark && { backgroundColor: theme.dangerBg }],
+                        isDark && { backgroundColor: theme.infoBg, borderColor: theme.infoBorder },
+                        isMahashubh && [styles.qualityBadgeMahashubh, isDark && { backgroundColor: theme.successBg, borderColor: theme.successBorder }],
+                        isAshubh && [styles.qualityBadgeAshubh, isDark && { backgroundColor: theme.dangerBg, borderColor: theme.dangerBorder }],
                       ]}
                     >
                       <Text
@@ -833,9 +952,9 @@ export default function PanchangScreen() {
                 key={slot.id}
                 style={[
                   styles.plannerSlotCard,
-                  isDark && { backgroundColor: theme.card, borderColor: theme.border },
-                  slot.isCurrent && styles.plannerSlotCardCurrent,
-                  isAshubh && [styles.plannerSlotCardAshubh, isDark && { backgroundColor: '#271710', borderColor: theme.dangerBorder }],
+                  isDark && { backgroundColor: theme.card, borderColor: theme.border, elevation: 0, shadowOpacity: 0 },
+                  slot.isCurrent && [styles.plannerSlotCardCurrent, isDark && { elevation: 0, shadowOpacity: 0 }],
+                  isAshubh && [styles.plannerSlotCardAshubh, isDark && { backgroundColor: theme.dangerBg, borderColor: theme.dangerBorder }],
                   isAllDone && [styles.plannerSlotCardDone, isDark && { backgroundColor: theme.successBg, borderColor: theme.successBorder }],
                 ]}
               >
@@ -1085,7 +1204,7 @@ export default function PanchangScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: theme.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={[styles.container, { backgroundColor: theme.bg }]}>
         <ScrollView
@@ -1246,11 +1365,12 @@ export default function PanchangScreen() {
                   />
                   <Text style={[styles.subBarDateText, isDark && { color: theme.text }]}>
                     {isSelectedToday ? (isHi ? 'आज ' : 'Today ') : ''}
-                    {currentDate.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', {
-                      day: 'numeric',
-                      month: 'short',
-                      timeZone: location.timezone,
-                    })}
+                    {formatLocalizedDate(
+                      currentDate,
+                      isHi ? 'hi-IN' : 'en-US',
+                      { day: 'numeric', month: 'short' },
+                      location.timezone
+                    )}
                   </Text>
                   <Text style={[styles.subBarBullet, isDark && { color: theme.textMuted }]}>•</Text>
                   <Text style={[styles.subBarTithiText, isDark && { color: theme.primary }]}>
@@ -1284,20 +1404,21 @@ export default function PanchangScreen() {
           {/* ========================================================= */}
           <View style={styles.weekStripContainer}>
             {weekDays.map((d, index) => {
-              const isSelected = d.toDateString() === currentDate.toDateString();
+              const pillKey = parseCivilDate(d, location.timezone).isoDate;
+              const isSelected = pillKey === dateKey;
               const dayNum = d.getDate();
-              const isToday = d.toDateString() === new Date().toDateString();
+              const isToday = pillKey === todayKey;
 
               const pillNode = (
                 <TouchableOpacity
                   testID={isSelected ? 'day-pill-selected' : `day-pill-${index}`}
                   accessibilityRole="button"
-                  accessibilityLabel={d.toLocaleDateString(isHi ? 'hi-IN' : 'en-US', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                    timeZone: location.timezone,
-                  })}
+                  accessibilityLabel={formatLocalizedDate(
+                    d,
+                    isHi ? 'hi-IN' : 'en-US',
+                    { weekday: 'long', day: 'numeric', month: 'long' },
+                    location.timezone
+                  )}
                   accessibilityState={{ selected: isSelected }}
                   style={[
                     styles.dayPill,
@@ -1624,7 +1745,7 @@ export default function PanchangScreen() {
                         isDark && { backgroundColor: theme.primaryBg, color: theme.primary },
                       ]}
                     >
-                      🔥 {streakCount}d
+                      🔥 {isHi ? `${streakCount} दिन` : `${streakCount}d`}
                     </Text>
                   )}
                 </View>
@@ -1955,7 +2076,7 @@ export default function PanchangScreen() {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>
                 <View style={[styles.sankalpaPillHeader, isDark && { backgroundColor: theme.cardMuted }]}>
                   <Text style={[styles.sankalpaPillLocation, isDark && { color: theme.text }]}>📍 {cleanIndianLocation(location.name, isHi)}</Text>
                   <Text style={[styles.sankalpaPillDate, isDark && { color: theme.textSecondary }]}>
@@ -2052,7 +2173,10 @@ export default function PanchangScreen() {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>
+                {sadhanaError ? (
+                  <InlineFeedbackBanner tone="error" message={sadhanaError} />
+                ) : null}
                 {DAILY_SADHANA_HABITS.map((habit) => {
                   const isDone = completedHabits.includes(habit.id);
                   return (
@@ -2155,7 +2279,7 @@ export default function PanchangScreen() {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>
                 <View style={[styles.contextPill, isDark && { backgroundColor: theme.primaryBg }]}>
                   <Ionicons name="time-outline" size={16} color={theme.primary} />
                   <Text style={[styles.contextPillText, isDark && { color: theme.primary }]}>
@@ -2338,7 +2462,7 @@ const styles = StyleSheet.create({
     minWidth: MIN_TOUCH_TARGET,
     minHeight: MIN_TOUCH_TARGET,
     borderRadius: MIN_TOUCH_TARGET / 2,
-    backgroundColor: '#16a34a',
+    backgroundColor: '#15803d',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2668,7 +2792,8 @@ const styles = StyleSheet.create({
   },
   streakCountText: {
     color: '#ffffff',
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '700',
   },
   fireStreakBadge: {
@@ -2680,7 +2805,8 @@ const styles = StyleSheet.create({
   },
   fireStreakText: {
     color: '#b45309',
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '700',
   },
 
@@ -3260,9 +3386,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   sunItemLabel: {
-    fontSize: 10,
-    color: '#71717a',
-    fontWeight: '500',
+    fontSize: 11.5,
+    lineHeight: 15,
+    color: '#52525b',
+    fontWeight: '600',
   },
   sunItemVal: {
     fontSize: 12,
@@ -3422,37 +3549,53 @@ const styles = StyleSheet.create({
   },
   currentActiveBadge: {
     backgroundColor: '#fef3c7',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#fde68a',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 8,
+    flexShrink: 0,
+    minHeight: 28,
+    justifyContent: 'center',
   },
   currentActiveBadgeText: {
     fontSize: 12,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#b45309',
   },
   qualityBadge: {
     backgroundColor: '#e0f2fe',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#bae6fd',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 8,
+    flexShrink: 0,
+    minHeight: 28,
+    justifyContent: 'center',
   },
   qualityBadgeMahashubh: {
     backgroundColor: '#dcfce7',
+    borderColor: '#bbf7d0',
   },
   qualityBadgeAshubh: {
     backgroundColor: '#fee2e2',
+    borderColor: '#fecaca',
   },
   qualityBadgeText: {
-    fontSize: 12,
+    fontSize: 12.5,
+    lineHeight: 19,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#0369a1',
   },
   qualityBadgeTextMahashubh: {
-    color: '#15803d',
+    color: '#166534',
   },
   qualityBadgeTextAshubh: {
-    color: '#b91c1c',
+    color: '#991b1b',
   },
   suitabilityBox: {
     backgroundColor: '#f8fafc',
@@ -3512,6 +3655,8 @@ const styles = StyleSheet.create({
   },
   slotProgressBadgeText: {
     fontSize: 12,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#b45309',
   },
@@ -3672,11 +3817,13 @@ const styles = StyleSheet.create({
   },
   limbStatus: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#b45309',
     backgroundColor: '#fef3c7',
     paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
   },
   limbName: {
@@ -3804,7 +3951,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#16a34a',
+    backgroundColor: '#15803d',
     paddingVertical: 13,
     paddingHorizontal: 10,
     borderRadius: 16,
@@ -3938,7 +4085,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     paddingVertical: 12,
     borderRadius: 14,
     marginBottom: 12,

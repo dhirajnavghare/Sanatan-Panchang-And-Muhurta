@@ -213,10 +213,11 @@ describe('Age-friendly Universal Simplicity & Accessibility Invariants', () => {
         expect(screen.getAllByTestId(/^fest-expand-/).length).toBeGreaterThan(0);
       }, { timeout: 10000 });
 
+      const currentYear = new Date().getFullYear();
       expect(getFlatStyle(screen.getByTestId('festivals-help-btn')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-      expect(getFlatStyle(screen.getByTestId('year-btn-2025')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-      expect(getFlatStyle(screen.getByTestId('year-btn-2026')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-      expect(getFlatStyle(screen.getByTestId('year-btn-2027')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(getFlatStyle(screen.getByTestId(`year-btn-${currentYear - 1}`)).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(getFlatStyle(screen.getByTestId(`year-btn-${currentYear}`)).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(getFlatStyle(screen.getByTestId(`year-btn-${currentYear + 1}`)).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
       expect(getFlatStyle(screen.getByTestId('festival-search-input')).fontSize).toBeGreaterThanOrEqual(15);
       expect(getFlatStyle(screen.getByTestId('category-chip-all')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
 

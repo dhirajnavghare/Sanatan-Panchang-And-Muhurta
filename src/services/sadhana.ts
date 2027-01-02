@@ -74,10 +74,19 @@ export function getDateKey(date: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+function getPreviousDateKey(dateKey: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const prev = new Date(Date.UTC(y, m - 1, d - 1, 12, 0, 0));
+  return prev.toISOString().slice(0, 10);
+}
+
 export async function getCompletedHabits(dateKey: string = getDateKey()): Promise<string[]> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY_PREFIX + dateKey);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
   } catch {
     return [];
   }
@@ -86,53 +95,61 @@ export async function getCompletedHabits(dateKey: string = getDateKey()): Promis
 export async function toggleHabitCompletion(
   habitId: string,
   dateKey: string = getDateKey()
-): Promise<{ completedIds: string[]; streak: number }> {
+): Promise<{ completedIds: string[]; streak: number; failed?: boolean }> {
+  const current = await getCompletedHabits(dateKey);
   try {
-    const current = await getCompletedHabits(dateKey);
     const updated = current.includes(habitId)
       ? current.filter((id) => id !== habitId)
       : [...current, habitId];
 
     await AsyncStorage.setItem(STORAGE_KEY_PREFIX + dateKey, JSON.stringify(updated));
 
-    // Update streak if today has >= 3 habits completed
+    // Update streak if the selected day has >= 3 habits completed
     const streak = await calculateAndUpdateStreak(dateKey, updated.length >= 3);
     return { completedIds: updated, streak };
   } catch {
-    return { completedIds: [], streak: 1 };
+    const streak = await getSadhanaStreak();
+    return { completedIds: current, streak, failed: true };
   }
 }
 
-export async function getSadhanaStreak(): Promise<number> {
+export async function getSadhanaStreak(todayKey: string = getDateKey()): Promise<number> {
   try {
     const raw = await AsyncStorage.getItem(STREAK_KEY);
-    if (!raw) return 1;
+    if (!raw) return 0;
     const data = JSON.parse(raw);
-    return data.streak || 1;
+    const streak = typeof data?.streak === 'number' && data.streak > 0 ? data.streak : 0;
+    const lastDate = typeof data?.lastDate === 'string' ? data.lastDate : '';
+    const yesterdayKey = getPreviousDateKey(todayKey);
+    if (!lastDate || (lastDate !== todayKey && lastDate !== yesterdayKey)) {
+      return 0;
+    }
+    return streak;
   } catch {
-    return 1;
+    return 0;
   }
 }
 
 async function calculateAndUpdateStreak(todayKey: string, todayQualified: boolean): Promise<number> {
   try {
     const raw = await AsyncStorage.getItem(STREAK_KEY);
-    let streak = 1;
-    let lastActiveDate = todayKey;
+    let streak = 0;
+    let lastActiveDate = '';
 
     if (raw) {
       const data = JSON.parse(raw);
-      streak = data.streak || 1;
-      lastActiveDate = data.lastDate || todayKey;
+      streak = typeof data?.streak === 'number' && data.streak > 0 ? data.streak : 0;
+      lastActiveDate = typeof data?.lastDate === 'string' ? data.lastDate : '';
     }
 
     if (todayQualified && lastActiveDate !== todayKey) {
-      // Check if lastActiveDate was yesterday
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayKey = getDateKey(yesterday);
+      // Never rewind or inflate streak when toggling older dates in the past
+      if (lastActiveDate && todayKey < lastActiveDate) {
+        return streak;
+      }
 
-      if (lastActiveDate === yesterdayKey) {
+      const prevKey = getPreviousDateKey(todayKey);
+      if (prevKey && lastActiveDate === prevKey) {
         streak += 1;
       } else {
         streak = 1;
@@ -143,6 +160,6 @@ async function calculateAndUpdateStreak(todayKey: string, todayQualified: boolea
 
     return streak;
   } catch {
-    return 1;
+    return 0;
   }
 }

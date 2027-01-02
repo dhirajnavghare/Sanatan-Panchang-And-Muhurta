@@ -94,12 +94,24 @@ export async function loadUserProfile(): Promise<UserSacredProfile> {
     const raw = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
     if (!raw) return DEFAULT_USER_PROFILE;
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return DEFAULT_USER_PROFILE;
+    }
+    const rawNotifs =
+      parsed.notifications && typeof parsed.notifications === 'object' && !Array.isArray(parsed.notifications)
+        ? parsed.notifications
+        : {};
+    const safeRashi =
+      typeof parsed.rashi === 'number' && Number.isInteger(parsed.rashi) && parsed.rashi >= 0 && parsed.rashi <= 11
+        ? parsed.rashi
+        : DEFAULT_USER_PROFILE.rashi;
     return {
       ...DEFAULT_USER_PROFILE,
       ...parsed,
+      rashi: safeRashi,
       notifications: {
         ...DEFAULT_USER_PROFILE.notifications,
-        ...(parsed.notifications || {}),
+        ...rawNotifs,
       },
     };
   } catch {
@@ -126,7 +138,23 @@ export async function loadUserLocation(): Promise<GeoLocation> {
     const raw = await AsyncStorage.getItem(LOCATION_STORAGE_KEY);
     if (!raw) return PRESET_CITIES[0];
     const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.latitude === 'number' && typeof parsed.longitude === 'number') {
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      typeof parsed.latitude === 'number' &&
+      Number.isFinite(parsed.latitude) &&
+      parsed.latitude >= -90 &&
+      parsed.latitude <= 90 &&
+      typeof parsed.longitude === 'number' &&
+      Number.isFinite(parsed.longitude) &&
+      parsed.longitude >= -180 &&
+      parsed.longitude <= 180 &&
+      typeof parsed.name === 'string' &&
+      parsed.name.trim().length > 0 &&
+      typeof parsed.timezone === 'string' &&
+      parsed.timezone.trim().length > 0
+    ) {
       return parsed;
     }
     return PRESET_CITIES[0];

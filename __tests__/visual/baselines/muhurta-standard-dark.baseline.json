@@ -416,7 +416,7 @@
                   "type": "View",
                   "style": {
                     "backgroundColor": "#251d0e",
-                    "borderColor": "rgba(245, 158, 11, 0.35)",
+                    "borderColor": "#6e4f1d",
                     "borderRadius": 22,
                     "borderWidth": 1,
                     "padding": 16
@@ -453,7 +453,7 @@
                               "type": "View",
                               "style": {
                                 "backgroundColor": "#1a1a24",
-                                "borderColor": "rgba(245, 158, 11, 0.35)",
+                                "borderColor": "#6e4f1d",
                                 "borderRadius": 10,
                                 "borderWidth": 1,
                                 "flexDirection": "row",
@@ -561,7 +561,7 @@
                       "role": "button",
                       "style": {
                         "backgroundColor": "#271710",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
+                        "borderColor": "#6e4f1d",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "opacity": 1,
@@ -843,7 +843,7 @@
                         "fontWeight": "700"
                       },
                       "children": [
-                        "कुल 35 अनुकूल मुहूर्त उपलब्ध (60 दिनों में)"
+                        "कुल 30 अनुकूल मुहूर्त उपलब्ध (60 दिनों में)"
                       ]
                     }
                   ]
@@ -907,8 +907,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
+                        "backgroundColor": "#2e2313",
+                        "borderColor": "#6e4f1d",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -936,8 +936,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -1052,8 +1052,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -1172,290 +1172,6 @@
                             "fontWeight": "800"
                           },
                           "children": [
-                            "सोमवार, 30 नवम्बर 2026"
-                          ]
-                        },
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#a1a1aa",
-                            "fontSize": 14,
-                            "fontWeight": "500"
-                          },
-                          "children": [
-                            "सप्तमी • आश्लेषा"
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "View",
-                      "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
-                        "borderRadius": 14,
-                        "borderWidth": 1,
-                        "paddingHorizontal": 12,
-                        "paddingVertical": 5
-                      },
-                      "children": [
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#f59e0b",
-                            "fontSize": 13,
-                            "fontWeight": "700"
-                          },
-                          "children": [
-                            "✨ उत्तम",
-                            " ",
-                            "75",
-                            "%"
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "View",
-                  "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
-                    "borderRadius": 14,
-                    "borderWidth": 1,
-                    "padding": 12
-                  },
-                  "children": [
-                    {
-                      "type": "View",
-                      "style": {
-                        "backgroundColor": "transparent",
-                        "flexDirection": "row",
-                        "gap": 6
-                      },
-                      "children": [
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#6ee7b7",
-                            "fontSize": 13,
-                            "fontWeight": "normal"
-                          },
-                          "children": [
-                            ""
-                          ]
-                        },
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#6ee7b7",
-                            "fontSize": 13,
-                            "fontWeight": "700"
-                          },
-                          "children": [
-                            "सर्वोत्तम समय खिड़की:"
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "View",
-                      "style": {
-                        "backgroundColor": "transparent",
-                        "flexDirection": "row",
-                        "flexWrap": "wrap",
-                        "gap": 6,
-                        "paddingVertical": 3
-                      },
-                      "children": [
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#fafafa",
-                            "fontSize": 14,
-                            "fontWeight": "600"
-                          },
-                          "children": [
-                            "अमृत चौघड़िया"
-                          ]
-                        },
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#6ee7b7",
-                            "fontSize": 14,
-                            "fontWeight": "700"
-                          },
-                          "children": [
-                            "06:50 AM",
-                            " - ",
-                            "08:11 AM"
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "View",
-                      "style": {
-                        "backgroundColor": "transparent",
-                        "flexDirection": "row",
-                        "flexWrap": "wrap",
-                        "gap": 6,
-                        "paddingVertical": 3
-                      },
-                      "children": [
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#fafafa",
-                            "fontSize": 14,
-                            "fontWeight": "600"
-                          },
-                          "children": [
-                            "शुभ चौघड़िया"
-                          ]
-                        },
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#6ee7b7",
-                            "fontSize": 14,
-                            "fontWeight": "700"
-                          },
-                          "children": [
-                            "09:32 AM",
-                            " - ",
-                            "10:54 AM"
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "View",
-                  "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
-                    "borderRadius": 10,
-                    "borderWidth": 1,
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 6,
-                    "padding": 10
-                  },
-                  "children": [
-                    {
-                      "type": "Text",
-                      "style": {
-                        "color": "#fca5a5",
-                        "fontSize": 16,
-                        "fontWeight": "normal"
-                      },
-                      "children": [
-                        ""
-                      ]
-                    },
-                    {
-                      "type": "Text",
-                      "style": {
-                        "color": "#fca5a5",
-                        "fontSize": 13,
-                        "fontWeight": "700"
-                      },
-                      "children": [
-                        "त्याज्य काल:"
-                      ]
-                    },
-                    {
-                      "type": "Text",
-                      "style": {
-                        "color": "#d4d4d8",
-                        "fontSize": 13
-                      },
-                      "children": [
-                        "राहु काल, यमगण्ड"
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "View",
-                  "testID": "expand-toggle-2026-11-30",
-                  "role": "button",
-                  "style": {
-                    "backgroundColor": "transparent",
-                    "flexDirection": "row",
-                    "gap": 6,
-                    "minHeight": 44,
-                    "opacity": 1
-                  },
-                  "children": [
-                    {
-                      "type": "Text",
-                      "style": {
-                        "color": "#f59e0b",
-                        "fontSize": 13.5,
-                        "fontWeight": "700"
-                      },
-                      "children": [
-                        "विस्तृत शास्त्रीय विश्लेषण देखें"
-                      ]
-                    },
-                    {
-                      "type": "Text",
-                      "style": {
-                        "color": "#f59e0b",
-                        "fontSize": 14,
-                        "fontWeight": "normal"
-                      },
-                      "children": [
-                        ""
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "View",
-          "children": [
-            {
-              "type": "View",
-              "style": {
-                "backgroundColor": "#1a1a24",
-                "borderColor": "#27272a",
-                "borderRadius": 22,
-                "borderWidth": 1,
-                "padding": 16
-              },
-              "children": [
-                {
-                  "type": "View",
-                  "style": {
-                    "backgroundColor": "transparent",
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 8
-                  },
-                  "children": [
-                    {
-                      "type": "View",
-                      "style": {
-                        "backgroundColor": "transparent"
-                      },
-                      "children": [
-                        {
-                          "type": "Text",
-                          "style": {
-                            "color": "#fafafa",
-                            "fontSize": 17,
-                            "fontWeight": "800"
-                          },
-                          "children": [
                             "गुरुवार, 3 दिसम्बर 2026"
                           ]
                         },
@@ -1475,8 +1191,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                        "borderColor": "rgba(16, 185, 129, 0.35)",
+                        "backgroundColor": "#122922",
+                        "borderColor": "#1f634c",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -1504,8 +1220,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -1620,8 +1336,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -1759,8 +1475,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
+                        "backgroundColor": "#2e2313",
+                        "borderColor": "#6e4f1d",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -1788,8 +1504,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -1904,8 +1620,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -2043,8 +1759,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                        "borderColor": "rgba(16, 185, 129, 0.35)",
+                        "backgroundColor": "#122922",
+                        "borderColor": "#1f634c",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -2081,8 +1797,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
+                        "backgroundColor": "#2e2313",
+                        "borderColor": "#6e4f1d",
                         "borderRadius": 10,
                         "borderWidth": 1,
                         "paddingHorizontal": 10,
@@ -2108,8 +1824,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -2224,8 +1940,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -2363,8 +2079,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
+                        "backgroundColor": "#2e2313",
+                        "borderColor": "#6e4f1d",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -2392,8 +2108,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -2508,8 +2224,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -2647,8 +2363,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
+                        "backgroundColor": "#2e2313",
+                        "borderColor": "#6e4f1d",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -2676,8 +2392,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -2792,8 +2508,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -2931,8 +2647,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                        "borderColor": "rgba(16, 185, 129, 0.35)",
+                        "backgroundColor": "#122922",
+                        "borderColor": "#1f634c",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -2960,8 +2676,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -3076,8 +2792,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -3215,8 +2931,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                        "borderColor": "rgba(16, 185, 129, 0.35)",
+                        "backgroundColor": "#122922",
+                        "borderColor": "#1f634c",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -3244,8 +2960,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -3360,8 +3076,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -3499,8 +3215,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                        "borderColor": "rgba(16, 185, 129, 0.35)",
+                        "backgroundColor": "#122922",
+                        "borderColor": "#1f634c",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -3537,8 +3253,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
+                        "backgroundColor": "#2e2313",
+                        "borderColor": "#6e4f1d",
                         "borderRadius": 10,
                         "borderWidth": 1,
                         "paddingHorizontal": 10,
@@ -3564,8 +3280,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -3680,8 +3396,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -3819,8 +3535,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                        "borderColor": "rgba(16, 185, 129, 0.35)",
+                        "backgroundColor": "#122922",
+                        "borderColor": "#1f634c",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -3848,8 +3564,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -3964,8 +3680,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -4103,8 +3819,8 @@
                     {
                       "type": "View",
                       "style": {
-                        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                        "borderColor": "rgba(245, 158, 11, 0.35)",
+                        "backgroundColor": "#2e2313",
+                        "borderColor": "#6e4f1d",
                         "borderRadius": 14,
                         "borderWidth": 1,
                         "paddingHorizontal": 12,
@@ -4132,8 +3848,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(16, 185, 129, 0.14)",
-                    "borderColor": "rgba(16, 185, 129, 0.35)",
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 12
@@ -4248,8 +3964,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(239, 68, 68, 0.14)",
-                    "borderColor": "rgba(239, 68, 68, 0.35)",
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
                     "borderRadius": 10,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -4295,6 +4011,290 @@
                 {
                   "type": "View",
                   "testID": "expand-toggle-2026-12-18",
+                  "role": "button",
+                  "style": {
+                    "backgroundColor": "transparent",
+                    "flexDirection": "row",
+                    "gap": 6,
+                    "minHeight": 44,
+                    "opacity": 1
+                  },
+                  "children": [
+                    {
+                      "type": "Text",
+                      "style": {
+                        "color": "#f59e0b",
+                        "fontSize": 13.5,
+                        "fontWeight": "700"
+                      },
+                      "children": [
+                        "विस्तृत शास्त्रीय विश्लेषण देखें"
+                      ]
+                    },
+                    {
+                      "type": "Text",
+                      "style": {
+                        "color": "#f59e0b",
+                        "fontSize": 14,
+                        "fontWeight": "normal"
+                      },
+                      "children": [
+                        ""
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "View",
+          "children": [
+            {
+              "type": "View",
+              "style": {
+                "backgroundColor": "#1a1a24",
+                "borderColor": "#27272a",
+                "borderRadius": 22,
+                "borderWidth": 1,
+                "padding": 16
+              },
+              "children": [
+                {
+                  "type": "View",
+                  "style": {
+                    "backgroundColor": "transparent",
+                    "flexDirection": "row",
+                    "flexWrap": "wrap",
+                    "gap": 8
+                  },
+                  "children": [
+                    {
+                      "type": "View",
+                      "style": {
+                        "backgroundColor": "transparent"
+                      },
+                      "children": [
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#fafafa",
+                            "fontSize": 17,
+                            "fontWeight": "800"
+                          },
+                          "children": [
+                            "शनिवार, 19 दिसम्बर 2026"
+                          ]
+                        },
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#a1a1aa",
+                            "fontSize": 14,
+                            "fontWeight": "500"
+                          },
+                          "children": [
+                            "दशमी • रेवती"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "View",
+                      "style": {
+                        "backgroundColor": "#122922",
+                        "borderColor": "#1f634c",
+                        "borderRadius": 14,
+                        "borderWidth": 1,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 5
+                      },
+                      "children": [
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#6ee7b7",
+                            "fontSize": 13,
+                            "fontWeight": "700"
+                          },
+                          "children": [
+                            "🌟 अति उत्तम",
+                            " ",
+                            "100",
+                            "%"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "View",
+                  "style": {
+                    "backgroundColor": "#122922",
+                    "borderColor": "#1f634c",
+                    "borderRadius": 14,
+                    "borderWidth": 1,
+                    "padding": 12
+                  },
+                  "children": [
+                    {
+                      "type": "View",
+                      "style": {
+                        "backgroundColor": "transparent",
+                        "flexDirection": "row",
+                        "gap": 6
+                      },
+                      "children": [
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#6ee7b7",
+                            "fontSize": 13,
+                            "fontWeight": "normal"
+                          },
+                          "children": [
+                            ""
+                          ]
+                        },
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#6ee7b7",
+                            "fontSize": 13,
+                            "fontWeight": "700"
+                          },
+                          "children": [
+                            "सर्वोत्तम समय खिड़की:"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "View",
+                      "style": {
+                        "backgroundColor": "transparent",
+                        "flexDirection": "row",
+                        "flexWrap": "wrap",
+                        "gap": 6,
+                        "paddingVertical": 3
+                      },
+                      "children": [
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#fafafa",
+                            "fontSize": 14,
+                            "fontWeight": "600"
+                          },
+                          "children": [
+                            "शुभ चौघड़िया"
+                          ]
+                        },
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#6ee7b7",
+                            "fontSize": 14,
+                            "fontWeight": "700"
+                          },
+                          "children": [
+                            "08:22 AM",
+                            " - ",
+                            "09:43 AM"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "View",
+                      "style": {
+                        "backgroundColor": "transparent",
+                        "flexDirection": "row",
+                        "flexWrap": "wrap",
+                        "gap": 6,
+                        "paddingVertical": 3
+                      },
+                      "children": [
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#fafafa",
+                            "fontSize": 14,
+                            "fontWeight": "600"
+                          },
+                          "children": [
+                            "अभिजित मुहूर्त"
+                          ]
+                        },
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#6ee7b7",
+                            "fontSize": 14,
+                            "fontWeight": "700"
+                          },
+                          "children": [
+                            "12:02 PM",
+                            " - ",
+                            "12:45 PM"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "View",
+                  "style": {
+                    "backgroundColor": "#2d181b",
+                    "borderColor": "#7f2c32",
+                    "borderRadius": 10,
+                    "borderWidth": 1,
+                    "flexDirection": "row",
+                    "flexWrap": "wrap",
+                    "gap": 6,
+                    "padding": 10
+                  },
+                  "children": [
+                    {
+                      "type": "Text",
+                      "style": {
+                        "color": "#fca5a5",
+                        "fontSize": 16,
+                        "fontWeight": "normal"
+                      },
+                      "children": [
+                        ""
+                      ]
+                    },
+                    {
+                      "type": "Text",
+                      "style": {
+                        "color": "#fca5a5",
+                        "fontSize": 13,
+                        "fontWeight": "700"
+                      },
+                      "children": [
+                        "त्याज्य काल:"
+                      ]
+                    },
+                    {
+                      "type": "Text",
+                      "style": {
+                        "color": "#d4d4d8",
+                        "fontSize": 13
+                      },
+                      "children": [
+                        "राहु काल, यमगण्ड"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "View",
+                  "testID": "expand-toggle-2026-12-19",
                   "role": "button",
                   "style": {
                     "backgroundColor": "transparent",

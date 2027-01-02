@@ -67,8 +67,9 @@ describe('User Profile, Sacred Audio & Notifications Tests', () => {
       expect(TEMPLE_BELL_HARMONICS[1].freq).toBeCloseTo(1174.66, 1);
     });
 
-    it('should execute playTempleBell and playShankhNaad and invoke native audio players', () => {
+    it('should execute playTempleBell and playShankhNaad and invoke native audio players', async () => {
       expect(() => playTempleBell(0.8)).not.toThrow();
+      await new Promise((resolve) => setTimeout(resolve, 0));
       expect(createAudioPlayer).toHaveBeenCalled();
       
       const mockPlayer = (createAudioPlayer as jest.Mock).mock.results[0]?.value;
@@ -76,6 +77,7 @@ describe('User Profile, Sacred Audio & Notifications Tests', () => {
       expect(mockPlayer.play).toHaveBeenCalled();
 
       expect(() => playShankhNaad(0.8)).not.toThrow();
+      await new Promise((resolve) => setTimeout(resolve, 0));
       expect(mockPlayer.play).toHaveBeenCalledTimes(2);
     });
 

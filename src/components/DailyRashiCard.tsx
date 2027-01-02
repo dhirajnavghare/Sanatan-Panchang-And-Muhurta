@@ -49,6 +49,7 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
     value: number;
   } | null>(null);
   const cardRef = useRef<any>(null);
+  const isSharingRef = useRef(false);
   const [isSharing, setIsSharing] = useState(false);
 
   // Async storage hydration when savedRashiIndex isn't externally provided
@@ -83,8 +84,8 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
   );
 
   const outlook = useMemo(() => {
-    return getDailyRashiOutlook(selectedRashi, moonRashiIndex, effectiveDate);
-  }, [selectedRashi, moonRashiIndex, effectiveDate]);
+    return getDailyRashiOutlook(selectedRashi, moonRashiIndex, effectiveDate, timezone);
+  }, [selectedRashi, moonRashiIndex, effectiveDate, timezone]);
 
   const formattedDate = useMemo(() => {
     const d = effectiveDate;
@@ -131,9 +132,11 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
   };
 
   const handleShareHoroscopeWhatsApp = async () => {
-    triggerHaptic('tap', hapticsEnabled).catch(() => {});
+    if (isSharingRef.current) return;
+    isSharingRef.current = true;
     setIsSharing(true);
     try {
+      void triggerHaptic('tap', hapticsEnabled).catch(() => {});
       const rashiName = isHi
         ? `${outlook.rashi.nameHi} (${outlook.rashi.symbol})`
         : `${outlook.rashi.nameEn} (${outlook.rashi.symbol})`;
@@ -222,14 +225,17 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
             }
           }
 
-          // 3. Fallback: Share Image via Expo Sharing
-          if (await Sharing.isAvailableAsync()) {
-            await Sharing.shareAsync(uri, {
-              mimeType: 'image/png',
-              dialogTitle: isHi ? 'दैनिक राशिफल WhatsApp पर शेयर करें' : 'Share Daily Horoscope on WhatsApp',
-            });
-            setIsSharing(false);
-            return;
+          // 3. Fallback: Share Image via Expo Sharing (fall back to text share on any failure)
+          try {
+            if (await Sharing.isAvailableAsync()) {
+              await Sharing.shareAsync(uri, {
+                mimeType: 'image/png',
+                dialogTitle: isHi ? 'दैनिक राशिफल WhatsApp पर शेयर करें' : 'Share Daily Horoscope on WhatsApp',
+              });
+              return;
+            }
+          } catch {
+            // fall through to text share
           }
         }
       }
@@ -239,6 +245,7 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
     } catch {
       // ignore
     } finally {
+      isSharingRef.current = false;
       setIsSharing(false);
     }
   };
@@ -249,7 +256,7 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
     <View
       style={[
         styles.container,
-        isDark && { backgroundColor: theme.card, borderColor: theme.border },
+        isDark && { backgroundColor: theme.card, borderColor: theme.border, elevation: 0, shadowOpacity: 0 },
       ]}
       testID="daily-rashi-card"
     >
@@ -443,7 +450,7 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
         </View>
 
         {/* Card Footer for Visual Share (Branding) */}
-        <View style={[styles.cardShareFooter, isDark && { borderTopColor: theme.border }]}>
+        <View style={[styles.cardShareFooter, { backgroundColor: isDark ? theme.surface : '#ffffff' }, isDark && { borderTopColor: theme.border }]}>
           <Text style={[styles.cardBrandTitle, isDark && { color: theme.primary }]}>
             🚩 {isHi ? 'सनातन — प्रामाणिक वैदिक पञ्चाङ्ग व मुहूर्त साथी' : 'Sanatan — Authentic Vedic Panchang & Muhurta'}
           </Text>
@@ -527,7 +534,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#16a34a',
+    backgroundColor: '#15803d',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 14,
@@ -596,6 +603,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1.5,
     borderColor: '#f3f4f6',
+    overflow: 'visible',
   },
   cardShareHeader: {
     flexDirection: 'row',
@@ -623,6 +631,8 @@ const styles = StyleSheet.create({
   cardShareFooter: {
     marginTop: 12,
     paddingTop: 10,
+    paddingVertical: 6,
+    minHeight: 28,
     borderTopWidth: 1,
     borderTopColor: '#f3f4f6',
     flexDirection: 'row',
@@ -630,18 +640,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 6,
-    backgroundColor: 'transparent',
+    backgroundColor: '#ffffff',
+    overflow: 'visible',
   },
   cardBrandTitle: {
-    fontSize: 12,
+    fontSize: 12.5,
+    lineHeight: 20,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#b45309',
     flexShrink: 1,
   },
   cardBrandUrl: {
-    fontSize: 12,
+    fontSize: 12.5,
+    lineHeight: 20,
+    includeFontPadding: true,
     fontWeight: '600',
-    color: '#71717a',
+    color: '#52525b',
   },
   bodyTopRow: {
     flexDirection: 'row',
@@ -688,6 +703,8 @@ const styles = StyleSheet.create({
   },
   energyBadgeText: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#b45309',
   },
@@ -743,6 +760,8 @@ const styles = StyleSheet.create({
   },
   attrLabel: {
     fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#52525b',
     textTransform: 'uppercase',

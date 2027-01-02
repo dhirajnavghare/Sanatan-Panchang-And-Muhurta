@@ -30,9 +30,9 @@ export function getAyanamsa(jd: number, system: AyanamsaSystem = 'Lahiri'): numb
       return 22.463 + 1.396042 * T;
 
     case 'TrueChitra':
-      // True Chitra positions Spica (Alpha Virginis) exactly at 180° sidereal
-      // Mean longitude of Spica: 201.298° at J2000.0, precession ~1.396°/century
-      const spicaTropical = 201.2983 + 1.3960 * T;
+      // True Chitra positions Spica (Alpha Virginis) exactly at 180° sidereal.
+      // J2000.0 tropical ecliptic longitude of Spica is ~203.8414° (NOT its RA 201.298°).
+      const spicaTropical = 203.8414 + 1.396042 * T + 0.000308 * T * T;
       return spicaTropical - 180.0;
 
     default:

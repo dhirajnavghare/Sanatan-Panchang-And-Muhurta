@@ -9,8 +9,8 @@
     {
       "type": "View",
       "style": {
-        "backgroundColor": "rgba(245, 158, 11, 0.14)",
-        "borderColor": "rgba(245, 158, 11, 0.35)",
+        "backgroundColor": "#2e2313",
+        "borderColor": "#6e4f1d",
         "borderRadius": 42,
         "borderWidth": 2,
         "width": 84

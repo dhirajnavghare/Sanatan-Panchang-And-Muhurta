@@ -79,7 +79,7 @@ export const VratDetailModal: React.FC<VratDetailModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.scrollBody} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.scrollBody} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
             {/* Significance Card */}
             <View style={[styles.significanceBox, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
               <Text style={[styles.significanceTitle, isDark && { color: theme.primary }]}>
@@ -173,21 +173,25 @@ export const VratDetailModal: React.FC<VratDetailModalProps> = ({
             )}
 
             {/* Step-by-Step Vidhi */}
-            {vrat.arghyaVidhiHi && vrat.arghyaVidhiHi.length > 0 && (
-              <View style={[styles.sectionCard, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
-                <Text style={[styles.sectionTitle, isDark && { color: theme.text }]}>
-                  {isHi ? '🪔 पूजन एवं अर्घ्य विधि' : '🪔 Step-by-Step Puja Guide'}
-                </Text>
-                {(isHi ? vrat.arghyaVidhiHi : vrat.arghyaVidhiEn || []).map((step, idx) => (
-                  <View key={idx} style={styles.stepRow}>
-                    <View style={[styles.stepNumberBadge, isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder }]}>
-                      <Text style={[styles.stepNumberText, isDark && { color: theme.primary }]}>{idx + 1}</Text>
+            {(() => {
+              const vidhiSteps = isHi ? vrat.arghyaVidhiHi : vrat.arghyaVidhiEn;
+              if (!vidhiSteps || vidhiSteps.length === 0) return null;
+              return (
+                <View style={[styles.sectionCard, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
+                  <Text style={[styles.sectionTitle, isDark && { color: theme.text }]}>
+                    {isHi ? '🪔 पूजन एवं अर्घ्य विधि' : '🪔 Step-by-Step Puja Guide'}
+                  </Text>
+                  {vidhiSteps.map((step, idx) => (
+                    <View key={idx} style={styles.stepRow}>
+                      <View style={[styles.stepNumberBadge, isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder }]}>
+                        <Text style={[styles.stepNumberText, isDark && { color: theme.primary }]}>{idx + 1}</Text>
+                      </View>
+                      <Text style={[styles.stepDesc, isDark && { color: theme.textSecondary }]}>{step}</Text>
                     </View>
-                    <Text style={[styles.stepDesc, isDark && { color: theme.textSecondary }]}>{step}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
+                  ))}
+                </View>
+              );
+            })()}
 
             {/* Dietary Rules */}
             <View style={[styles.dietaryCard, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
@@ -370,6 +374,8 @@ const styles = StyleSheet.create({
   },
   moonriseLabel: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#92400e',
     textTransform: 'uppercase',

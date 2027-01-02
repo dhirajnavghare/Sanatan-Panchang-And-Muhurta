@@ -18,6 +18,14 @@ const VARJYAM_START_GHATIS = [
   20, 10, 10, 18, 16, 24, 30
 ];
 
+// Amrit Kaalam elapsed start ghatis (out of 60) for each of the 27 Nakshatras (Ashwini = 0)
+// Classical Muhurta Chintamani / Drik Panchang values (all strictly bounded within 0..56 so +4 <= 60)
+const AMRIT_KAAL_START_GHATIS = [
+  42, 48, 54, 52, 38, 35, 54, 44, 56, 54,
+  44, 42, 45, 44, 38, 38, 34, 38, 44, 48,
+  44, 34, 34, 42, 40, 48, 54
+];
+
 export function calculateMuhurtas(
   sunrise: Date,
   sunset: Date,
@@ -217,8 +225,9 @@ export function calculateMuhurtas(
         description: 'Nakshatra Tyajya period; strictly avoided for auspicious ceremonies.',
       };
 
-      // Amrit Kaal typically starts 14 ghatis after Varjyam begins and lasts 4 ghatis
-      const aStartMs = vStartMs + 14 * ghatiMs;
+      // Amrit Kaal from classical 27-nakshatra table (guaranteed inside nakshatra boundaries)
+      const aStartGhati = AMRIT_KAAL_START_GHATIS[nakshatraIndex0 % 27] ?? 42;
+      const aStartMs = nakshatraStart.getTime() + aStartGhati * ghatiMs;
       const aEndMs = aStartMs + 4 * ghatiMs;
 
       amritKaal = {

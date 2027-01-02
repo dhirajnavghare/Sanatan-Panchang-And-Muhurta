@@ -54,7 +54,7 @@ export function LoadingIndicator({
       ]}
     >
       <View style={[styles.symbolBadge, { backgroundColor: theme.primaryBg }]}>
-        <Text style={styles.symbolText}>ॐ</Text>
+        <Text style={[styles.symbolText, { color: theme.primary }]}>ॐ</Text>
       </View>
       <ActivityIndicator size={size} color={theme.primary} />
       {message ? (

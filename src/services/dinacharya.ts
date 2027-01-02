@@ -229,7 +229,12 @@ export function generateDailySankalpa(
 /**
  * Calculates current period of the day for dynamic spiritual context.
  */
-export function getCurrentSpiritualPeriod(now: Date = new Date(), sunrise?: Date, sunset?: Date): {
+export function getCurrentSpiritualPeriod(
+  now: Date = new Date(),
+  sunrise?: Date,
+  sunset?: Date,
+  timezone?: string
+): {
   periodKey: 'brahma' | 'pratah' | 'madhyahna' | 'sayam' | 'ratri';
   greetingHi: string;
   greetingEn: string;
@@ -238,13 +243,28 @@ export function getCurrentSpiritualPeriod(now: Date = new Date(), sunrise?: Date
   suggestedActionHi: string;
   suggestedActionEn: string;
 } {
-  const currentHour = now.getHours();
-  const currentMin = now.getMinutes();
-  const timeInMins = currentHour * 60 + currentMin;
+  const getLocalMinutes = (d: Date): number => {
+    if (!timezone) return d.getHours() * 60 + d.getMinutes();
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: timezone,
+      }).formatToParts(d);
+      const h = Number(parts.find((p) => p.type === 'hour')?.value ?? '0') % 24;
+      const m = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
+      return h * 60 + m;
+    } catch {
+      return d.getHours() * 60 + d.getMinutes();
+    }
+  };
+
+  const timeInMins = getLocalMinutes(now);
 
   // Approx sunrise ~ 06:00 (360m), sunset ~ 18:00 (1080m) if not provided
-  const sunriseMins = sunrise ? sunrise.getHours() * 60 + sunrise.getMinutes() : 360;
-  const sunsetMins = sunset ? sunset.getHours() * 60 + sunset.getMinutes() : 1080;
+  const sunriseMins = sunrise ? getLocalMinutes(sunrise) : 360;
+  const sunsetMins = sunset ? getLocalMinutes(sunset) : 1080;
 
   // Brahma Muhurta is 96m to 48m before sunrise
   const brahmaStart = Math.max(0, sunriseMins - 96);
@@ -262,6 +282,30 @@ export function getCurrentSpiritualPeriod(now: Date = new Date(), sunrise?: Date
     };
   }
 
+  if (timeInMins >= sunsetMins - 30 && timeInMins <= sunsetMins + 90) { // Dusk to ~90m post-sunset
+    return {
+      periodKey: 'sayam',
+      greetingHi: 'शुभ सांध्य वेला',
+      greetingEn: 'Auspicious Twilight',
+      focusTitleHi: 'संध्या दीप प्रज्वलन व चालीसा',
+      focusTitleEn: 'Evening Lamp & Chalisa',
+      suggestedActionHi: 'तुलसी व मन्दिर में दीप जलाएं तथा हनुमान चालीसा का पाठ करें।',
+      suggestedActionEn: 'Light lamp at Tulsi/Altar and chant Hanuman Chalisa.',
+    };
+  }
+
+  if (timeInMins > sunsetMins + 90 || timeInMins < brahmaStart) {
+    return {
+      periodKey: 'ratri',
+      greetingHi: 'शुभ रात्रि',
+      greetingEn: 'Peaceful Night',
+      focusTitleHi: 'रात्रि स्मरण व आत्म-समर्पण',
+      focusTitleEn: 'Night Contemplation & Rest',
+      suggestedActionHi: 'दिनभर के कर्म भगवान को अर्पित कर क्षमा मन्त्र (करचरण कृतं...) जपें।',
+      suggestedActionEn: 'Offer the day to the Divine and chant the forgiveness shloka before rest.',
+    };
+  }
+
   if (timeInMins < 720) { // Before 12:00 PM
     return {
       periodKey: 'pratah',
@@ -274,37 +318,13 @@ export function getCurrentSpiritualPeriod(now: Date = new Date(), sunrise?: Date
     };
   }
 
-  if (timeInMins < 960) { // 12:00 PM to 4:00 PM
-    return {
-      periodKey: 'madhyahna',
-      greetingHi: 'शुभ मध्याह्न',
-      greetingEn: 'Good Afternoon',
-      focusTitleHi: 'अभिजित मुहूर्त व सात्विक कर्म',
-      focusTitleEn: 'Abhijit Muhurta & Righteous Duty',
-      suggestedActionHi: 'अन्नपूर्णा श्लोक स्मरण कर भोजन ग्रहण करें व शुभ कार्य आरम्भ करें।',
-      suggestedActionEn: 'Honor Annapurna before meals and execute vital tasks in Abhijit.',
-    };
-  }
-
-  if (timeInMins <= sunsetMins + 90) { // Sunset to ~7:30 PM
-    return {
-      periodKey: 'sayam',
-      greetingHi: 'शुभ सांध्य वेला',
-      greetingEn: 'Auspicious Twilight',
-      focusTitleHi: 'संध्या दीप प्रज्वलन व चालीसा',
-      focusTitleEn: 'Evening Lamp & Chalisa',
-      suggestedActionHi: 'तुलसी व मन्दिर में दीप जलाएं तथा हनुमान चालीसा का पाठ करें।',
-      suggestedActionEn: 'Light lamp at Tulsi/Altar and chant Hanuman Chalisa.',
-    };
-  }
-
   return {
-    periodKey: 'ratri',
-    greetingHi: 'शुभ रात्रि',
-    greetingEn: 'Peaceful Night',
-    focusTitleHi: 'रात्रि स्मरण व आत्म-समर्पण',
-    focusTitleEn: 'Night Contemplation & Rest',
-    suggestedActionHi: 'दिनभर के कर्म भगवान को अर्पित कर क्षमा मन्त्र (करचरण कृतं...) जपें।',
-    suggestedActionEn: 'Offer the day to the Divine and chant the forgiveness shloka before rest.',
+    periodKey: 'madhyahna',
+    greetingHi: 'शुभ मध्याह्न',
+    greetingEn: 'Good Afternoon',
+    focusTitleHi: 'अभिजित मुहूर्त व सात्विक कर्म',
+    focusTitleEn: 'Abhijit Muhurta & Righteous Duty',
+    suggestedActionHi: 'अन्नपूर्णा श्लोक स्मरण कर भोजन ग्रहण करें व शुभ कार्य आरम्भ करें।',
+    suggestedActionEn: 'Honor Annapurna before meals and execute vital tasks in Abhijit.',
   };
 }

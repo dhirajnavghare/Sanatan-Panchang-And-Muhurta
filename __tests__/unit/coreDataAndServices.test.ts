@@ -212,11 +212,11 @@ describe('Core Datasets, Formatters, Sadhana, Tour Persistence & Audio Coverage 
       const resetRes = await toggleHabitCompletion('h6', todayKey);
       expect(resetRes.streak).toBe(1);
 
-      // Corrupt JSON falls back safely
+      // Corrupt JSON falls back safely to 0 (never fabricates a 1-day streak)
       await AsyncStorage.setItem(`@sanatan_sadhana_${todayKey}`, '{bad-json');
       expect(await getCompletedHabits(todayKey)).toEqual([]);
       await AsyncStorage.setItem('@sanatan_sadhana_streak', '{bad-json');
-      expect(await getSadhanaStreak()).toBe(1);
+      expect(await getSadhanaStreak()).toBe(0);
     });
   });
 

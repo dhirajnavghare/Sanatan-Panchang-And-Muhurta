@@ -168,11 +168,12 @@ export async function runStartupDiagnostics(): Promise<DiagnosticReport> {
   record('Panchanga Invariants', 'Samvat & Masa Calculations', () => {
     if (!panchangSample) throw new Error('Panchang sample not available');
     const { vikramSamvat, shakaSamvat } = panchangSample.samvat;
-    if (vikramSamvat < 2080 || vikramSamvat > 2090) {
-      throw new Error(`Vikram Samvat ${vikramSamvat} anomalous for year ${now.getFullYear()}`);
+    const calYear = now.getFullYear();
+    if (vikramSamvat < calYear + 55 || vikramSamvat > calYear + 58) {
+      throw new Error(`Vikram Samvat ${vikramSamvat} anomalous for year ${calYear}`);
     }
-    if (shakaSamvat < 1940 || shakaSamvat > 1955) {
-      throw new Error(`Shaka Samvat ${shakaSamvat} anomalous for year ${now.getFullYear()}`);
+    if (shakaSamvat < calYear - 80 || shakaSamvat > calYear - 77) {
+      throw new Error(`Shaka Samvat ${shakaSamvat} anomalous for year ${calYear}`);
     }
     if (vikramSamvat - shakaSamvat !== 135) {
       throw new Error(`Vikram (${vikramSamvat}) - Shaka (${shakaSamvat}) must equal 135 years`);

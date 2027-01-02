@@ -211,6 +211,9 @@ export function useTourScroll<T extends ScrollableContainer>(
     const handleTabPress = (event: { defaultPrevented?: boolean }) => {
       if (!navigation.isFocused?.()) return;
 
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
       rafId = requestAnimationFrame(() => {
         rafId = null;
         if (event?.defaultPrevented) return;
@@ -437,7 +440,7 @@ export function useTourHorizontalScroll<T extends ScrollableContainer>(
 
       const rawX = Math.round(scrollXRef.current + (rect.x - 24));
       const maxX =
-        contentWidthRef.current > winWidth
+        contentWidthRef.current > 0
           ? Math.max(0, contentWidthRef.current - winWidth)
           : Number.POSITIVE_INFINITY;
       const nextX = Math.min(maxX, Math.max(0, rawX));

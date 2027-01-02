@@ -116,15 +116,18 @@ for (const sec of requiredSections) {
 const uiFiles = [
   ...walkFiles(path.join(ROOT, 'app'), ['.tsx', '.ts']),
   ...walkFiles(path.join(ROOT, 'src'), ['.tsx', '.ts']),
-];
+].filter((f) => {
+  const rel = path.relative(ROOT, f).replace(/\\/g, '/');
+  return rel !== 'src/constants/tourSteps.ts' && rel !== 'src/utils/tourSpotlight.ts';
+});
 const allUiSource = uiFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-const spotlightSource = fs.readFileSync(path.join(ROOT, 'src/utils/tourSpotlight.ts'), 'utf8');
 
 for (const tid of targetIds) {
+  const esc = tid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const wired =
-    allUiSource.includes(`"${tid}"`) ||
-    allUiSource.includes(`'${tid}'`) ||
-    spotlightSource.includes(`'${tid}'`);
+    new RegExp(`(?:targetId|testID)=["']${esc}["']`).test(allUiSource) ||
+    new RegExp(`(?:targetId|testID)=\\{[^}]*["']${esc}["']`).test(allUiSource) ||
+    new RegExp(`COMMUNITY_HORIZONTAL_TOUR_TARGETS\\s*=\\s*\\[[^\\]]*["']${esc}["']`).test(allUiSource);
   if (!wired) {
     fail(`Tour step targetTestID "${tid}" not found in app/ or src/ UI targets`);
   }
