@@ -163,9 +163,15 @@ export default function MuhurtaScreen() {
         minute: '2-digit',
         hour12: true,
         timeZone: userLocation.timezone,
-      }).format(dateObj);
+      })
+        .format(dateObj)
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
-      return dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return dateObj
+        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     }
   };
 

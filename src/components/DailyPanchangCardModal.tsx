@@ -65,6 +65,18 @@ export function DailyPanchangCardModal({
   const formatCardDate = (d: Date) => {
     const locale = isHi ? 'hi-IN' : 'en-US';
     try {
+      if (isHi) {
+        const parts = new Intl.DateTimeFormat(locale, {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: timezone,
+        }).formatToParts(d);
+        const day = parts.find((p) => p.type === 'day')?.value ?? '';
+        const month = parts.find((p) => p.type === 'month')?.value ?? '';
+        const year = parts.find((p) => p.type === 'year')?.value ?? '';
+        if (day && month && year) return `${day} ${month}, ${year}`;
+      }
       return d.toLocaleDateString(locale, {
         day: 'numeric',
         month: 'long',
@@ -90,9 +102,15 @@ export function DailyPanchangCardModal({
         minute: '2-digit',
         hour12: true,
         timeZone: timezone,
-      }).format(date);
+      })
+        .format(date)
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return date
+        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     }
   };
 

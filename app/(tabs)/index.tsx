@@ -494,9 +494,15 @@ export default function PanchangScreen() {
         minute: '2-digit',
         hour12: true,
         timeZone: location.timezone,
-      }).format(date);
+      })
+        .format(date)
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return date
+        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     }
   };
 
