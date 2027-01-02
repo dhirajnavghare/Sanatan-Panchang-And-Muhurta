@@ -1314,7 +1314,9 @@ export default function PanchangScreen() {
                       ]}
                       onPress={() => {
                         triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
-                        playTempleBell(0.8);
+                        if (userProfile.audioEnabled) {
+                          playTempleBell(0.8);
+                        }
                       }}
                       activeOpacity={0.7}
                       accessibilityLabel={isHi ? 'मन्दिर घंटी बजाएं' : 'Ring Temple Bell'}

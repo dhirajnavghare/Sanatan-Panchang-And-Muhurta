@@ -335,6 +335,45 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "type": "View",
+                      "testID": "prayer-pill-ganpati-stotram",
+                      "role": "button",
+                      "style": {
+                        "backgroundColor": "#1a1a24",
+                        "borderColor": "#27272a",
+                        "borderRadius": 22,
+                        "borderWidth": 1,
+                        "flexDirection": "row",
+                        "gap": 6,
+                        "minHeight": 44,
+                        "opacity": 1,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 10
+                      },
+                      "children": [
+                        {
+                          "type": "Text",
+                          "style": {
+                            "fontSize": 16
+                          },
+                          "children": [
+                            "🙏"
+                          ]
+                        },
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#d4d4d8",
+                            "fontSize": 14,
+                            "fontWeight": "700"
+                          },
+                          "children": [
+                            "श्री संकटनाशन गणेश स्तोत्रम्"
+                          ]
+                        }
+                      ]
                     }
                   ]
                 }

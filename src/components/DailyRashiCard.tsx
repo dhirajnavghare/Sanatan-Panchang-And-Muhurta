@@ -397,35 +397,37 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
 
         {/* Lucky Attributes Grid */}
         <View style={styles.attributesContainer}>
-          {/* Row 1: Lucky Color & Lucky Number */}
-          <View style={styles.attributesRow}>
-            {/* Lucky Color */}
-            <View style={[styles.attrCard, { flex: 1.6 }, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
-              <Text style={styles.attrEmoji}>🎨</Text>
-              <View style={styles.attrTextCol}>
-                <Text style={[styles.attrLabel, isDark && { color: theme.textMuted }]}>{isHi ? 'शुभ रंग' : 'Lucky Color'}</Text>
-                <Text style={[styles.attrValue, isDark && { color: theme.text }]}>{isHi ? outlook.luckyColorHi : outlook.luckyColorEn}</Text>
-              </View>
+          {/* Row 1: Lucky Color (Full width so long Hindi color names never clip or truncate) */}
+          <View style={[styles.attrCard, styles.attrCardFull, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
+            <Text style={styles.attrEmoji}>🎨</Text>
+            <View style={styles.attrTextCol}>
+              <Text style={[styles.attrLabel, isDark && { color: theme.textMuted }]}>{isHi ? 'शुभ रंग' : 'Lucky Color'}</Text>
+              <Text style={[styles.attrValue, isDark && { color: theme.text }]}>
+                {isHi ? outlook.luckyColorHi : outlook.luckyColorEn}
+              </Text>
             </View>
+          </View>
 
+          {/* Row 2: Lucky Number & Ishtadev */}
+          <View style={styles.attributesRow}>
             {/* Lucky Number */}
-            <View style={[styles.attrCard, { flex: 1 }, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
+            <View style={[styles.attrCard, { flex: 0.9, minWidth: 112 }, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
               <Text style={styles.attrEmoji}>🔢</Text>
               <View style={styles.attrTextCol}>
                 <Text style={[styles.attrLabel, isDark && { color: theme.textMuted }]}>{isHi ? 'शुभ अंक' : 'Lucky No.'}</Text>
                 <Text style={[styles.attrValue, isDark && { color: theme.text }]}>{outlook.luckyNumber}</Text>
               </View>
             </View>
-          </View>
 
-          {/* Row 2: Ishtadev (Full prominence) */}
-          <View style={[styles.attrCard, styles.attrCardFull, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <Text style={styles.attrEmoji}>🕉️</Text>
-            <View style={styles.attrTextCol}>
-              <Text style={[styles.attrLabel, isDark && { color: theme.textMuted }]}>{isHi ? 'आराध्य देव' : 'Ishta Deity'}</Text>
-              <Text style={[styles.attrValue, isDark && { color: theme.text }]}>
-                {isHi ? outlook.rashi.ishtadevHi : outlook.rashi.ishtadevEn}
-              </Text>
+            {/* Ishtadev */}
+            <View style={[styles.attrCard, { flex: 1.6, minWidth: 170 }, isDark && { backgroundColor: theme.card, borderColor: theme.border }]}>
+              <Text style={styles.attrEmoji}>🕉️</Text>
+              <View style={styles.attrTextCol}>
+                <Text style={[styles.attrLabel, isDark && { color: theme.textMuted }]}>{isHi ? 'आराध्य देव' : 'Ishta Deity'}</Text>
+                <Text style={[styles.attrValue, isDark && { color: theme.text }]}>
+                  {isHi ? outlook.rashi.ishtadevHi : outlook.rashi.ishtadevEn}
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -768,6 +770,8 @@ const styles = StyleSheet.create({
   },
   attrValue: {
     fontSize: 14,
+    lineHeight: 22,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#1f2937',
     flexShrink: 1,

@@ -259,7 +259,7 @@ export default function FestivalsScreen() {
     { id: 'all', labelEn: 'All', labelHi: 'सभी', icon: '✨' },
     { id: 'major', labelEn: 'Major Festivals', labelHi: 'प्रमुख पर्व', icon: '🪔' },
     { id: 'vrat', labelEn: 'Vrats', labelHi: 'व्रत', icon: '🌾' },
-    { id: 'jayanti', labelEn: 'Jayantis', labelHi: 'जयन्तियां', icon: '🕉️' },
+    { id: 'jayanti', labelEn: 'Jayantis', labelHi: 'जयंतियां', icon: '🕉️' },
     { id: 'sankranti', labelEn: 'Sankranti', labelHi: 'संक्रान्ति', icon: '☀️' },
   ];
 

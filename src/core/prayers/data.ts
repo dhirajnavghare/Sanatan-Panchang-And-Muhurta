@@ -1567,5 +1567,107 @@ export const PRAYERS_DATA: PrayerRecord[] = [
         "englishMeaning": "We meditate upon the supreme adorable effulgence of the divine Creator Sun; may He inspire, guide, and illuminate our intellects toward righteous wisdom."
       }
     ]
+  },
+  {
+    "id": "ganpati-stotram",
+    "slug": "ganpati-stotram",
+    "title": "Ganpati Stotra (Sankata Nashana)",
+    "titleDevanagari": "श्री संकटनाशन गणेश स्तोत्रम्",
+    "subtitle": "Sacred Narada Purana hymn of Lord Ganesha for removing all obstacles",
+    "subtitleDevanagari": "सर्व विघ्न एवं संकट हरने वाला नारद पुराणोक्त पावन गणेश स्तोत्र",
+    "deity": "ganesha",
+    "category": "stotram",
+    "author": "Sage Narada (Narada Purana)",
+    "authorDevanagari": "देवर्षि नारद (नारद पुराण)",
+    "totalVerses": 10,
+    "idealTime": "Morning, Sankashti Chaturthi, or before new beginnings",
+    "idealTimeDevanagari": "प्रातःकाल, संकष्टी चतुर्थी अथवा शुभ कार्य के आरम्भ में",
+    "significance": "Reciting the twelve sacred names of Lord Ganesha in this classical Narada Purana stotram removes obstacles, grants wisdom, and brings auspicious success.",
+    "significanceDevanagari": "नारद पुराण के इस दिव्य स्तोत्र में भगवान श्री गणेश के बारह पावन नामों का स्मरण है, जिसके नित्य पाठ से समस्त विघ्न-संकट नष्ट होते हैं और विद्या, सुख व कार्य-सिद्धि की प्राप्ति होती है।",
+    "phalaShruti": "He who recites this Sankata Nashana Ganesha Stotram thrice daily attains knowledge, wealth, progeny, and liberation from all hardships within six months to a year.",
+    "phalaShrutiDevanagari": "जो साधक नित्य प्रातः, मध्याह्न और सायं इस संकटनाशन गणेश स्तोत्र का पाठ करता है, उसे छह मास से एक वर्ष में ज्ञान, धन, सुख एवं समस्त सिद्धियों की प्राप्ति होती है।",
+    "recommendedCounts": [1, 3, 11, 21],
+    "verses": [
+      {
+        "verseNumber": 1,
+        "verseType": "sloka",
+        "sanskrit": "नारद उवाच —\nप्रणम्य शिरसा देवं गौरीपुत्रं विनायकम्।\nभक्तावासं स्मरेन्नित्यमायुःकामार्थसिद्धये॥",
+        "transliteration": "Narada Uvacha —\nPranamya Shirasa Devam Gauriputram Vinayakam |\nBhaktavasam Smarennityam Ayuh-Kamartha-Siddhaye ||",
+        "hindiMeaning": "देवर्षि नारद कहते हैं — दीर्घायु, कामनाओं और अर्थ की सिद्धि के लिए माता पार्वती के पुत्र, भक्तों के हृदय में निवास करने वाले भगवान विनायक को शिर झुकाकर नित्य स्मरण करना चाहिए।",
+        "englishMeaning": "Sage Narada said: Bowing one's head in reverence to Lord Vinayaka, the son of Goddess Gauri who abides in the hearts of devotees, one should remember Him daily for longevity and fulfillment of righteous desires."
+      },
+      {
+        "verseNumber": 2,
+        "verseType": "sloka",
+        "sanskrit": "प्रथमं वक्रतुण्डं च एकदन्तं द्वितीयकम्।\nतृतीयं कृष्णपिङ्गाक्षं गजवक्त्रं चतुर्थकम्॥",
+        "transliteration": "Prathamam Vakratundam Cha Ekadantam Dvitiyakam |\nTritiyam Krishnapingaksham Gajavaktram Chaturthakam ||",
+        "hindiMeaning": "प्रथम वक्रतुण्ड, द्वितीय एकदन्त, तृतीय कृष्णपिङ्गाक्ष (काले व भूरे नेत्र वाले) और चतुर्थ गजवक्त्र (हाथी के समान मुख वाले)।",
+        "englishMeaning": "First as Vakratunda (curved trunk), second as Ekadanta (single-tusked), third as Krishnapingaksha (dark and tawny-eyed), and fourth as Gajavaktra (elephant-faced)."
+      },
+      {
+        "verseNumber": 3,
+        "verseType": "sloka",
+        "sanskrit": "लम्बोदरं पञ्चमं च षष्ठं विकटमेव च।\nसप्तमं विघ्नराजेन्द्रं धूम्रवर्णं तथाष्टमम्॥",
+        "transliteration": "Lambodaram Panchamam Cha Shashtham Vikatameva Cha |\nSaptamam Vighnarajendram Dhumravarnam Tathashtamam ||",
+        "hindiMeaning": "पञ्चम लम्बोदर, षष्ठ विकट (विशाल रूप वाले), सप्तम विघ्नराजेन्द्र (विघ्नों के अधिपति) और अष्टम धूम्रवर्ण (धूम्र वर्ण वाले)।",
+        "englishMeaning": "Fifth as Lambodara (large-bellied), sixth as Vikata (mighty-formed), seventh as Vighnarajendra (supreme lord of obstacles), and eighth as Dhumravarna (smoke-hued)."
+      },
+      {
+        "verseNumber": 4,
+        "verseType": "sloka",
+        "sanskrit": "नवमं भालचन्द्रं च दशमं तु विनायकम्।\nएकादशं गणपतिं द्वादशं तु गजाननम्॥",
+        "transliteration": "Navamam Bhalachandram Cha Dashamam Tu Vinayakam |\nEkadasham Ganapatim Dwadasham Tu Gajananam ||",
+        "hindiMeaning": "नवम भालचन्द्र (मस्तक पर चन्द्र धारण करने वाले), दशम विनायक, एकादश गणपति और द्वादश गजानन।",
+        "englishMeaning": "Ninth as Bhalachandra (adorned with the crescent moon), tenth as Vinayaka (supreme guide), eleventh as Ganapati (lord of the ganas), and twelfth as Gajanana (elephant-headed)."
+      },
+      {
+        "verseNumber": 5,
+        "verseType": "sloka",
+        "sanskrit": "द्वादशैतानि नामानि त्रिसन्ध्यं यः पठेन्नरः।\nन च विघ्नभयं तस्य सर्वसिद्धिकरं प्रभो॥",
+        "transliteration": "Dwadashaitani Namani Trisandhyam Yah Pathennarah |\nNa Cha Vighnabhayam Tasya Sarvasiddhikaram Prabho ||",
+        "hindiMeaning": "हे प्रभो! जो मनुष्य प्रातः, मध्याह्न और सायं तीनों संध्याओं में इन बारह पावन नामों का पाठ करता है, उसे किसी भी विघ्न का भय नहीं रहता और उसे समस्त सिद्धियों की प्राप्ति होती है।",
+        "englishMeaning": "O Lord, whoever recites these twelve sacred names during all three daily sandhyas (dawn, noon, and dusk) has no fear of obstacles and attains all auspicious accomplishments."
+      },
+      {
+        "verseNumber": 6,
+        "verseType": "sloka",
+        "sanskrit": "विद्यार्थी लभते विद्यां धनार्थी लभते धनम्।\nपुत्रार्थी लभते पुत्रान्मोक्षार्थी लभते गतिम्॥",
+        "transliteration": "Vidyarthi Labhate Vidyam Dhanarthi Labhate Dhanam |\nPutrarthi Labhate Putran Moksharthi Labhate Gatim ||",
+        "hindiMeaning": "इस स्तोत्र के पाठ से विद्या की इच्छा रखने वाला विद्या, धनार्थी धन, पुत्रार्थी संतान और मोक्ष की कामना करने वाला परम गति (मोक्ष) प्राप्त करता है।",
+        "englishMeaning": "The seeker of knowledge attains wisdom, the seeker of wealth attains prosperity, the seeker of progeny is blessed with children, and the seeker of liberation attains supreme salvation."
+      },
+      {
+        "verseNumber": 7,
+        "verseType": "sloka",
+        "sanskrit": "जपेद्गणपतिस्तोत्रं षड्भिर्मासैः फलं लभेत्।\nसंवत्सरेण सिद्धिं च लभते नात्र संशयः॥",
+        "transliteration": "Japed Ganapatistotram Shadbhih Masaih Phalam Labhet |\nSamvatsarena Siddhim Cha Labhate Natra Samshayah ||",
+        "hindiMeaning": "जो श्रद्धापूर्वक इस गणपति स्तोत्र का जप करता है, उसे छह मास में शुभ फल और एक वर्ष में सिद्धि अवश्य प्राप्त होती है — इसमें कोई संशय नहीं है।",
+        "englishMeaning": "One who chants this Ganapati Stotra with devotion reaps auspicious fruits within six months and achieves complete fulfillment within a year; of this there is no doubt."
+      },
+      {
+        "verseNumber": 8,
+        "verseType": "sloka",
+        "sanskrit": "अष्टभ्यो ब्राह्मणेभ्यश्च लिखित्वा यः समर्पयेत्।\nतस्य विद्या भवेत्सर्वा गणेशस्य प्रसादतः॥",
+        "transliteration": "Ashtabhyo Brahmanebhyashcha Likhitva Yah Samarpayet |\nTasya Vidya Bhavetsarva Ganeshasya Prasadatah ||",
+        "hindiMeaning": "जो व्यक्ति इस स्तोत्र को लिखकर आठ ब्राह्मणों (विद्वानों) को भक्तिपूर्वक समर्पित करता है, भगवान श्री गणेश की कृपा से उसे सम्पूर्ण विद्या की प्राप्ति होती है।",
+        "englishMeaning": "By the grace of Lord Ganesha, one who writes this stotram and humbly offers it to eight learned scholars is blessed with complete knowledge."
+      },
+      {
+        "verseNumber": 9,
+        "verseType": "sloka",
+        "sanskrit": "इति श्रीनारदपुराणे संकटनाशनं गणेशस्तोत्रं सम्पूर्णम्॥",
+        "transliteration": "Iti Shri Naradapurane Sankatanashanam Ganeshastotram Sampurnam ||",
+        "hindiMeaning": "इस प्रकार श्री नारद पुराण के अन्तर्गत पावन संकटनाशन गणेश स्तोत्र सम्पूर्ण हुआ।",
+        "englishMeaning": "Thus concludes the sacred Sankata Nashana Ganesha Stotram from the Sri Narada Purana."
+      },
+      {
+        "verseNumber": 10,
+        "verseType": "mantra",
+        "sanskrit": "ॐ गं गणपतये नमः।\nवक्रतुण्ड महाकाय सूर्यकोटि समप्रभ।\nनिर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा॥",
+        "transliteration": "Om Gam Ganapataye Namah |\nVakratunda Mahakaya Suryakoti Samaprabha |\nNirvighnam Kuru Me Deva Sarvakaryeshu Sarvada ||",
+        "hindiMeaning": "ॐ गं गणपतये नमः। हे घुमावदार सूंड, विशाल देह और करोड़ों सूर्यों के समान तेज वाले भगवान गणेश! मेरे समस्त कार्यों को सदैव निर्विघ्न पूर्ण कीजिए।",
+        "englishMeaning": "Om Gam Ganapataye Namah. O Lord with the curved trunk, mighty form, and radiance of a million suns—may You always remove all obstacles from every endeavor I undertake."
+      }
+    ]
   }
 ];

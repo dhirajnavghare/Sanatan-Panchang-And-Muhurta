@@ -199,6 +199,7 @@ export default function PrayersScreen() {
     'sankat-mochan-hanuman-ashtak': '🪔',
     'aditya-hridaya-stotram': '☀️',
     'ganesh-chalisa': '🐘',
+    'ganpati-stotram': '🙏',
     'om-jai-jagdish-hare': '🐚',
     'pratahsmarana-slokas': '🌅',
   };
@@ -317,6 +318,12 @@ export default function PrayersScreen() {
               ]}
               onPress={() => {
                 void triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
+                if (!userProfile.audioEnabled) {
+                  showFeedback(
+                    isHi ? 'सेटिंग्स में मन्दिर ध्वनि बंद है 🔕' : 'Sacred audio is muted in Settings'
+                  );
+                  return;
+                }
                 playTempleBell(0.7);
                 showFeedback(isHi ? 'मन्दिर घंटी नाद बज रहा है 🔔' : 'Temple bell sounded');
               }}
@@ -340,6 +347,12 @@ export default function PrayersScreen() {
                 ]}
                 onPress={() => {
                   void triggerHaptic('heavy', userProfile.hapticsEnabled).catch(() => {});
+                  if (!userProfile.audioEnabled) {
+                    showFeedback(
+                      isHi ? 'सेटिंग्स में मन्दिर ध्वनि बंद है 🔕' : 'Sacred audio is muted in Settings'
+                    );
+                    return;
+                  }
                   playShankhNaad(1.0);
                   showFeedback(isHi ? 'पवित्र शंख नाद बज रहा है 🐚' : 'Auspicious Shankha sounded');
                 }}

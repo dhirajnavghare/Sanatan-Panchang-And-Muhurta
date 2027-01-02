@@ -27,6 +27,7 @@ import {
 import { TOUR_SECTIONS } from '../constants/tourSteps';
 import { TourRuntimeContext, TourStepConditionType } from '../types/tour';
 import { playTempleBell, playShankhNaad, triggerHaptic } from '../services/sacredAudio';
+import { loadUserProfile } from '../services/userProfile';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { MIN_TOUCH_TARGET } from '../utils/theme';
 
@@ -650,7 +651,11 @@ export const InteractiveTourOverlay: React.FC = () => {
       }
 
       case 'step-bell':
-        playTempleBell(1.0);
+        loadUserProfile()
+          .then((p) => {
+            if (p.audioEnabled) playTempleBell(1.0);
+          })
+          .catch(() => {});
         triggerHaptic('quarter').catch(() => {});
         toastMsg = isHi ? '🔔 पावन मन्दिर घंटी नाद!' : '🔔 Sacred Temple Bell chimed!';
         break;
@@ -760,7 +765,11 @@ export const InteractiveTourOverlay: React.FC = () => {
         break;
 
       case 'step-prayers-audio':
-        playShankhNaad(1.0);
+        loadUserProfile()
+          .then((p) => {
+            if (p.audioEnabled) playShankhNaad(1.0);
+          })
+          .catch(() => {});
         triggerHaptic('heavy').catch(() => {});
         toastMsg = isHi ? '🐚 पावन शंखनाद!' : '🐚 Sacred Conch sounded!';
         break;

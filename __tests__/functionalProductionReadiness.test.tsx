@@ -31,7 +31,12 @@ import { scheduleDailySacredReminders } from '@/src/services/sacredNotifications
 import { DEFAULT_USER_PROFILE } from '@/src/services/userProfile';
 import { JapaMalaView } from '@/src/components/JapaMalaView';
 import { MonthlyCalendarGrid } from '@/src/components/MonthlyCalendarGrid';
+import { DailyRashiCard } from '@/src/components/DailyRashiCard';
 import { InteractiveTourOverlay } from '@/src/components/InteractiveTourOverlay';
+import { PRAYERS_DATA } from '@/src/core/prayers/data';
+import * as sacredAudio from '@/src/services/sacredAudio';
+import PrayersScreen from '@/app/(tabs)/prayers';
+import FestivalsScreen from '@/app/(tabs)/festivals';
 import { LanguageProvider } from '@/src/core/i18n/LanguageContext';
 import { TourProvider, useTour } from '@/src/services/appTourContext';
 
@@ -479,6 +484,82 @@ describe('Functional Production Readiness Regression Suite', () => {
       });
 
       expect(queryByTestId('interactive-tour-overlay')).toBeNull();
+    });
+
+    it('includes Ganpati Stotra (Sankata Nashana) with 10 complete bilingual verses', async () => {
+      const ganpati = PRAYERS_DATA.find((p) => p.id === 'ganpati-stotram');
+      expect(ganpati).toBeDefined();
+      expect(ganpati?.deity).toBe('ganesha');
+      expect(ganpati?.category).toBe('stotram');
+      expect(ganpati?.verses).toHaveLength(10);
+      expect(ganpati?.titleDevanagari).toContain('गणेश स्तोत्र');
+
+      const { getByTestId } = await render(
+        <LanguageProvider>
+          <TourProvider>
+            <PrayersScreen />
+          </TourProvider>
+        </LanguageProvider>
+      );
+      expect(getByTestId('prayer-pill-ganpati-stotram')).toBeTruthy();
+    });
+
+    it('does not ring bell or play shankh naad on PrayersScreen when audio is disabled in Settings', async () => {
+      await AsyncStorage.setItem(
+        '@sanatan_user_sacred_profile_v1',
+        JSON.stringify({ ...DEFAULT_USER_PROFILE, audioEnabled: false })
+      );
+      const bellSpy = jest.spyOn(sacredAudio, 'playTempleBell').mockImplementation(() => {});
+      const shankhSpy = jest.spyOn(sacredAudio, 'playShankhNaad').mockImplementation(() => {});
+
+      const { getByTestId, findAllByText } = await render(
+        <LanguageProvider>
+          <TourProvider>
+            <PrayersScreen />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      // Wait for useFocusEffect profile load to apply audioEnabled: false
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      await fireEvent.press(getByTestId('prayers-bell-btn'));
+      await fireEvent.press(getByTestId('prayers-shankh-btn'));
+
+      expect(bellSpy).not.toHaveBeenCalled();
+      expect(shankhSpy).not.toHaveBeenCalled();
+      expect((await findAllByText(/मन्दिर ध्वनि बंद है/)).length).toBeGreaterThan(0);
+    });
+
+    it('displays जयंतियां (not जयन्तियां) in Hindi on the Festivals tab', async () => {
+      const { findByText, queryByText } = await render(
+        <LanguageProvider>
+          <TourProvider>
+            <FestivalsScreen />
+          </TourProvider>
+        </LanguageProvider>
+      );
+
+      expect(await findByText('जयंतियां')).toBeTruthy();
+      expect(queryByText('जयन्तियां')).toBeNull();
+    });
+
+    it('renders Lucky Color (शुभ रंग) full width with Devanagari lineHeight for Taurus and Gemini', async () => {
+      const { getByTestId, getByText } = await render(
+        <DailyRashiCard moonRashiIndex={0} savedRashiIndex={1} isHi={true} />
+      );
+
+      const taurusColor = getByText('श्वेत व चमकीला धवल');
+      expect(taurusColor.props.style).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ lineHeight: 22, includeFontPadding: true }),
+        ])
+      );
+
+      await fireEvent.press(getByTestId('rashi-pill-2'));
+      expect(getByText('हरा व धानी')).toBeTruthy();
     });
   });
 });

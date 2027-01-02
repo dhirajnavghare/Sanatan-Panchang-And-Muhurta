@@ -1893,66 +1893,67 @@
                                 {
                                   "type": "View",
                                   "style": {
+                                    "backgroundColor": "#1a1a24",
+                                    "borderColor": "#27272a",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "flexDirection": "row",
+                                    "gap": 8,
+                                    "paddingHorizontal": 12,
+                                    "paddingVertical": 9,
+                                    "width": "100%"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "Text",
+                                      "style": {
+                                        "fontSize": 18
+                                      },
+                                      "children": [
+                                        "🎨"
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#a1a1aa",
+                                            "fontSize": 12,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "शुभ रंग"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#fafafa",
+                                            "fontSize": 14,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "हरा व धानी"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
                                     "backgroundColor": "transparent",
                                     "flexDirection": "row",
                                     "flexWrap": "wrap",
                                     "gap": 8
                                   },
                                   "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "#1a1a24",
-                                        "borderColor": "#27272a",
-                                        "borderRadius": 12,
-                                        "borderWidth": 1,
-                                        "flexDirection": "row",
-                                        "gap": 8,
-                                        "paddingHorizontal": 12,
-                                        "paddingVertical": 9
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "fontSize": 18
-                                          },
-                                          "children": [
-                                            "🎨"
-                                          ]
-                                        },
-                                        {
-                                          "type": "View",
-                                          "style": {
-                                            "backgroundColor": "transparent"
-                                          },
-                                          "children": [
-                                            {
-                                              "type": "Text",
-                                              "style": {
-                                                "color": "#a1a1aa",
-                                                "fontSize": 12,
-                                                "fontWeight": "700"
-                                              },
-                                              "children": [
-                                                "शुभ रंग"
-                                              ]
-                                            },
-                                            {
-                                              "type": "Text",
-                                              "style": {
-                                                "color": "#fafafa",
-                                                "fontSize": 14,
-                                                "fontWeight": "800"
-                                              },
-                                              "children": [
-                                                "हरा व धानी"
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    },
                                     {
                                       "type": "View",
                                       "style": {
@@ -2006,58 +2007,57 @@
                                           ]
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "backgroundColor": "#1a1a24",
-                                    "borderColor": "#27272a",
-                                    "borderRadius": 12,
-                                    "borderWidth": 1,
-                                    "flexDirection": "row",
-                                    "gap": 8,
-                                    "paddingHorizontal": 12,
-                                    "paddingVertical": 9,
-                                    "width": "100%"
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "Text",
-                                      "style": {
-                                        "fontSize": 18
-                                      },
-                                      "children": [
-                                        "🕉️"
-                                      ]
                                     },
                                     {
                                       "type": "View",
                                       "style": {
-                                        "backgroundColor": "transparent"
+                                        "backgroundColor": "#1a1a24",
+                                        "borderColor": "#27272a",
+                                        "borderRadius": 12,
+                                        "borderWidth": 1,
+                                        "flexDirection": "row",
+                                        "gap": 8,
+                                        "paddingHorizontal": 12,
+                                        "paddingVertical": 9
                                       },
                                       "children": [
                                         {
                                           "type": "Text",
                                           "style": {
-                                            "color": "#a1a1aa",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
+                                            "fontSize": 18
                                           },
                                           "children": [
-                                            "आराध्य देव"
+                                            "🕉️"
                                           ]
                                         },
                                         {
-                                          "type": "Text",
+                                          "type": "View",
                                           "style": {
-                                            "color": "#fafafa",
-                                            "fontSize": 14,
-                                            "fontWeight": "800"
+                                            "backgroundColor": "transparent"
                                           },
                                           "children": [
-                                            "भगवान श्री गणेश"
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#a1a1aa",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "आराध्य देव"
+                                              ]
+                                            },
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#fafafa",
+                                                "fontSize": 14,
+                                                "fontWeight": "800"
+                                              },
+                                              "children": [
+                                                "भगवान श्री गणेश"
+                                              ]
+                                            }
                                           ]
                                         }
                                       ]
