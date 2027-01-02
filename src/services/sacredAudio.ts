@@ -89,9 +89,21 @@ export function preloadSacredAudio(): void {
 }
 
 const pendingLoadMap = new WeakMap<object, Promise<void>>();
+const loadedPlayers = new WeakSet<object>();
+const playerOpChain = new WeakMap<object, Promise<void>>();
+
+function hasPlayerLoaded(player: any): boolean {
+  if (!player || typeof player !== 'object') return false;
+  if (loadedPlayers.has(player)) return true;
+  if (player.isLoaded === true || (player.duration ?? 0) > 0 || (player.currentTime ?? 0) > 0) {
+    loadedPlayers.add(player);
+    return true;
+  }
+  return false;
+}
 
 function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
-  if (player.isLoaded !== false) {
+  if (hasPlayerLoaded(player)) {
     return Promise.resolve();
   }
   const existing = pendingLoadMap.get(player);
@@ -114,11 +126,20 @@ function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
     const timer = setTimeout(finish, timeoutMs);
     if (typeof player.addListener === 'function') {
       try {
-        sub = player.addListener('playbackStatusUpdate', (status: { isLoaded?: boolean }) => {
-          if (status?.isLoaded) {
-            finish();
+        sub = player.addListener(
+          'playbackStatusUpdate',
+          (status: { isLoaded?: boolean; playbackState?: string; didJustFinish?: boolean }) => {
+            if (
+              status?.isLoaded ||
+              status?.playbackState === 'ready' ||
+              status?.playbackState === 'ended' ||
+              status?.didJustFinish
+            ) {
+              loadedPlayers.add(player);
+              finish();
+            }
           }
-        });
+        );
       } catch {
         finish();
       }
@@ -133,7 +154,6 @@ function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
 function playNativePlayer(player: any, volume: number): void {
   const safePlay = () => {
     try {
-      if (player.isLoaded === false) return;
       player.play();
     } catch {
       // Non-blocking playback fallback
@@ -141,35 +161,45 @@ function playNativePlayer(player: any, volume: number): void {
   };
 
   player.volume = Math.max(0, Math.min(1, volume));
+  if (player.isLoaded === true || (player.duration ?? 0) > 0 || (player.currentTime ?? 0) > 0) {
+    loadedPlayers.add(player);
+  }
 
-  const start = async () => {
-    if (!audioModeConfigured) {
-      await configureNativeAudioMode();
-    }
-    if (player.isLoaded === false) {
-      await waitForPlayerLoaded(player);
-      if (player.isLoaded === false) return;
-    }
-    if (((player.currentTime ?? 0) > 0 || player.playing) && typeof player.seekTo === 'function') {
-      await Promise.resolve(player.seekTo(0)).catch(() => {});
-    }
-    safePlay();
-  };
+  // On Android (expo-audio/Media3), player.isLoaded checks playbackState == STATE_READY,
+  // so it becomes false once a clip reaches STATE_ENDED. Track loadedPlayers so ended clips
+  // seek back to 0 and replay instead of timing out silently.
+  const needsSeek = (player.currentTime ?? 0) > 0 || Boolean(player.playing) || player.isLoaded === false;
+  const isColdUnloaded = !hasPlayerLoaded(player) && player.isLoaded === false;
 
-  // Preserve synchronous play path when audio mode and player are already ready
-  if (audioModeConfigured && player.isLoaded !== false) {
-    if (((player.currentTime ?? 0) > 0 || player.playing) && typeof player.seekTo === 'function') {
-      void Promise.resolve(player.seekTo(0))
-        .catch(() => {})
-        .then(safePlay)
-        .catch(() => {});
-      return;
-    }
+  // Preserve synchronous fast path when audio mode is ready, player is loaded, and at start
+  if (audioModeConfigured && !isColdUnloaded && !needsSeek) {
     safePlay();
     return;
   }
 
-  void start().catch(() => {});
+  const prev = playerOpChain.get(player) ?? Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(async () => {
+      if (!audioModeConfigured) {
+        await configureNativeAudioMode();
+      }
+      if (!hasPlayerLoaded(player) && player.isLoaded === false) {
+        await waitForPlayerLoaded(player);
+        if (!hasPlayerLoaded(player) && player.isLoaded === false) {
+          return;
+        }
+      }
+      const shouldReset =
+        (player.currentTime ?? 0) > 0 || Boolean(player.playing) || player.isLoaded === false;
+      if (shouldReset && typeof player.seekTo === 'function') {
+        await Promise.resolve(player.seekTo(0)).catch(() => {});
+      }
+      safePlay();
+    })
+    .catch(() => {});
+
+  playerOpChain.set(player, next);
 }
 
 function playTempleBellWeb(volume: number): void {

@@ -382,8 +382,8 @@ describe('Community / Project Hub Screen Tests', () => {
                 stories_completed: 10, // ignored for tester
                 story_points_completed: 30, // ignored for tester
                 issues_assigned: 5,
-                issues_resolved: 5, // ignored for tester
-                issues_reported: 2, // tester total = 2
+                issues_resolved: 5, // included for tester -> total = 7
+                issues_reported: 2,
               },
             },
             {
@@ -417,14 +417,14 @@ describe('Community / Project Hub Screen Tests', () => {
       ]);
     });
 
-    // Only Reported field should be rendered for testers
+    // Both Resolved and Reported fields should be rendered for testers
+    expect(screen.getAllByText(/समस्या हल|Resolved/)).toHaveLength(2);
     expect(screen.getAllByText(/रिपोर्ट|Reported/)).toHaveLength(2);
     expect(screen.queryByText(/कहानियां पूर्ण|Stories Done/)).toBeNull();
     expect(screen.queryByText(/स्टोरी पॉइंट्स|Story Pts/)).toBeNull();
-    expect(screen.queryByText(/समस्या हल|Resolved/)).toBeNull();
   });
 
-  it('groups zero-contribution members separately at the bottom under Future Contributors', async () => {
+  it('hides zero-contribution inactive members and does not render Future Contributors', async () => {
     globalThis.fetch = jest.fn().mockImplementation(async (url: string) => {
       if (String(url).includes('changelog')) {
         return { ok: true, status: 200, json: async () => ({ success: true, releases_count: 0, changelog: [] }) };
@@ -477,7 +477,7 @@ describe('Community / Project Hub Screen Tests', () => {
                 stories_completed: 2, // ignored for tester -> total = 0
                 story_points_completed: 5,
                 issues_assigned: 1,
-                issues_resolved: 1, // ignored for tester -> total = 0
+                issues_resolved: 0,
                 issues_reported: 0,
               },
             },
@@ -490,14 +490,13 @@ describe('Community / Project Hub Screen Tests', () => {
     await fireEvent.press(screen.getByTestId('community-segment-contributors'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('future-contributors-section')).toBeTruthy();
-      expect(screen.getByTestId('future-contributors-heading')).toBeTruthy();
+      expect(screen.queryByTestId('future-contributors-section')).toBeNull();
+      expect(screen.queryByTestId('future-contributors-heading')).toBeNull();
       const cards = screen.getAllByTestId(/^contributor-card-/);
       expect(cards.map((card) => card.props.testID)).toEqual([
         'contributor-card-302',
-        'contributor-card-301',
-        'contributor-card-303',
       ]);
+      expect(screen.getByText(/1 active members|कुल 1 सक्रिय/)).toBeTruthy();
     });
   });
 });

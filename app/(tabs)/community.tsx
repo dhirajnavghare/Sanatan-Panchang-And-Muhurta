@@ -97,14 +97,10 @@ export default function CommunityScreen() {
 
   // Contributors State
   const [contributors, setContributors] = useState<ContributorItem[]>([]);
-  const { activeContributors, futureContributors } = useMemo(() => {
-    const sorted = sortContributorsByContribution(contributors);
-    return {
-      activeContributors: sorted.filter((c) => getContributionTotal(c) > 0),
-      futureContributors: sorted.filter((c) => getContributionTotal(c) === 0),
-    };
-  }, [contributors]);
-  const [totalContributors, setTotalContributors] = useState<number>(0);
+  const activeContributors = useMemo(
+    () => sortContributorsByContribution(contributors).filter((c) => getContributionTotal(c) > 0),
+    [contributors]
+  );
   const [isContributorsLoading, setIsContributorsLoading] = useState(true);
   const [contributorsError, setContributorsError] = useState<string | null>(null);
   const [failedAvatars, setFailedAvatars] = useState<Record<number, boolean>>({});
@@ -231,7 +227,6 @@ export default function CommunityScreen() {
       const res = await fetchPublicContributors();
       if (!isMountedRef.current || reqId !== contributorsReqIdRef.current) return;
       setContributors(res.contributors || []);
-      setTotalContributors(res.total_contributors || (res.contributors ? res.contributors.length : 0));
     } catch (err: unknown) {
       if (!isMountedRef.current || reqId !== contributorsReqIdRef.current) return;
       setContributorsError(
@@ -271,7 +266,6 @@ export default function CommunityScreen() {
       .then((res) => {
         if (!isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
         setContributors(res.contributors || []);
-        setTotalContributors(res.total_contributors || (res.contributors ? res.contributors.length : 0));
         setContributorsError(null);
       })
       .catch((err: unknown) => {
@@ -558,7 +552,7 @@ export default function CommunityScreen() {
         >
           {[
             { id: 'changelog', icon: 'git-commit-outline', labelHi: 'अपडेट्स', labelEn: 'Changelog', badge: releaseCount },
-            { id: 'contributors', icon: 'people-outline', labelHi: 'टीम', labelEn: 'Contributors', badge: totalContributors },
+            { id: 'contributors', icon: 'people-outline', labelHi: 'टीम', labelEn: 'Contributors', badge: activeContributors.length },
             { id: 'feedback', icon: 'chatbubbles-outline', labelHi: 'प्रतिक्रिया', labelEn: 'Feedback' },
             { id: 'issues', icon: 'bug-outline', labelHi: 'समस्या', labelEn: 'Report Bug' },
           ].map((tab) => {
@@ -711,8 +705,8 @@ export default function CommunityScreen() {
                 </Text>
                 <Text style={[styles.sectionSub, dynamicStyles.textSecondary]}>
                   {isHi
-                    ? `कुल ${totalContributors} सक्रिय डेवलपर, परीक्षक व टीम सदस्य`
-                    : `${totalContributors} core members, testers & engineers`}
+                    ? `कुल ${activeContributors.length} सक्रिय डेवलपर, परीक्षक व टीम सदस्य`
+                    : `${activeContributors.length} active members, testers & engineers`}
                 </Text>
               </View>
               <TouchableOpacity
@@ -751,16 +745,16 @@ export default function CommunityScreen() {
                 actionTestID="contributors-retry-btn"
                 onAction={loadContributors}
               />
-            ) : contributors.length === 0 ? (
+            ) : activeContributors.length === 0 ? (
               <ScreenStateView
                 testID="contributors-empty-state"
                 tone="empty"
                 iconName="people-outline"
-                title={isHi ? 'कोई योगदानकर्ता विवरण उपलब्ध नहीं' : 'No Contributors Listed Yet'}
+                title={isHi ? 'कोई सक्रिय योगदानकर्ता नहीं' : 'No Active Contributors Yet'}
                 description={
                   isHi
-                    ? 'अभी कोई टीम सदस्य सूचीबद्ध नहीं है।'
-                    : 'No contributor records are available right now.'
+                    ? 'अभी कोई सक्रिय टीम सदस्य सूचीबद्ध नहीं है।'
+                    : 'No active contributor records are available right now.'
                 }
               />
             ) : (() => {
@@ -844,16 +838,16 @@ export default function CommunityScreen() {
                               {isHi ? 'स्टोरी पॉइंट्स' : 'Story Pts'}
                             </Text>
                           </View>
-                          <View style={styles.contribStatItem}>
-                            <Text style={[styles.contribStatNumber, { color: Palette.success }]}>
-                              {c.contributions?.issues_resolved ?? 0}
-                            </Text>
-                            <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
-                              {isHi ? 'समस्या हल' : 'Resolved'}
-                            </Text>
-                          </View>
                         </>
                       )}
+                      <View style={styles.contribStatItem}>
+                        <Text style={[styles.contribStatNumber, { color: Palette.success }]}>
+                          {c.contributions?.issues_resolved ?? 0}
+                        </Text>
+                        <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
+                          {isHi ? 'समस्या हल' : 'Resolved'}
+                        </Text>
+                      </View>
                       <View style={styles.contribStatItem}>
                         <Text style={[styles.contribStatNumber, { color: '#8b5cf6' }]}>
                           {c.contributions?.issues_reported ?? 0}
@@ -867,35 +861,7 @@ export default function CommunityScreen() {
                 );
               };
 
-              return (
-                <>
-                  {activeContributors.map(renderContributorCard)}
-                  {futureContributors.length > 0 && (
-                    <View
-                      testID="future-contributors-section"
-                      style={[
-                        styles.futureContributorsSection,
-                        { borderTopColor: isDark ? theme.border : '#e4e4e7' },
-                      ]}
-                    >
-                      <View style={styles.futureContributorsHeader}>
-                        <Text
-                          testID="future-contributors-heading"
-                          style={[styles.sectionHeading, dynamicStyles.textPrimary]}
-                        >
-                          {isHi ? 'भावी योगदानकर्ता' : 'Future Contributors'}
-                        </Text>
-                        <Text style={[styles.sectionSub, dynamicStyles.textSecondary]}>
-                          {isHi
-                            ? 'आगामी योगदान हेतु जुड़े हुए टीम सदस्य'
-                            : 'Team members onboarded for upcoming contributions'}
-                        </Text>
-                      </View>
-                      {futureContributors.map(renderContributorCard)}
-                    </View>
-                  )}
-                </>
-              );
+              return <>{activeContributors.map(renderContributorCard)}</>;
             })()}
           </View>
         )}
@@ -1639,15 +1605,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     marginTop: 3,
     fontWeight: '600',
-  },
-  futureContributorsSection: {
-    marginTop: Spacing.md,
-    paddingTop: Spacing.lg,
-    borderTopWidth: 1,
-    gap: Spacing.md,
-  },
-  futureContributorsHeader: {
-    gap: 2,
   },
   formCard: {
     borderRadius: Radius.xl,

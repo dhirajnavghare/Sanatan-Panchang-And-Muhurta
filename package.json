@@ -1,6 +1,6 @@
 {
   "name": "sanatan.cc.react.native",
-  "version": "1.0.10",
+  "version": "1.0.12",
   "license": "Unlicense",
   "main": "expo-router/entry",
   "dependencies": {
