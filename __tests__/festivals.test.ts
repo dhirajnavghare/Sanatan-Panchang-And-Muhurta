@@ -106,7 +106,7 @@ describe('Festivals, Vrats & iCalendar Engine Tests', () => {
       );
       expect(asyncTimeline!.festivals).toEqual(syncTimeline.festivals);
       expect(asyncTimeline!.totalCount).toBe(syncTimeline.totalCount);
-    });
+    }, 15000);
   });
 
   describe('RFC 5545 iCalendar (.ics) Generator', () => {

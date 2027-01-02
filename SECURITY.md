@@ -11,7 +11,7 @@ We provide security updates and patches for the current release of Sanatan:
 
 ## Reporting a Vulnerability
 
-The safety and privacy of our devotees and users is paramount. Since Sanatan operates **100% offline with zero external network requests and zero user data transmission**, the attack surface is minimal. However, we take all potential vulnerabilities seriously (e.g. local storage integrity, dependency vulnerabilities, or bundle tampering).
+The safety and privacy of our devotees and users is paramount. All core Panchang, Muhurta, Festival, and Prayer features operate **100% offline with zero user tracking or ad SDKs**. The optional **Project (Updates & Feedback)** tab (`src/services/projectApi.ts`) communicates over HTTPS with `https://dhirajnavghare.com/api/v1/public/*` (using a publishable project key, overridable via `EXPO_PUBLIC_SANATAN_PROJECT_KEY`) only for public changelog, contributors, and user-submitted feedback/bug reports. We take all potential vulnerabilities seriously (including API abuse/rate-limiting, local storage integrity, dependency vulnerabilities, and bundle tampering).
 
 If you discover a potential security vulnerability, please follow these steps:
 
