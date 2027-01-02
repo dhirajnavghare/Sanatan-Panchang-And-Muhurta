@@ -7,7 +7,7 @@
 [![Offline First](https://img.shields.io/badge/100%25-Offline--First-orange.svg)](#)
 [![No Tracking](https://img.shields.io/badge/Privacy-Zero%20Tracking-success.svg)](#)
 
-A 100% offline-first, mathematically authentic Vedic Panchang, Shubh Muhurta, Festival Calendar, and Sacred Prayers mobile application built with **React Native (Expo SDK 58)** and pure TypeScript ephemeris calculations.
+A 100% offline-first, mathematically authentic Vedic Panchang, Shubh Muhurta, Festival Calendar, and Sacred Prayers mobile application built with **React Native (Expo SDK 58)** and pure TypeScript ephemeris calculations. (Core features work fully offline; the optional **Project** tab fetches public changelog/contributors and submits user feedback over HTTPS.)
 
 ---
 
@@ -20,7 +20,7 @@ A 100% offline-first, mathematically authentic Vedic Panchang, Shubh Muhurta, Fe
    - Algorithmic discovery across 30 to 180 days for Griha Pravesh, Vivaha, Vehicle, Business, Property, and Gold purchase.
    - Evaluates *Muhurta Chintamani* shastra rules with Bhadra exclusions.
 3. **Interactive Guided App Tour:**
-   - Immersive 30-step walkthrough introducing every tab, Hindu Day Planner, temple bell chimes, and WhatsApp sharing.
+   - Immersive 35-target interactive walkthrough introducing all 7 tabs, Hindu Day Planner, temple bell chimes, and WhatsApp sharing.
 4. **Annual Festivals Timeline:**
    - 150+ chronological celebrations and fasts across 2025, 2026, and 2027.
 5. **Sacred Prayers & Japa Counter:**
@@ -70,9 +70,12 @@ npx expo run:ios
 Every pull request is automatically verified by GitHub Actions. You can run all verification gates locally:
 
 ```bash
-npm run typecheck    # Strict TypeScript verification (npx tsc --noEmit)
-npm test             # Run all 27 Jest test suites (189+ tests)
-npm run test:coverage# Generate full code coverage breakdown
+npm run typecheck      # Strict TypeScript verification (tsc --noEmit)
+npm run lint:strict    # Zero-warning ESLint check
+npm run check:quality  # Config parity, tour integrity & secret-leak gate
+npm test               # Run all 39 Jest test suites (322 tests)
+npm run test:coverage  # Generate full code coverage breakdown
+npm run build:validate # Validate public Expo config & Android JS bundle export
 ```
 
 ---
@@ -83,12 +86,14 @@ npm run test:coverage# Generate full code coverage breakdown
 sanatan.cc.react.native/
 ├── app/                        # Expo Router Navigation & Screen Layouts
 │   ├── (tabs)/
-│   │   ├── _layout.tsx         # Bottom navigation tabs configuration
+│   │   ├── _layout.tsx         # Bottom navigation tabs configuration (7 tabs)
 │   │   ├── index.tsx           # 🗓 दिनचर्या (Daily Routine & Day Planner)
 │   │   ├── muhurta.tsx         # ✨ मुहूर्त (Shubh Muhurta Finder)
 │   │   ├── festivals.tsx       # 🪔 पर्व-व्रत (Festivals & Fasts Timeline)
-│   │   ├── prayers.tsx         # 📿 स्तोत्र-जाप (Sacred Prayers & Japa Mala)
-│   │   └── more.tsx            # ⚙️ तीर्थ व अधिक (Tirthas & Settings)
+│   │   ├── prayers.tsx         # 📿 स्तोत्र-जप (Sacred Prayers & Japa Mala)
+│   │   ├── more.tsx            # 📚 तीर्थ (Tirthas, Deities & Vrat Katha)
+│   │   ├── community.tsx       # 👥 प्रोजेक्ट (Public Changelog, Contributors & Feedback)
+│   │   └── settings.tsx        # ⚙️ सेटिंग्स (Language, Location & Preferences)
 │   ├── _layout.tsx             # Root navigation stack with Providers
 │   └── modal.tsx               # Info modal
 ├── src/

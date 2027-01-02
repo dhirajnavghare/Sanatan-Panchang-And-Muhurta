@@ -10,11 +10,12 @@ export function ExternalLink(props: Omit<ComponentProps<typeof Link>, 'href'> & 
       {...props}
       href={props.href as any}
       onPress={(e) => {
-        if (Platform.OS !== 'web') {
+        props.onPress?.(e);
+        if (Platform.OS !== 'web' && !e.defaultPrevented) {
           // Prevent the default behavior of linking to the default browser on native.
           e.preventDefault();
           // Open the link in an in-app browser.
-          WebBrowser.openBrowserAsync(props.href as string);
+          WebBrowser.openBrowserAsync(props.href as string).catch(() => {});
         }
       }}
     />

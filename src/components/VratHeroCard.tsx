@@ -36,7 +36,7 @@ export const VratHeroCard: React.FC<VratHeroCardProps> = ({
         accessibilityLabel={`${isHi ? vrat.titleHi : vrat.titleEn}. ${isHi ? 'विधि व नियम खोलें' : 'Open rules and Puja Vidhi'}`}
         style={[
           styles.cardContainer,
-          isDark && { backgroundColor: '#251d0e', borderColor: theme.primaryBorder },
+          isDark && { backgroundColor: '#251d0e', borderColor: theme.primaryBorder, elevation: 0, shadowOpacity: 0 },
         ]}
         onPress={handleOpen}
         activeOpacity={0.88}
@@ -95,11 +95,17 @@ export const VratHeroCard: React.FC<VratHeroCardProps> = ({
           </View>
         )}
 
-        {/* Permissible Food Quick Hint */}
+        {/* Permissible Food Quick Hint (dynamic per Vrat) */}
         <View style={styles.foodHintRow}>
           <Ionicons name="restaurant-outline" size={16} color={isDark ? theme.primary : '#92400e'} />
           <Text style={[styles.foodHintText, isDark && { color: theme.textSecondary }]}>
-            {isHi ? 'ग्राह्य फलाहार: साबूदाना, फल, कुट्टू, दूध, सेंधा नमक' : 'Allowed foods: Fruits, Sabudana, Kuttu, Milk, Sendha Salt'}
+            {(() => {
+              const foods = isHi ? vrat.permissibleFoodsHi : vrat.permissibleFoodsEn;
+              const summary = foods && foods.length > 0 ? foods.slice(0, 3).join(', ') : '';
+              return isHi
+                ? `ग्राह्य आहार: ${summary || 'सात्विक फलाहार'}`
+                : `Allowed foods: ${summary || 'Sattvic diet'}`;
+            })()}
           </Text>
         </View>
       </TouchableOpacity>
@@ -199,6 +205,8 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#9a3412',
     textTransform: 'uppercase',
@@ -211,6 +219,8 @@ const styles = StyleSheet.create({
   },
   metricLabelGreen: {
     fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#166534',
     textTransform: 'uppercase',

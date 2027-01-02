@@ -110,13 +110,18 @@ export function calculatePanchang(
   const samvat = calculateSamvat(civilDateAnchor, panchaAnga.sunRashi.current.index, masa);
 
   // 5. Muhurtas & Auspicious/Inauspicious Timings
+  // Derive real nakshatra start from elapsed fraction and actual remaining duration
+  const remainingFraction = Math.max(0.005, 1 - panchaAnga.nakshatra.progressPercent / 100);
+  const remainingMs = Math.max(0, panchaAnga.nakshatra.endTime.getTime() - sunTimesRaw.sunrise.getTime());
+  const estimatedNakDurationMs = remainingMs / remainingFraction;
+  const nakshatraStart = new Date(panchaAnga.nakshatra.endTime.getTime() - estimatedNakDurationMs);
   const muhurtas = calculateMuhurtas(
     sunTimesRaw.sunrise,
     sunTimesRaw.sunset,
     nextSunTimes.sunrise,
     panchaAnga.vara.dayOfWeek,
     panchaAnga.nakshatra.current.index - 1,
-    new Date(sunTimesRaw.sunrise.getTime() - (panchaAnga.nakshatra.progressPercent / 100) * 86400000),
+    nakshatraStart,
     panchaAnga.nakshatra.endTime
   );
 
@@ -139,7 +144,7 @@ export function calculatePanchang(
   const ayanVal = getAyanamsa(sunriseJd, ayanamsaSystem);
   const deltaT = getDeltaT(year);
   const eqtMin = getEquationOfTime(sunriseJd);
-  const dipDeg = getHorizonDipDeg(location.altitude);
+  const dipDeg = useDip ? getHorizonDipDeg(location.altitude) : 0;
 
   const astronomy = {
     julianDay: sunriseJd,

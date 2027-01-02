@@ -62,8 +62,8 @@ export const ContextualHelpModal: React.FC = () => {
           {/* Header Row */}
           <View style={[styles.sheetHeader, isDark && { borderBottomColor: theme.border }]}>
             <View style={styles.sheetHeaderTitleGroup}>
-              <View style={styles.helpIconBox}>
-                <Ionicons name="help-buoy" size={20} color="#d97706" />
+              <View style={[styles.helpIconBox, { backgroundColor: theme.primaryBg }]}>
+                <Ionicons name="help-buoy" size={20} color={theme.primary} />
               </View>
               <View style={{ flexShrink: 1 }}>
                 <Text style={[styles.sheetTitle, isDark && styles.textDark]}>
@@ -96,7 +96,7 @@ export const ContextualHelpModal: React.FC = () => {
           >
             {topic.items.map((item, idx) => (
               <View key={idx} style={[styles.itemCard, isDark && styles.itemCardDark]}>
-                <View style={styles.itemEmojiBox}>
+                <View style={[styles.itemEmojiBox, { backgroundColor: theme.primaryBg }]}>
                   <Text style={styles.itemEmoji}>{item.emoji}</Text>
                 </View>
                 <View style={styles.itemTextCol}>
@@ -160,6 +160,9 @@ export const ContextualHelpModal: React.FC = () => {
           {/* Bottom Close Button */}
           <View style={styles.footerRow}>
             <TouchableOpacity
+              testID="contextual-help-understood-btn"
+              accessibilityRole="button"
+              accessibilityLabel={isHi ? 'समझ गया, सहायता बंद करें' : 'Understood, close help'}
               style={styles.footerCloseBtn}
               onPress={closeHelp}
               activeOpacity={0.8}
@@ -292,11 +295,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: COMFORT_TOUCH_TARGET,
     gap: 10,
-    backgroundColor: 'rgba(217, 119, 6, 0.08)',
+    backgroundColor: '#fffbeb',
     borderRadius: Radius.lg,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(217, 119, 6, 0.25)',
+    borderColor: '#fde68a',
     marginTop: 6,
   },
   fullTourPromptTitle: {
@@ -316,7 +319,7 @@ const styles = StyleSheet.create({
   },
   footerCloseBtn: {
     minHeight: COMFORT_TOUCH_TARGET,
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     borderRadius: Radius.lg,
     paddingVertical: 12,
     alignItems: 'center',

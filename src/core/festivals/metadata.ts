@@ -381,7 +381,7 @@ export const FESTIVAL_METADATA_MAP: Record<string, FestivalMetaRecord> = {
     significance: 'The divine midnight birth of Lord Sri Krishna, the Poorna Avatara of Vishnu, born to vanquish evil (Adharma) and re-establish Dharma on Earth.',
     significanceHi: 'भाद्रपद कृष्ण अष्टमी की मध्यरात्रि (रोहिणी नक्षत्र) में धर्म संस्थापक भगवान श्रीकृष्ण के पावन प्राकट्य का महापर्व।',
     rituals: [
-      'Day-long fast until midnight midnight worship.',
+      'Day-long fast until midnight worship.',
       'Midnight Panchamrita abhishekam of Laddu Gopal idol.',
       'Chanting Bhagavad Gita chapter 12, rock cradle, and distributing Makhan-Mishri.',
     ],

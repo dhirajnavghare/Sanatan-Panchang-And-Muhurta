@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Language, Translations, TRANSLATIONS } from './translations';
 
@@ -17,28 +17,36 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>('hi'); // Default Hindi for Indian users, 1-click toggle to EN
   const [calendarSystem, setCalendarSystemState] = useState<CalendarSystem>('purnimanta');
+  const hasUserUpdatedLangRef = useRef(false);
+  const hasUserUpdatedSysRef = useRef(false);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
         const savedLang = await AsyncStorage.getItem('sanatan_language');
-        if (savedLang === 'en' || savedLang === 'hi') {
+        if (!cancelled && !hasUserUpdatedLangRef.current && (savedLang === 'en' || savedLang === 'hi')) {
           setLanguageState(savedLang as Language);
         }
         const savedSys = await AsyncStorage.getItem('sanatan_calendar_system');
-        if (savedSys === 'purnimanta' || savedSys === 'amanta') {
+        if (!cancelled && !hasUserUpdatedSysRef.current && (savedSys === 'purnimanta' || savedSys === 'amanta')) {
           setCalendarSystemState(savedSys as CalendarSystem);
         }
       } catch {}
     })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const setLanguage = (lang: Language) => {
+    hasUserUpdatedLangRef.current = true;
     setLanguageState(lang);
     AsyncStorage.setItem('sanatan_language', lang).catch(() => {});
   };
 
   const setCalendarSystem = (sys: CalendarSystem) => {
+    hasUserUpdatedSysRef.current = true;
     setCalendarSystemState(sys);
     AsyncStorage.setItem('sanatan_calendar_system', sys).catch(() => {});
   };

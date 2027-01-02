@@ -134,8 +134,8 @@ export const FESTIVAL_RULES: RawFestivalRule[] = [
 export function getMasaAtJd(jd: number): { amantaIndex: number; isAdhika: boolean } {
   const nm1 = findNewMoon(jd, 'prev');
   const nm2 = findNewMoon(nm1 + 5, 'next');
-  const sunRashi1 = Math.floor(getSunSiderealLongitude(nm1 + 0.01) / 30);
-  const sunRashi2 = Math.floor(getSunSiderealLongitude(nm2 - 0.01) / 30);
+  const sunRashi1 = Math.floor(getSunSiderealLongitude(nm1 + 1e-5) / 30);
+  const sunRashi2 = Math.floor(getSunSiderealLongitude(nm2 - 1e-5) / 30);
   const isAdhika = sunRashi1 === sunRashi2;
   const amantaIndex = (sunRashi1 + 1) % 12;
   return { amantaIndex, isAdhika };
@@ -223,7 +223,9 @@ function getRawFestivals(
     }
 
     // Special Dharmasindhu rule for Krishna Janmashtami:
-    // Celebrated on the solar day following the midnight Nishita birth moment
+    // Celebrated on the solar day following the midnight Nishita birth moment;
+    // when Nishita itself skips Ashtami (Nishita Kshaya, e.g. 2026-09-04), fall back
+    // to the solar day holding Ashtami at sunrise/daytime.
     if (rule.name === 'Krishna Janmashtami') {
       const prevNishitaMs = (ss - 86400000 + sr) / 2;
       const prevNishitaJd = toJulianDay(new Date(prevNishitaMs));
@@ -234,6 +236,24 @@ function getRawFestivals(
       isMatch = paksha === 'K' && tithi === 8;
       if (isMatch) {
         cp = { paksha: 'K', tithi: 8, jd: prevNishitaJd };
+      } else {
+        const currNishitaCp = tithiAtCheckpoints.n;
+        const currHasNishita = currNishitaCp.paksha === 'K' && currNishitaCp.tithi === 8;
+        if (!currHasNishita) {
+          const srCp = tithiAtCheckpoints.s;
+          const midCp = tithiAtCheckpoints.m;
+          const pradCp = tithiAtCheckpoints.p;
+          if (srCp.paksha === 'K' && srCp.tithi === 8) {
+            isMatch = true;
+            cp = srCp;
+          } else if (midCp.paksha === 'K' && midCp.tithi === 8) {
+            isMatch = true;
+            cp = midCp;
+          } else if (pradCp.paksha === 'K' && pradCp.tithi === 8) {
+            isMatch = true;
+            cp = pradCp;
+          }
+        }
       }
     }
 
@@ -271,7 +291,7 @@ function getRawFestivals(
           cp = middayCp;
         }
       }
-    } else if (!isMatch && rule.timeOfDay === 'n') {
+    } else if (!isMatch && rule.timeOfDay === 'n' && rule.name !== 'Krishna Janmashtami') {
       // Dharmasindhu rule: If Nishita (midnight) does not have the tithi due to night kshaya,
       // fallback to the day having maximum daytime / pradosha vyapti.
       const pradoshaCp = tithiAtCheckpoints.p;
@@ -307,9 +327,16 @@ function getRawFestivals(
 
     if (!isMatch) continue;
 
-    // Monthly deduplication key for recurring vrats
-    const dedupKey = `${rule.paksha}_${rule.tithi}_${rule.category}`;
-    if (rule.monthIdx === null && hitKeys.has(dedupKey)) continue;
+    // Monthly deduplication key for recurring vrats (also prevent duplicate Shukla Ekadashi across Festival/Vrat rules, including function-named rules)
+    const ruleLabel = typeof rule.name === 'string' ? rule.name : '';
+    const isShuklaEkadashiRule =
+      rule.paksha === 'S' &&
+      rule.tithi === 11 &&
+      (rule.monthIdx === null || ruleLabel.includes('Ekadashi'));
+    const dedupKey = isShuklaEkadashiRule
+      ? 'S_11_Ekadashi'
+      : `${rule.paksha}_${rule.tithi}_${rule.category}`;
+    if ((rule.monthIdx === null || dedupKey === 'S_11_Ekadashi') && hitKeys.has(dedupKey)) continue;
 
     const masaInfo = getMasaAtJd(cp.jd);
 
@@ -381,9 +408,20 @@ export function parseCivilDate(
 ): { year: number; month: number; day: number; isoDate: string } {
   if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
     const [y, m, d] = dateInput.split('-').map(Number);
-    return { year: y, month: m, day: d, isoDate: dateInput };
+    const check = new Date(Date.UTC(y, m - 1, d));
+    if (check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d) {
+      return { year: y, month: m, day: d, isoDate: dateInput };
+    }
+    const fallback = new Date(Date.UTC(check.getUTCFullYear(), check.getUTCMonth(), check.getUTCDate()));
+    return {
+      year: fallback.getUTCFullYear(),
+      month: fallback.getUTCMonth() + 1,
+      day: fallback.getUTCDate(),
+      isoDate: fallback.toISOString().slice(0, 10),
+    };
   }
-  const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  const rawD = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  const d = Number.isNaN(rawD.getTime()) ? new Date() : rawD;
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: timezone,

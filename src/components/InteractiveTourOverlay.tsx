@@ -27,6 +27,7 @@ import {
 import { TOUR_SECTIONS } from '../constants/tourSteps';
 import { TourRuntimeContext, TourStepConditionType } from '../types/tour';
 import { playTempleBell, playShankhNaad, triggerHaptic } from '../services/sacredAudio';
+import { loadUserProfile } from '../services/userProfile';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { MIN_TOUCH_TARGET } from '../utils/theme';
 
@@ -334,7 +335,8 @@ export const InteractiveTourOverlay: React.FC = () => {
         exitTryMode();
         return true;
       }
-      if (currentStepIndex > 0) {
+      const minStep = sectionStepRange ? sectionStepRange.start : 0;
+      if (currentStepIndex > minStep) {
         prevStep();
         return true;
       }
@@ -350,6 +352,7 @@ export const InteractiveTourOverlay: React.FC = () => {
     isCompleted,
     isExitConfirmVisible,
     currentStepIndex,
+    sectionStepRange,
     prevStep,
     exitTryMode,
     cancelExitTour,
@@ -388,15 +391,23 @@ export const InteractiveTourOverlay: React.FC = () => {
   const [trySuccessToast, setTrySuccessToast] = useState<string | null>(null);
   const [triedStepIndex, setTriedStepIndex] = useState<number | null>(null);
   const [settleTimedOutStepId, setSettleTimedOutStepId] = useState<string | null>(null);
+  const [stepVisitCount, setStepVisitCount] = useState(0);
+  const lastVisitStepRef = useRef<string | null>(null);
   const hasTriedCurrentStep = triedStepIndex === currentStepIndex;
   const toastDismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeTourTab = currentTourStep?.tab;
   const activeStepId = currentTourStep?.id;
-  const activeTimeoutKey =
-    isInteractiveTourActive && !isTryModeActive && activeStepId
-      ? `${currentStepIndex}:${activeStepId}`
-      : null;
+  const stepVisitKey = isInteractiveTourActive && !isTryModeActive && activeStepId
+    ? `${currentStepIndex}:${activeStepId}`
+    : null;
+  useEffect(() => {
+    if (stepVisitKey !== lastVisitStepRef.current) {
+      lastVisitStepRef.current = stepVisitKey;
+      setStepVisitCount((c) => c + 1);
+    }
+  }, [stepVisitKey]);
+  const activeTimeoutKey = stepVisitKey ? `${stepVisitKey}#${stepVisitCount}` : null;
   const activeTargetId = currentTourStep
     ? currentTourStep.targetTestID || currentTourStep.id
     : null;
@@ -481,8 +492,7 @@ export const InteractiveTourOverlay: React.FC = () => {
     );
     const hasRectNow = Boolean(targetRects[stepTargetId]);
     const isRegisteredNow = hasRegisteredTarget(stepTargetId);
-    const stepTimeoutKeyNow = `${currentStepIndex}:${currentTourStep.id}`;
-    const timedOutNow = settleTimedOutStepId === stepTimeoutKeyNow;
+    const timedOutNow = activeTimeoutKey !== null && settleTimedOutStepId === activeTimeoutKey;
     const isWaitingNow = (isTabMountedNow || isAwaitingFocusNow) && !hasRectNow && !timedOutNow;
 
     if (isWaitingNow) {
@@ -607,6 +617,7 @@ export const InteractiveTourOverlay: React.FC = () => {
     hasScrollContainer,
     hasRegisteredTarget,
     focusedTab,
+    activeTimeoutKey,
     settleTimedOutStepId,
     reduceMotion,
     spotOpacityAnim,
@@ -640,7 +651,11 @@ export const InteractiveTourOverlay: React.FC = () => {
       }
 
       case 'step-bell':
-        playTempleBell(1.0);
+        loadUserProfile()
+          .then((p) => {
+            if (p.audioEnabled) playTempleBell(1.0);
+          })
+          .catch(() => {});
         triggerHaptic('quarter').catch(() => {});
         toastMsg = isHi ? '🔔 पावन मन्दिर घंटी नाद!' : '🔔 Sacred Temple Bell chimed!';
         break;
@@ -750,7 +765,11 @@ export const InteractiveTourOverlay: React.FC = () => {
         break;
 
       case 'step-prayers-audio':
-        playShankhNaad(1.0);
+        loadUserProfile()
+          .then((p) => {
+            if (p.audioEnabled) playShankhNaad(1.0);
+          })
+          .catch(() => {});
         triggerHaptic('heavy').catch(() => {});
         toastMsg = isHi ? '🐚 पावन शंखनाद!' : '🐚 Sacred Conch sounded!';
         break;
@@ -982,6 +1001,11 @@ export const InteractiveTourOverlay: React.FC = () => {
 
   // 3. Hands-On Try Mode: Floating docked pill, full screen touch passthrough
   if (isTryModeActive) {
+    const tryRangeStart = sectionStepRange ? sectionStepRange.start : 0;
+    const tryRangeEnd = sectionStepRange ? sectionStepRange.end : totalSteps - 1;
+    const tryDisplayIndex = Math.max(0, currentStepIndex - tryRangeStart);
+    const tryDisplayTotal = Math.max(1, tryRangeEnd - tryRangeStart + 1);
+    const isLastTryStep = currentStepIndex >= tryRangeEnd;
     return (
       <View testID="tour-try-mode-container" pointerEvents="box-none" style={styles.tryModeRootContainer}>
         {/* Tap-to-try Micro-Toast Celebration */}
@@ -1018,8 +1042,8 @@ export const InteractiveTourOverlay: React.FC = () => {
               <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={styles.tryModeTag}>
                   {isHi
-                    ? `⚡ आज़माएं (${currentStepIndex + 1}/${totalSteps})`
-                    : `⚡ TRYING (${currentStepIndex + 1}/${totalSteps})`}
+                    ? `⚡ आज़माएं (${tryDisplayIndex + 1}/${tryDisplayTotal})`
+                    : `⚡ TRYING (${tryDisplayIndex + 1}/${tryDisplayTotal})`}
                 </Text>
                 <Text style={[styles.tryModeTitle, isDark && styles.tryModeTitleDark]}>
                   {getStepTryLabel(currentTourStep.id, isHi)}
@@ -1044,7 +1068,7 @@ export const InteractiveTourOverlay: React.FC = () => {
                 testID="tour-continue-btn"
                 accessibilityRole="button"
                 accessibilityLabel={
-                  currentStepIndex >= totalSteps - 1
+                  isLastTryStep
                     ? (isHi ? 'टूर पूर्ण करें' : 'Finish Tour')
                     : (isHi ? 'अगले चरण पर जाएं' : 'Go to Next Step')
                 }
@@ -1053,7 +1077,7 @@ export const InteractiveTourOverlay: React.FC = () => {
                 activeOpacity={0.85}
               >
                 <Text style={styles.continueTourBtnText}>
-                  {currentStepIndex >= totalSteps - 1
+                  {isLastTryStep
                     ? (isHi ? 'टूर पूर्ण करें 🪔' : 'Finish Tour 🪔')
                     : (isHi ? 'अगला चरण →' : 'Next Step →')}
                 </Text>
@@ -1253,11 +1277,14 @@ export const InteractiveTourOverlay: React.FC = () => {
       {/* 3. Spotlight Beacon Pointer Badge */}
       {showSpotlight && (
         <Animated.View
-          style={{
-            opacity: spotOpacityAnim,
-            transform: [{ translateY: cardTranslateYAnim }],
-            zIndex: 100000,
-          }}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              opacity: spotOpacityAnim,
+              transform: [{ translateY: cardTranslateYAnim }],
+              zIndex: 100000,
+            },
+          ]}
           pointerEvents="box-none"
         >
           <TouchableOpacity
@@ -1680,7 +1707,7 @@ const styles = StyleSheet.create({
   continueTourBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: Radius.pill,
@@ -1777,13 +1804,15 @@ const styles = StyleSheet.create({
     zIndex: 100000,
   },
   beaconBadgeTried: {
-    backgroundColor: '#16a34a',
+    backgroundColor: '#15803d',
     borderColor: '#4ade80',
     borderWidth: 1,
   },
   beaconBadgeText: {
     color: '#ffffff',
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: true,
     fontWeight: '800',
   },
   tryThisCardBtn: {
@@ -1827,15 +1856,17 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     alignItems: 'center',
     justifyContent: 'center',
   },
   tryThisIconBadgeTried: {
-    backgroundColor: '#16a34a',
+    backgroundColor: '#15803d',
   },
   tryThisBtnLabel: {
     fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#b45309',
     textTransform: 'uppercase',
@@ -1855,13 +1886,13 @@ const styles = StyleSheet.create({
     color: '#fef3c7',
   },
   tryThisActionPill: {
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: Radius.pill,
   },
   tryThisActionPillTried: {
-    backgroundColor: '#16a34a',
+    backgroundColor: '#15803d',
   },
   tryThisActionPillText: {
     color: '#ffffff',
@@ -1959,7 +1990,7 @@ const styles = StyleSheet.create({
   },
   sectionScroll: {
     flexShrink: 0,
-    maxHeight: 42,
+    maxHeight: 56,
     marginBottom: 6,
   },
   sectionScrollContent: {
@@ -1971,7 +2002,7 @@ const styles = StyleSheet.create({
   sectionChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 38,
+    minHeight: MIN_TOUCH_TARGET,
     backgroundColor: '#f4f4f5',
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -1989,7 +2020,7 @@ const styles = StyleSheet.create({
     borderColor: '#f59e0b',
   },
   sectionChipActiveDark: {
-    backgroundColor: 'rgba(245, 158, 11, 0.25)',
+    backgroundColor: '#3b2b12',
     borderColor: '#f59e0b',
   },
   sectionChipCompleted: {
@@ -1997,7 +2028,7 @@ const styles = StyleSheet.create({
     borderColor: '#a7f3d0',
   },
   sectionChipCompletedDark: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: '#122d24',
     borderColor: '#059669',
   },
   sectionChipEmoji: {
@@ -2240,7 +2271,7 @@ const styles = StyleSheet.create({
   },
   celebrationActionBtn: {
     width: '100%',
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     borderRadius: Radius.lg,
     paddingVertical: 12,
     alignItems: 'center',

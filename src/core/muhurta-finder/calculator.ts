@@ -40,11 +40,15 @@ interface CachedDayPanchang {
   avoidWindows: { label: string; startTime: Date; endTime: Date }[];
 }
 
-// In-memory cache for astronomical Panchang evaluations
+// Bounded in-memory LRU cache for astronomical Panchang evaluations
 const panchangDayCache = new Map<string, CachedDayPanchang>();
+const MAX_DAY_CACHE_ENTRIES = 2000;
 
 function getDayCacheKey(isoDate: string, location: GeoLocation, ayanamsa: AyanamsaSystem): string {
-  return `${isoDate}_${location.latitude.toFixed(4)}_${location.longitude.toFixed(4)}_${ayanamsa}`;
+  const alt = location.altitude ?? 0;
+  const dip = location.useElevationDip ? 1 : 0;
+  const tz = location.timezone || 'UTC';
+  return `${isoDate}_${location.latitude.toFixed(4)}_${location.longitude.toFixed(4)}_${alt}_${dip}_${tz}_${ayanamsa}`;
 }
 
 /**
@@ -63,9 +67,9 @@ export function getCachedDayPanchang(
   if (cached) return cached;
 
   const [y, m, d] = curIso.split('-').map(Number);
-  const sunTimes = calculateSunTimes(y, m, d, location.latitude, location.longitude, location.altitude);
+  const sunTimes = calculateSunTimes(y, m, d, location.latitude, location.longitude, location.altitude, !!location.useElevationDip);
   const sunriseJd = toJulianDay(sunTimes.sunrise);
-  const dayOfWeek = sunTimes.sunrise.getUTCDay();
+  const dayOfWeek = new Date(Date.UTC(y, m - 1, d, 12, 0, 0)).getUTCDay();
 
   // Solilunar calculations at exact astronomical sunrise
   const el = getElongation(sunriseJd);
@@ -113,6 +117,13 @@ export function getCachedDayPanchang(
   }
 
   const rulerHiMap: Record<string, string> = {
+    Surya: 'सूर्य',
+    Chandra: 'चन्द्र',
+    Mangala: 'मंगल',
+    Budha: 'बुध',
+    Guru: 'बृहस्पति',
+    Shukra: 'शुक्र',
+    Shani: 'शनि',
     Sun: 'सूर्य',
     Moon: 'चन्द्र',
     Mars: 'मंगल',
@@ -179,6 +190,10 @@ export function getCachedDayPanchang(
     avoidWindows,
   };
 
+  if (panchangDayCache.size >= MAX_DAY_CACHE_ENTRIES) {
+    const oldestKey = panchangDayCache.keys().next().value;
+    if (oldestKey) panchangDayCache.delete(oldestKey);
+  }
   panchangDayCache.set(key, result);
   return result;
 }
@@ -223,7 +238,7 @@ export function findMuhurtas(
       precautions: evalResult.precautions,
       specialYogas,
       panchakaType: panchaka,
-      hasVishtiBhadra: panchang.karana.current.name === 'Vishti',
+      hasVishtiBhadra: panchang.karana.current.name.startsWith('Vishti'),
       hasRiktaTithi: pakshaTithi === 4 || pakshaTithi === 9 || pakshaTithi === 14,
       windows,
       avoidWindows,

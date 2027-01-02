@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Animated, StyleSheet, View, Text, TouchableOpacity, Platform, useColorScheme } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { triggerHaptic, playTempleBell } from '@/src/services/sacredAudio';
@@ -26,6 +26,7 @@ export function JapaMalaView({
   const theme = getAppTheme(isDark);
   const reduceMotion = useReducedMotion();
   const [pulseAnim] = useState(() => new Animated.Value(1));
+  const beadCountRef = useRef<number>(0);
   const [currentBead, setCurrentBead] = useState<number>(0);
   const [completedMalas, setCompletedMalas] = useState<number>(0);
   const [targetMalas, setTargetMalas] = useState<number>(1);
@@ -44,15 +45,17 @@ export function JapaMalaView({
 
   const handleBeadClick = () => {
     runBeadPulse();
-    const nextBead = currentBead + 1;
+    const nextBead = beadCountRef.current + 1;
 
-    if (nextBead === 108) {
+    if (nextBead >= 108) {
+      beadCountRef.current = 0;
       setCurrentBead(0);
       setCompletedMalas((prev) => prev + 1);
       setMilestoneMsg(isHi ? '🙏 १०८ मनके पूर्ण! हरि ॐ' : '🙏 108 Beads Complete!');
       if (hapticsEnabled) triggerHaptic('malaComplete').catch(() => {});
       if (audioEnabled) playTempleBell(1.0);
     } else {
+      beadCountRef.current = nextBead;
       setCurrentBead(nextBead);
       if (nextBead === 27 || nextBead === 54 || nextBead === 81) {
         setMilestoneMsg(isHi ? `✨ ${nextBead}/१०८ पड़ाव पूर्ण` : `✨ Milestone ${nextBead}/108 reached`);
@@ -66,6 +69,7 @@ export function JapaMalaView({
 
   const handleReset = () => {
     if (hapticsEnabled) triggerHaptic('tap').catch(() => {});
+    beadCountRef.current = 0;
     setCurrentBead(0);
     setCompletedMalas(0);
     setMilestoneMsg(null);
@@ -78,7 +82,7 @@ export function JapaMalaView({
     <View
       style={[
         styles.cardContainer,
-        isDark && { backgroundColor: theme.card, borderColor: theme.primaryBorder },
+        isDark && { backgroundColor: theme.card, borderColor: theme.primaryBorder, elevation: 0, shadowOpacity: 0 },
       ]}
     >
       {/* Top Header */}
@@ -149,7 +153,7 @@ export function JapaMalaView({
             <View
               style={[
                 styles.innerBeadCircle,
-                isDark && { backgroundColor: theme.surface, borderColor: theme.primaryBorder, borderWidth: 2 },
+                isDark && { backgroundColor: theme.surface, borderColor: theme.primaryBorder, borderWidth: 2, elevation: 0, shadowOpacity: 0 },
               ]}
             >
               <Text testID="central-bead-number" style={[styles.beadNumber, isDark && { color: theme.text }]}>
@@ -190,7 +194,7 @@ export function JapaMalaView({
           <Text style={[styles.milestoneText, isDark && { color: theme.textMuted }, currentBead >= 81 && styles.milestoneActive]}>
             {isHi ? '८१ (३/४)' : '81 (3/4)'}
           </Text>
-          <Text style={[styles.milestoneText, isDark && { color: theme.textMuted }, currentBead === 108 && styles.milestoneActive]}>
+          <Text style={[styles.milestoneText, isDark && { color: theme.textMuted }, completedMalas > 0 && currentBead === 0 && styles.milestoneActive]}>
             {isHi ? '१०८ (पूर्ण)' : '108 (Full)'}
           </Text>
         </View>
@@ -289,7 +293,9 @@ const styles = StyleSheet.create({
     color: '#b45309',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
-    lineHeight: 18,
+    lineHeight: 20,
+    includeFontPadding: true,
+    paddingBottom: 1,
   },
   mantraTitleText: {
     fontSize: 17,
@@ -297,6 +303,7 @@ const styles = StyleSheet.create({
     color: '#18181b',
     marginTop: 2,
     lineHeight: 24,
+    includeFontPadding: true,
   },
   resetBtn: {
     flexDirection: 'row',
@@ -362,7 +369,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#b45309',
@@ -440,6 +447,8 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     color: '#52525b',
     fontWeight: '600',
     marginTop: 3,

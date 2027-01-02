@@ -121,6 +121,8 @@ const styles = StyleSheet.create({
   },
   reqBadgeText: {
     fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: true,
     fontWeight: '700',
   },
   optBadge: {
@@ -131,6 +133,8 @@ const styles = StyleSheet.create({
   },
   optBadgeText: {
     fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: true,
     fontWeight: '600',
   },
   counter: {

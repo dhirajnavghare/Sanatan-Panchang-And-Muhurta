@@ -335,6 +335,45 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "type": "View",
+                      "testID": "prayer-pill-ganpati-stotram",
+                      "role": "button",
+                      "style": {
+                        "backgroundColor": "#1a1a24",
+                        "borderColor": "#27272a",
+                        "borderRadius": 22,
+                        "borderWidth": 1,
+                        "flexDirection": "row",
+                        "gap": 6,
+                        "minHeight": 44,
+                        "opacity": 1,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 10
+                      },
+                      "children": [
+                        {
+                          "type": "Text",
+                          "style": {
+                            "fontSize": 16
+                          },
+                          "children": [
+                            "🙏"
+                          ]
+                        },
+                        {
+                          "type": "Text",
+                          "style": {
+                            "color": "#d4d4d8",
+                            "fontSize": 14,
+                            "fontWeight": "700"
+                          },
+                          "children": [
+                            "श्री संकटनाशन गणेश स्तोत्रम्"
+                          ]
+                        }
+                      ]
                     }
                   ]
                 }
@@ -355,8 +394,8 @@
               "testID": "prayers-bell-btn",
               "role": "button",
               "style": {
-                "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                "borderColor": "rgba(245, 158, 11, 0.35)",
+                "backgroundColor": "#2e2313",
+                "borderColor": "#6e4f1d",
                 "borderRadius": 18,
                 "borderWidth": 1,
                 "flexDirection": "row",
@@ -397,8 +436,8 @@
                   "testID": "prayers-shankh-btn",
                   "role": "button",
                   "style": {
-                    "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                    "borderColor": "rgba(245, 158, 11, 0.35)",
+                    "backgroundColor": "#2e2313",
+                    "borderColor": "#6e4f1d",
                     "borderRadius": 18,
                     "borderWidth": 1,
                     "flexDirection": "row",
@@ -470,7 +509,7 @@
               "type": "View",
               "style": {
                 "backgroundColor": "#1a1a24",
-                "borderColor": "rgba(245, 158, 11, 0.35)",
+                "borderColor": "#6e4f1d",
                 "borderRadius": 20,
                 "borderWidth": 1,
                 "padding": 16
@@ -555,8 +594,8 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(245, 158, 11, 0.14)",
-                    "borderColor": "rgba(245, 158, 11, 0.35)",
+                    "backgroundColor": "#2e2313",
+                    "borderColor": "#6e4f1d",
                     "borderRadius": 14,
                     "borderWidth": 1,
                     "padding": 14
@@ -600,7 +639,7 @@
                           "type": "View",
                           "style": {
                             "backgroundColor": "#27272a",
-                            "borderColor": "rgba(245, 158, 11, 0.35)",
+                            "borderColor": "#6e4f1d",
                             "borderRadius": 85,
                             "borderWidth": 4,
                             "width": 170
@@ -610,7 +649,7 @@
                               "type": "View",
                               "style": {
                                 "backgroundColor": "#16161c",
-                                "borderColor": "rgba(245, 158, 11, 0.35)",
+                                "borderColor": "#6e4f1d",
                                 "borderRadius": 70,
                                 "borderWidth": 2,
                                 "width": 140
@@ -1089,7 +1128,7 @@
                 {
                   "type": "View",
                   "style": {
-                    "backgroundColor": "rgba(245, 158, 11, 0.14)",
+                    "backgroundColor": "#2e2313",
                     "borderColor": "#fed7aa",
                     "borderRadius": 12,
                     "borderWidth": 1,
@@ -1487,8 +1526,8 @@
         {
           "type": "View",
           "style": {
-            "backgroundColor": "rgba(245, 158, 11, 0.14)",
-            "borderColor": "rgba(245, 158, 11, 0.35)",
+            "backgroundColor": "#2e2313",
+            "borderColor": "#6e4f1d",
             "borderRadius": 14,
             "borderWidth": 1,
             "padding": 12
@@ -7144,7 +7183,7 @@
           "type": "View",
           "style": {
             "backgroundColor": "#1a1a24",
-            "borderColor": "rgba(245, 158, 11, 0.35)",
+            "borderColor": "#6e4f1d",
             "borderRadius": 22,
             "borderWidth": 1,
             "padding": 16

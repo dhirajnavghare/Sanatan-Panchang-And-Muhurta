@@ -162,8 +162,8 @@
                       "testID": "community-segment-changelog",
                       "role": "tab",
                       "style": {
-                        "backgroundColor": "#d97706",
-                        "borderColor": "#d97706",
+                        "backgroundColor": "#b45309",
+                        "borderColor": "#b45309",
                         "borderRadius": 9999,
                         "borderWidth": 1,
                         "flexDirection": "row",
@@ -434,7 +434,7 @@
                         {
                           "type": "Text",
                           "style": {
-                            "color": "#d97706",
+                            "color": "#b45309",
                             "fontSize": 17,
                             "fontWeight": "normal"
                           },
@@ -445,7 +445,7 @@
                         {
                           "type": "Text",
                           "style": {
-                            "color": "#d97706",
+                            "color": "#b45309",
                             "fontSize": 13,
                             "fontWeight": "700"
                           },
@@ -477,7 +477,7 @@
                         {
                           "type": "View",
                           "style": {
-                            "backgroundColor": "#d97706",
+                            "backgroundColor": "#b45309",
                             "borderRadius": 10,
                             "flexDirection": "row",
                             "gap": 5,

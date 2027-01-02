@@ -53,7 +53,7 @@ export const AppButton: React.FC<AppButtonProps> = ({
   const isBlocked = disabled || loading;
 
   const animatePress = (toValue: number) => {
-    if (reduceMotion || isBlocked) return;
+    if (reduceMotion || (isBlocked && toValue !== 1)) return;
     Animated.spring(scaleAnim, {
       toValue,
       useNativeDriver: true,

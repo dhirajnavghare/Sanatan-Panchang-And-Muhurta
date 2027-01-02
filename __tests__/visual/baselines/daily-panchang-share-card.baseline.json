@@ -86,7 +86,7 @@
                   "testID": "share-card-btn",
                   "role": "button",
                   "style": {
-                    "backgroundColor": "#25D366",
+                    "backgroundColor": "#15803d",
                     "borderRadius": 14,
                     "flexDirection": "row",
                     "gap": 8,
@@ -212,7 +212,7 @@
                                       "type": "Text",
                                       "style": {
                                         "color": "#b45309",
-                                        "fontSize": 11.5,
+                                        "fontSize": 12,
                                         "fontWeight": "700"
                                       },
                                       "children": [
@@ -267,7 +267,7 @@
                                       "type": "Text",
                                       "style": {
                                         "color": "#52525b",
-                                        "fontSize": 11.5,
+                                        "fontSize": 12,
                                         "fontWeight": "700"
                                       },
                                       "children": [
@@ -301,7 +301,7 @@
                                       "type": "Text",
                                       "style": {
                                         "color": "#52525b",
-                                        "fontSize": 11.5,
+                                        "fontSize": 12,
                                         "fontWeight": "700"
                                       },
                                       "children": [
@@ -335,7 +335,7 @@
                                       "type": "Text",
                                       "style": {
                                         "color": "#52525b",
-                                        "fontSize": 11.5,
+                                        "fontSize": 12,
                                         "fontWeight": "700"
                                       },
                                       "children": [
@@ -369,7 +369,7 @@
                                       "type": "Text",
                                       "style": {
                                         "color": "#52525b",
-                                        "fontSize": 11.5,
+                                        "fontSize": 12,
                                         "fontWeight": "700"
                                       },
                                       "children": [
@@ -413,7 +413,7 @@
                                       "type": "Text",
                                       "style": {
                                         "color": "#065f46",
-                                        "fontSize": 11.5,
+                                        "fontSize": 12,
                                         "fontWeight": "700"
                                       },
                                       "children": [
@@ -447,7 +447,7 @@
                                       "type": "Text",
                                       "style": {
                                         "color": "#991b1b",
-                                        "fontSize": 11.5,
+                                        "fontSize": 12,
                                         "fontWeight": "700"
                                       },
                                       "children": [
@@ -570,7 +570,7 @@
                                   "type": "Text",
                                   "style": {
                                     "color": "#57534e",
-                                    "fontSize": 11.5,
+                                    "fontSize": 12,
                                     "fontWeight": "800"
                                   },
                                   "children": [
@@ -641,8 +641,8 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#71717a",
-                                    "fontSize": 11
+                                    "color": "#52525b",
+                                    "fontSize": 12
                                   },
                                   "children": [
                                     "प्रामाणिक वैदिक दिनचर्या एवं शुभ मुहूर्त"
@@ -663,7 +663,7 @@
                                       "type": "Text",
                                       "style": {
                                         "color": "#92400e",
-                                        "fontSize": 11,
+                                        "fontSize": 12,
                                         "fontWeight": "700"
                                       },
                                       "children": [

@@ -25,7 +25,10 @@ export default function TabLayout() {
         tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarLabelStyle: [styles.tabLabel, { fontSize: isHi ? 11.5 : 9.8, letterSpacing: isHi ? 0 : -0.2 }],
+        tabBarLabelStyle: [
+          styles.tabLabel,
+          { fontSize: isHi ? 12 : 10.2, lineHeight: isHi ? 16 : 14, letterSpacing: isHi ? 0 : -0.2 },
+        ],
         tabBarItemStyle: styles.tabItem,
         tabBarIconStyle: {
           marginTop: 2,
@@ -37,10 +40,10 @@ export default function TabLayout() {
           minHeight: Platform.OS === 'ios' ? 62 + bottomInset : 64 + bottomInset,
           paddingBottom: bottomInset,
           paddingTop: 6,
-          elevation: 6,
+          elevation: isDark ? 0 : 6,
           shadowColor: '#000000',
           shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.05,
+          shadowOpacity: isDark ? 0 : 0.05,
           shadowRadius: 6,
         },
         headerStyle: {

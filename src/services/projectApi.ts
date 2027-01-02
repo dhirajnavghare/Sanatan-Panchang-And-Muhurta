@@ -65,6 +65,16 @@ async function fetchWithTimeout(
   timeoutMs: number = DEFAULT_TIMEOUT_MS
 ): Promise<Response> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let cleanupExternalAbort: (() => void) | null = null;
+  if (controller && init.signal) {
+    if (init.signal.aborted) {
+      controller.abort();
+    } else {
+      const onExternalAbort = () => controller.abort();
+      init.signal.addEventListener('abort', onExternalAbort, { once: true });
+      cleanupExternalAbort = () => init.signal?.removeEventListener('abort', onExternalAbort);
+    }
+  }
   const timer = controller
     ? setTimeout(() => {
         controller.abort();
@@ -86,6 +96,7 @@ async function fetchWithTimeout(
     );
   } finally {
     if (timer) clearTimeout(timer);
+    if (cleanupExternalAbort) cleanupExternalAbort();
   }
 }
 
@@ -101,7 +112,7 @@ async function parseJsonResponse<T>(response: Response, fallbackLabel: string): 
   }
   try {
     const data = (await response.json()) as unknown;
-    if (!data || typeof data !== 'object') {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
       throw new ProjectApiError(`${fallbackLabel}: Invalid server response`, 'INVALID_RESPONSE');
     }
     const maybeEnvelope = data as { success?: unknown; error?: unknown; message?: unknown };
@@ -113,6 +124,9 @@ async function parseJsonResponse<T>(response: Response, fallbackLabel: string): 
             ? maybeEnvelope.message
             : 'Request rejected by server';
       throw new ProjectApiError(`${fallbackLabel}: ${serverErr}`, 'INVALID_RESPONSE', response.status);
+    }
+    if (maybeEnvelope.success !== true) {
+      throw new ProjectApiError(`${fallbackLabel}: Invalid server response`, 'INVALID_RESPONSE', response.status);
     }
     return data as T;
   } catch (err) {
@@ -277,27 +291,37 @@ export async function submitReportedIssue(payload: IssuePayload): Promise<IssueR
 /**
  * 3. Live Public Changelog (GET /api/v1/public/changelog)
  */
-export async function fetchPublicChangelog(): Promise<ChangelogResponse> {
+export async function fetchPublicChangelog(signal?: AbortSignal): Promise<ChangelogResponse> {
   const response = await fetchWithTimeout(`${BASE_URL}/changelog`, {
     method: 'GET',
     headers: {
       'x-project-key': PUBLIC_PROJECT_KEY,
     },
+    ...(signal ? { signal } : {}),
   });
 
-  return parseJsonResponse<ChangelogResponse>(response, 'Failed to fetch changelog');
+  const result = await parseJsonResponse<ChangelogResponse>(response, 'Failed to fetch changelog');
+  if (!Array.isArray(result.changelog)) {
+    throw new ProjectApiError('Failed to fetch changelog: Invalid server response', 'INVALID_RESPONSE');
+  }
+  return result;
 }
 
 /**
  * 4. Project Contributors & Contributions (GET /api/v1/public/contributors)
  */
-export async function fetchPublicContributors(): Promise<ContributorsResponse> {
+export async function fetchPublicContributors(signal?: AbortSignal): Promise<ContributorsResponse> {
   const response = await fetchWithTimeout(`${BASE_URL}/contributors`, {
     method: 'GET',
     headers: {
       'x-project-key': PUBLIC_PROJECT_KEY,
     },
+    ...(signal ? { signal } : {}),
   });
 
-  return parseJsonResponse<ContributorsResponse>(response, 'Failed to fetch contributors');
+  const result = await parseJsonResponse<ContributorsResponse>(response, 'Failed to fetch contributors');
+  if (!Array.isArray(result.contributors)) {
+    throw new ProjectApiError('Failed to fetch contributors: Invalid server response', 'INVALID_RESPONSE');
+  }
+  return result;
 }

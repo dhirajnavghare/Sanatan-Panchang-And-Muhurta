@@ -12,8 +12,9 @@ A complete forensic audit of the codebase, dependencies, permissions, and URLs c
 | **In-App Advertising** | **Zero** ad SDKs (No Google Mobile Ads, AdMob, Unity Ads, AppLovin, or Facebook Audience). | **Clean** (No ad revenue) |
 | **Donation / External Payment Links** | Searched all `Linking.openURL` calls. **Zero** donation buttons, PayPal, UPI, "Buy Me a Coffee", Patreon, or crypto addresses. | **Clean** (No external transactions) |
 | **Advertising ID (`AD_ID`)** | `app.json` does **not** request `com.google.android.gms.permission.AD_ID`. | **Clean** (No ad tracking) |
-| **Data Commercialization** | **100% On-Device**: Zero network requests (`fetch` = 0), zero analytics brokers, zero user data sold or transmitted to third parties. | **Clean** (No commercial data usage) |
-| **External URLs Linked** | Only 2 static destinations exist in the entire app: [github.com/dhirajnavghare/sanatan.cc](https://github.com/dhirajnavghare/sanatan.cc) (code repository) and [sanatan.cc](https://sanatan.cc) (free public web portal, contact & privacy). | **Clean** (Zero commercial redirects) |
+| **Data Commercialization** | Core Panchang, Muhurta, Festival, and Prayer features run **100% on-device** with zero analytics brokers, zero ad trackers, and zero user data sold. The optional **Project / Updates & Feedback** screen (`src/services/projectApi.ts`) uses HTTPS `fetch` calls to `https://dhirajnavghare.com/api/v1/public/{changelog,contributors,feedback,issues}` only when a user opens that tab or voluntarily submits feedback/issues. | **Clean** (No commercial data usage) |
+| **External URLs Linked** | Static public destinations in the app: [github.com/dhirajnavghare/sanatan.cc](https://github.com/dhirajnavghare/sanatan.cc), [sanatan.cc](https://sanatan.cc) (`/contact`, `/privacy`, `/community`, `/panchang`), [dhirajnavghare.com/contact](https://dhirajnavghare.com/contact), Google Play store listing (`play.google.com/store/apps/details?id=cc.sanatan.app`), and Google Calendar export (`calendar.google.com/calendar/render`). | **Clean** (Zero commercial redirects) |
+| **Android Permissions** | `INTERNET` (optional Project tab), `ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION` (foreground-only on-device astronomy), `POST_NOTIFICATIONS` (local reminders), `VIBRATE`, `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (from `expo-audio` `AudioControlsService`), and legacy `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="32"`). | **Review** (Declare media playback FGS if prompted) |
 
 ---
 
@@ -31,4 +32,6 @@ When submitting your app to Google Play Console, use these declarations:
 4. **Financial Features**:
    - Select: **"My app does not provide any financial features"**.
 5. **Data Safety Form**:
-   - Location: Used exclusively on-device in foreground for astronomical sunrise/sunset calculations. **Not shared with any third party** and **not transmitted to any external server**.
+   - **Location**: Used exclusively on-device in the foreground for astronomical sunrise/sunset calculations. **Not shared with any third party** and **not transmitted to any external server**.
+   - **Optional Feedback & Bug Reports**: If a user voluntarily submits the Feedback or Report Issue form in the Project tab, the submitted name, optional/required email address, message/description, and platform page URL are sent over HTTPS to `https://dhirajnavghare.com/api/v1/public/{feedback,issues}` solely to respond to and resolve user feedback.
+   - **No Analytics / No Ads / No Account Creation**: Zero ad SDKs, zero behavioral tracking, and zero mandatory sign-in.

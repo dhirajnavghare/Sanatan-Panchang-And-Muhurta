@@ -2,7 +2,7 @@ import { GeoLocation } from '../panchang/types';
 import { calculateFestivals, getMasaAtJd, parseCivilDate } from '../panchang/festivals';
 import { cleanFestivalName, cleanPujaMuhurta } from '../i18n/formatters';
 import { getElongation } from '../panchang/panchang-calc';
-import { toJulianDay } from '../panchang/astronomy';
+import { calculateSunTimes, toJulianDay } from '../panchang/astronomy';
 import {
   LUNAR_MONTHS,
   LUNAR_MONTHS_DEVANAGARI,
@@ -27,7 +27,9 @@ const festivalYearCache = new Map<string, FestivalTimelineItem[]>();
 const MAX_CACHE_ENTRIES = 40;
 
 function getCacheKey(year: number, location: GeoLocation): string {
-  return `${year}_${location.latitude.toFixed(3)}_${location.longitude.toFixed(3)}_${location.timezone}`;
+  const alt = location.altitude ?? 0;
+  const dip = location.useElevationDip ? 1 : 0;
+  return `${year}_${location.latitude.toFixed(3)}_${location.longitude.toFixed(3)}_${alt}_${dip}_${location.timezone}`;
 }
 
 function getDefaultHindiMeta(
@@ -157,7 +159,8 @@ function appendDayFestivals(
   const formattedDate = `${dayInfo.english}, ${monthName} ${dayNum}, ${y}`;
   const formattedDateDevanagari = `${dayInfo.hindi}, ${dayNum} ${monthNameHindi} ${y}`;
 
-  const jd = toJulianDay(dateObj);
+  const sunTimes = calculateSunTimes(y, m, dayNum, location.latitude, location.longitude, location.altitude, !!location.useElevationDip);
+  const jd = toJulianDay(sunTimes.sunrise);
   const masaInfo = getMasaAtJd(jd);
   const elongation = getElongation(jd);
   const tiIdx = Math.floor(elongation / 12);
@@ -279,6 +282,11 @@ export function getFestivalTimeline(
 
   const cacheKey = getCacheKey(year, location);
   let baseItems = festivalYearCache.get(cacheKey);
+  if (baseItems) {
+    // Refresh insertion order for true LRU eviction
+    festivalYearCache.delete(cacheKey);
+    festivalYearCache.set(cacheKey, baseItems);
+  }
 
   if (!baseItems) {
     baseItems = computeYearFestivals(year, location);
@@ -415,6 +423,8 @@ function buildTimelineResponse(
           ? 'Jayanti'
           : category === 'sankranti'
           ? 'Sankranti'
+          : category === 'parva'
+          ? 'Parva'
           : category === 'festival'
           ? 'Festival'
           : null;

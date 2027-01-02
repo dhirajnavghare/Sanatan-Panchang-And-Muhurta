@@ -19,27 +19,31 @@ import MoreScreen from '@/app/(tabs)/more';
 import CommunityScreen from '@/app/(tabs)/community';
 import SettingsScreen from '@/app/(tabs)/settings';
 
-jest.mock('@/src/services/projectApi', () => ({
-  fetchPublicChangelog: jest.fn().mockResolvedValue({
-    releases_count: 1,
-    changelog: [{ id: 1, title: 'v1.0', description: 'Initial release', completed_at: '2026-04-01' }],
-  }),
-  fetchPublicContributors: jest.fn().mockResolvedValue({
-    total_contributors: 1,
-    contributors: [
-      {
-        id: 1,
-        name: 'Aarav Sharma',
-        role_in_project: 'Maintainer',
-        joined_at: '2026-01-01',
-        contributions: { stories_completed: 4, story_points_completed: 12, issues_resolved: 3 },
-      },
-    ],
-  }),
-  submitUserFeedback: jest.fn().mockResolvedValue({ status: 'ok', message: 'Thanks' }),
-  submitReportedIssue: jest.fn().mockResolvedValue({ status: 'ok', message: 'Logged' }),
-  ProjectApiError: class extends Error {},
-}));
+jest.mock('@/src/services/projectApi', () => {
+  const actual = jest.requireActual('@/src/services/projectApi');
+  return {
+    ...actual,
+    fetchPublicChangelog: jest.fn().mockResolvedValue({
+      releases_count: 1,
+      changelog: [{ id: 1, title: 'v1.0', description: 'Initial release', completed_at: '2026-04-01' }],
+    }),
+    fetchPublicContributors: jest.fn().mockResolvedValue({
+      total_contributors: 1,
+      contributors: [
+        {
+          id: 1,
+          name: 'Aarav Sharma',
+          role_in_project: 'Maintainer',
+          joined_at: '2026-01-01',
+          contributions: { stories_completed: 4, story_points_completed: 12, issues_resolved: 3 },
+        },
+      ],
+    }),
+    submitUserFeedback: jest.fn().mockResolvedValue({ status: 'ok', message: 'Thanks' }),
+    submitReportedIssue: jest.fn().mockResolvedValue({ status: 'ok', message: 'Logged' }),
+    ProjectApiError: class extends Error {},
+  };
+});
 
 jest.mock('@/src/services/sacredAudio', () => ({
   triggerHaptic: jest.fn().mockResolvedValue(undefined),
@@ -209,10 +213,11 @@ describe('Age-friendly Universal Simplicity & Accessibility Invariants', () => {
         expect(screen.getAllByTestId(/^fest-expand-/).length).toBeGreaterThan(0);
       }, { timeout: 10000 });
 
+      const currentYear = new Date().getFullYear();
       expect(getFlatStyle(screen.getByTestId('festivals-help-btn')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-      expect(getFlatStyle(screen.getByTestId('year-btn-2025')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-      expect(getFlatStyle(screen.getByTestId('year-btn-2026')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
-      expect(getFlatStyle(screen.getByTestId('year-btn-2027')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(getFlatStyle(screen.getByTestId(`year-btn-${currentYear - 1}`)).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(getFlatStyle(screen.getByTestId(`year-btn-${currentYear}`)).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(getFlatStyle(screen.getByTestId(`year-btn-${currentYear + 1}`)).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
       expect(getFlatStyle(screen.getByTestId('festival-search-input')).fontSize).toBeGreaterThanOrEqual(15);
       expect(getFlatStyle(screen.getByTestId('category-chip-all')).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
 

@@ -1,4 +1,4 @@
-import { PanchangData, GeoLocation, calculatePanchang } from '@/src/core/panchang';
+import { PanchangData, GeoLocation, calculatePanchang, parseCivilDate } from '@/src/core/panchang';
 
 export interface VratParanaDetails {
   isEkadashi: boolean;
@@ -39,62 +39,72 @@ export function calculateEkadashiParana(
       return null;
     }
 
-    // If today is Ekadashi, Parana will take place tomorrow (Dwadashi)
-    // If today is Dwadashi, Parana takes place today
-    const targetDate = isTodayEkadashi
-      ? new Date(referenceDate.getTime() + 24 * 3600 * 1000)
-      : new Date(referenceDate);
+    const tz = location.timezone || 'Asia/Kolkata';
+    const civil = parseCivilDate(referenceDate, tz);
+    const nextCivilDate = new Date(Date.UTC(civil.year, civil.month - 1, civil.day + 1, 12, 0, 0));
 
-    // Calculate Panchang for the Dwadashi day
-    const dwadashiPanchang = isTodayDwadashi
+    // If today is Ekadashi, Parana takes place on the upcoming Dwadashi (handle Vriddhi Ekadashi too)
+    let targetDate = isTodayEkadashi
+      ? nextCivilDate
+      : new Date(Date.UTC(civil.year, civil.month - 1, civil.day, 12, 0, 0));
+
+    let dwadashiPanchang = isTodayDwadashi
       ? panchang
       : calculatePanchang(targetDate, location);
+
+    // Handle Vriddhi Ekadashi where day+1 sunrise is still Ekadashi (pakshaIndex 11)
+    if (isTodayEkadashi && dwadashiPanchang.tithi.current.pakshaIndex === 11) {
+      targetDate = new Date(Date.UTC(civil.year, civil.month - 1, civil.day + 2, 12, 0, 0));
+      dwadashiPanchang = calculatePanchang(targetDate, location);
+    }
 
     const sunrise = new Date(dwadashiPanchang.sunTimes.sunrise);
     const sunset = new Date(dwadashiPanchang.sunTimes.sunset);
     const dayLengthMs = sunset.getTime() - sunrise.getTime();
 
-    // Hari Vasara is the first 1/4 of Dwadashi tithi.
-    // If Dwadashi started earlier or around sunrise, calculate Hari Vasara boundary:
+    // Exact Dwadashi start (from Ekadashi's endTime when available) and end
     const dwadashiEndTime = dwadashiPanchang.tithi.endTime
       ? new Date(dwadashiPanchang.tithi.endTime)
       : new Date(sunrise.getTime() + 8 * 3600 * 1000);
 
-    // Approximate Hari Vasara end time (if Dwadashi tithi is active at sunrise):
+    // Hari Vasara is the first 1/4 of Dwadashi tithi
     let hariVasaraEnd = new Date(sunrise.getTime());
     if (dwadashiPanchang.tithi.current.pakshaIndex === 12) {
-      // If Dwadashi is ongoing, estimate Hari Vasara ending approximately 2 to 3 hours after sunrise
-      // or at 1/4th duration of the tithi:
-      const approxTithiDurationMs = 24 * 3600 * 1000;
-      const quarterDurationMs = approxTithiDurationMs / 4;
-      const estimatedStartMs = dwadashiEndTime.getTime() - approxTithiDurationMs;
-      const estimatedHariVasaraEndMs = estimatedStartMs + quarterDurationMs;
-      if (estimatedHariVasaraEndMs > sunrise.getTime()) {
-        hariVasaraEnd = new Date(estimatedHariVasaraEndMs);
+      const exactStartMs = isTodayEkadashi && panchang.tithi.endTime
+        ? new Date(panchang.tithi.endTime).getTime()
+        : null;
+      const realDurationMs = exactStartMs !== null && dwadashiEndTime.getTime() > exactStartMs
+        ? dwadashiEndTime.getTime() - exactStartMs
+        : 24 * 3600 * 1000;
+      const startMs = exactStartMs !== null && dwadashiEndTime.getTime() > exactStartMs
+        ? exactStartMs
+        : dwadashiEndTime.getTime() - realDurationMs;
+      const hariEndMs = startMs + realDurationMs / 4;
+      if (hariEndMs > sunrise.getTime()) {
+        hariVasaraEnd = new Date(hariEndMs);
       }
     }
 
     // Parana Start: whichever is later between Sunrise and Hari Vasara End
     const paranaStart = new Date(Math.max(sunrise.getTime(), hariVasaraEnd.getTime()));
 
-    // Parana End:
-    // Pratah-Kala window ends approximately 1/5th into the day (around 8:30 - 9:00 AM)
+    // Pratah-Kala window ends approximately 1/5th into the day
     const pratahKalaEnd = new Date(sunrise.getTime() + (dayLengthMs / 5));
 
-    // If Dwadashi ends before noon, Parana must be done before Dwadashi ends
+    // If Dwadashi ends before noon, Parana must be completed before Dwadashi ends
     let paranaEnd: Date;
-    if (dwadashiEndTime.getTime() < sunrise.getTime() + (dayLengthMs / 2)) {
+    if (dwadashiPanchang.tithi.current.pakshaIndex === 12 && dwadashiEndTime.getTime() < sunrise.getTime() + (dayLengthMs / 2)) {
       paranaEnd = dwadashiEndTime;
     } else {
       paranaEnd = pratahKalaEnd;
     }
 
-    // Ensure paranaEnd is strictly after paranaStart (at least 90 minutes window)
+    // Ensure paranaEnd is strictly after paranaStart, without exceeding Dwadashi end
     if (paranaEnd.getTime() <= paranaStart.getTime() + 45 * 60 * 1000) {
-      paranaEnd = new Date(paranaStart.getTime() + 90 * 60 * 1000);
+      const extended = paranaStart.getTime() + 90 * 60 * 1000;
+      const cap = dwadashiPanchang.tithi.current.pakshaIndex === 12 ? dwadashiEndTime.getTime() : extended;
+      paranaEnd = new Date(Math.max(paranaStart.getTime() + 5 * 60 * 1000, Math.min(extended, cap)));
     }
-
-    const tz = location.timezone || 'Asia/Kolkata';
     const formatT = (d: Date) => {
       try {
         return new Intl.DateTimeFormat('en-IN', {
@@ -102,9 +112,15 @@ export function calculateEkadashiParana(
           minute: '2-digit',
           hour12: true,
           timeZone: tz,
-        }).format(d);
+        })
+          .format(d)
+          .replace(/\u202f/g, ' ')
+          .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
       } catch {
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return d
+          .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          .replace(/\u202f/g, ' ')
+          .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
       }
     };
 

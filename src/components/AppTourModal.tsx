@@ -95,14 +95,21 @@ export const AppTourModal: React.FC<AppTourModalProps> = ({
   onClose,
   isHi,
 }) => {
+  if (!visible) return null;
+  return <AppTourModalBody visible={visible} onClose={onClose} isHi={isHi} />;
+};
+
+const AppTourModalBody: React.FC<AppTourModalProps> = ({
+  visible,
+  onClose,
+  isHi,
+}) => {
   const [currentStep, setCurrentStep] = useState(0);
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const theme = getAppTheme(isDark);
   const { width, height } = useWindowDimensions();
   const { startTour, startSectionTour, resumeTour, savedProgressStep, totalSteps } = useTour();
-
-  if (!visible) return null;
 
   const currentSlide = TOUR_SLIDES[currentStep];
   const isLastStep = currentStep === TOUR_SLIDES.length - 1;
@@ -393,6 +400,8 @@ const styles = StyleSheet.create({
   },
   stepBadgeText: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#b45309',
   },
@@ -443,6 +452,8 @@ const styles = StyleSheet.create({
   },
   categoryBadgeText: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#52525b',
     textTransform: 'uppercase',
@@ -511,7 +522,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#d97706',
+    backgroundColor: '#b45309',
     borderRadius: Radius.lg,
     paddingVertical: 12,
     paddingHorizontal: 16,

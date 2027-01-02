@@ -347,6 +347,7 @@ describe('Automated Visual Regression & Multi-Viewport Baseline Suite', () => {
     assertMatchesVisualBaseline('daily-panchang-share-card', shareCardTree.toJSON());
     await cleanup();
 
+    setViewport(390, 844, 'light', 1);
     const profileTree = await renderSettled(
       <SacredProfileEditorModal
         visible={true}

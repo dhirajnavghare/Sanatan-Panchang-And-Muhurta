@@ -546,9 +546,24 @@ export function calculateMoonTimes(
   useElevationDip: boolean = false,
   timezone: string = 'UTC'
 ): { moonrise: Date | null; moonset: Date | null } {
-  const approxNoon = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
-  const offsetMin = getTimezoneOffsetMinutes(approxNoon, timezone);
-  const baseMidnightMs = Date.UTC(year, month - 1, day) - offsetMin * 60000;
+  const resolveLocalMidnightMs = (y: number, m: number, d: number): number => {
+    const utcMid = Date.UTC(y, m - 1, d, 0, 0, 0);
+    let offset = getTimezoneOffsetMinutes(new Date(utcMid), timezone);
+    let candidate = utcMid - offset * 60000;
+    const refinedOffset = getTimezoneOffsetMinutes(new Date(candidate), timezone);
+    if (refinedOffset !== offset) {
+      offset = refinedOffset;
+      candidate = utcMid - offset * 60000;
+    }
+    return candidate;
+  };
+  const baseMidnightMs = resolveLocalMidnightMs(year, month, day);
+  const nextDayUtc = new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0));
+  const endMidnightMs = resolveLocalMidnightMs(
+    nextDayUtc.getUTCFullYear(),
+    nextDayUtc.getUTCMonth() + 1,
+    nextDayUtc.getUTCDate()
+  );
   const effectiveAlt = useElevationDip ? altitudeMeters : 0;
   const dipDeg = getHorizonDipDeg(effectiveAlt);
   const targetAlt = -0.5667 - dipDeg;
@@ -556,12 +571,13 @@ export function calculateMoonTimes(
   let moonrise: Date | null = null;
   let moonset: Date | null = null;
 
-  const steps = 48;
   const dtMs = 1800000;
+  const totalMs = Math.max(dtMs, endMidnightMs - baseMidnightMs);
+  const steps = Math.ceil(totalMs / dtMs);
   let prevAlt = getMoonAltitude(baseMidnightMs / 86400000 + 2440587.5, latDeg, lonDeg) - targetAlt;
 
   for (let i = 1; i <= steps; i++) {
-    const tMs = baseMidnightMs + i * dtMs;
+    const tMs = Math.min(endMidnightMs, baseMidnightMs + i * dtMs);
     const jd = tMs / 86400000 + 2440587.5;
     const currAlt = getMoonAltitude(jd, latDeg, lonDeg) - targetAlt;
 

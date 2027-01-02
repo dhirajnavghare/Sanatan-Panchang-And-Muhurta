@@ -1,10 +1,10 @@
-const tintColorLight = '#d97706'; // Warm amber-600
+const tintColorLight = '#b45309'; // Rich saffron amber-700 (WCAG AA >= 5:1 on white)
 const tintColorDark = '#f59e0b';  // Golden amber-500
 
 export const Palette = {
   // Brand / Saffron & Gold
-  primary: '#d97706',
-  primaryHover: '#b45309',
+  primary: '#b45309',
+  primaryHover: '#92400e',
   primaryLight: '#fffbeb',
   primaryBorder: '#fde68a',
   accent: '#f59e0b',

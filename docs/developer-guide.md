@@ -25,16 +25,30 @@ npm start
 npx expo run:android
 
 # Run verification checks
-npm run typecheck    # npx tsc --noEmit
-npm test             # Run all 27 Jest test suites
-npx expo-doctor      # Verify dependencies and SDK compatibility
+npm run typecheck      # tsc --noEmit
+npm run lint:strict    # eslint . --max-warnings=0
+npm run check:quality  # version parity, tour integrity & quality gate
+npm test               # Run all 39 Jest test suites (322 tests)
+npx expo-doctor        # Verify dependencies and SDK compatibility
 ```
 
 ---
 
-## 3. Local Release APK Build
+## 3. Release Signing & Keystore Preservation
 
-To build an unsigned/signed standalone APK locally without cloud:
+> **CRITICAL:** The active Google Play closed-testing upload keystore lives inside the gitignored `android/` folder:
+> - `android/keystore/sanatan-upload-key.jks`
+> - `android/keystore/sanatan-upload-certificate.pem`
+> - `android/keystore.properties` (points `storeFile=keystore/sanatan-upload-key.jks`)
+>
+> **Never run `npx expo prebuild --clean`** without an encrypted off-repo backup of these files — `--clean` deletes the entire `android/` directory and custom `signingConfigs.release` in `android/app/build.gradle`.
+> If migrating to EAS Build, import `android/keystore/sanatan-upload-key.jks` into EAS credentials first so Google Play accepts updates.
+
+---
+
+## 4. Local Release APK Build
+
+To build a signed standalone APK locally without cloud:
 ```bash
 cd android
 ./gradlew :app:assembleRelease
@@ -49,11 +63,12 @@ adb shell monkey -p cc.sanatan.app -c android.intent.category.LAUNCHER 1
 
 ---
 
-## 4. Google Play Android App Bundle (.AAB)
+## 5. Google Play Android App Bundle (.AAB)
 
-Before building, increment `versionCode` in:
-1. `app.json` -> `expo.android.versionCode`
-2. `android/app/build.gradle` -> `defaultConfig.versionCode`
+Before building, keep version numbers in sync across all three files:
+1. `package.json` -> `version`
+2. `app.json` -> `expo.version` and `expo.android.versionCode`
+3. `android/app/build.gradle` -> `defaultConfig.versionName` and `defaultConfig.versionCode`
 
 Then run:
 ```bash

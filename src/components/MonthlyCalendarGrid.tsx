@@ -49,9 +49,10 @@ export function MonthlyCalendarGrid({
 }: MonthlyCalendarGridProps) {
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
-  // Viewing month state synced automatically whenever currentDate moves to another month
-  const propYear = currentDate.getFullYear();
-  const propMonth = currentDate.getMonth();
+  // Viewing month state synced automatically to location.timezone civil date
+  const propCivil = parseCivilDate(currentDate, location.timezone);
+  const propYear = propCivil.year;
+  const propMonth = propCivil.month - 1;
   const baseKey = `${propYear}-${propMonth}`;
   const [monthNav, setMonthNav] = useState<{
     baseKey: string;
@@ -98,27 +99,30 @@ export function MonthlyCalendarGrid({
     onSelectDate(today);
   };
 
-  // Build grid days for the viewing month
+  // Build grid days for the viewing month using location.timezone civil dates
   const gridDays = useMemo(() => {
     const days: CalendarDayInfo[] = [];
-    const firstDayOfMonth = new Date(viewYear, viewMonth, 1);
-    const lastDayOfMonth = new Date(viewYear, viewMonth + 1, 0);
-    const totalDaysInMonth = lastDayOfMonth.getDate();
-    const startingDayOfWeek = firstDayOfMonth.getDay(); // 0 for Sunday
+    const totalDaysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+    const startingDayOfWeek = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay(); // 0 for Sunday
 
     const todayIso = parseCivilDate(new Date(), location.timezone).isoDate;
     const selectedIso = parseCivilDate(currentDate, location.timezone).isoDate;
-    const toLocalIso = (dt: Date) =>
-      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const makeIso = (y: number, m0: number, dayNum: number) => {
+      const dt = new Date(Date.UTC(y, m0, dayNum, 12, 0, 0));
+      return {
+        date: dt,
+        iso: dt.toISOString().slice(0, 10),
+        dayNumber: dt.getUTCDate(),
+      };
+    };
 
     // 1. Previous month trailing days
-    const prevMonthLastDay = new Date(viewYear, viewMonth, 0).getDate();
+    const prevMonthLastDay = new Date(Date.UTC(viewYear, viewMonth, 0)).getUTCDate();
     for (let i = startingDayOfWeek - 1; i >= 0; i--) {
-      const d = new Date(viewYear, viewMonth - 1, prevMonthLastDay - i, 12, 0, 0);
-      const dIso = toLocalIso(d);
+      const { date: d, iso: dIso, dayNumber } = makeIso(viewYear, viewMonth - 1, prevMonthLastDay - i);
       days.push({
         date: d,
-        dayNumber: d.getDate(),
+        dayNumber,
         isCurrentMonth: false,
         isToday: dIso === todayIso,
         isSelected: dIso === selectedIso,
@@ -132,15 +136,14 @@ export function MonthlyCalendarGrid({
       });
     }
 
-    // 2. Current month days with calculated sacred attributes
+    // 2. Current month days with calculated sacred attributes (including festivals!)
     for (let day = 1; day <= totalDaysInMonth; day++) {
-      const d = new Date(viewYear, viewMonth, day, 12, 0, 0);
-      const dIso = toLocalIso(d);
+      const { date: d, iso: dIso } = makeIso(viewYear, viewMonth, day);
       const isToday = dIso === todayIso;
       const isSelected = dIso === selectedIso;
 
       try {
-        const p = calculatePanchang(d, location);
+        const p = calculatePanchang(dIso, location, 'Lahiri', undefined, { includeFestivals: true });
         const tithi = p.tithi.current;
         const pakshaIdx = tithi.pakshaIndex; // 1 to 15
         const isEkadashi = pakshaIdx === 11;
@@ -148,9 +151,12 @@ export function MonthlyCalendarGrid({
         const isAmavasya = tithi.index === 30;
         const isPradosh = pakshaIdx === 13;
         const hasFest = p.festivals && p.festivals.length > 0;
+        const rawFestDeva = hasFest ? p.festivals[0].nameDevanagari || '' : '';
         const festName = hasFest
           ? isHi
-            ? (p.festivals[0].nameDevanagari || cleanFestivalName(p.festivals[0].name, true))
+            ? (/[\u0900-\u097F]/.test(rawFestDeva)
+                ? rawFestDeva
+                : cleanFestivalName(p.festivals[0].name, true))
             : cleanFestivalName(p.festivals[0].name, false)
           : undefined;
 
@@ -191,8 +197,7 @@ export function MonthlyCalendarGrid({
     const remainingSlots = 7 - (days.length % 7);
     if (remainingSlots < 7) {
       for (let i = 1; i <= remainingSlots; i++) {
-        const d = new Date(viewYear, viewMonth + 1, i, 12, 0, 0);
-        const dIso = toLocalIso(d);
+        const { date: d, iso: dIso } = makeIso(viewYear, viewMonth + 1, i);
         days.push({
           date: d,
           dayNumber: i,
@@ -216,8 +221,8 @@ export function MonthlyCalendarGrid({
   // Representative Panchang for the 15th of the viewing month to get Vikram Samvat and Lunar Month (Masa)
   const monthHeaderInfo = useMemo(() => {
     try {
-      const midMonth = new Date(viewYear, viewMonth, 15, 12, 0, 0);
-      const p = calculatePanchang(midMonth, location);
+      const midIso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-15`;
+      const p = calculatePanchang(midIso, location);
       const samvat = p.samvat.vikramSamvat;
       const isAmanta = calendarSystem === 'amanta';
       const masaHi = isAmanta
@@ -582,7 +587,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   todayCellTag: {
-    fontSize: 9.5,
+    fontSize: 10.5,
+    lineHeight: 13,
+    includeFontPadding: true,
     fontWeight: '800',
     marginTop: 1,
   },
@@ -606,6 +613,8 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     color: '#52525b',
     fontWeight: '600',
   },

@@ -20,7 +20,7 @@ export function evaluateCategoryRules(
   const nakshatraIdx0 = panchang.nakshatra.current.index - 1;
   const dayOfWeek = panchang.vara.dayOfWeek;
   const karanaName = panchang.karana.current.name;
-  const isVishti = karanaName === 'Vishti';
+  const isVishti = karanaName.startsWith('Vishti');
   const isRikta = pakshaTithi === 4 || pakshaTithi === 9 || pakshaTithi === 14;
   const isAmavasya = tithiIdx1 === 30;
 
@@ -226,11 +226,13 @@ export function evaluateCategoryRules(
   const normalizedScore = Math.min(100, Math.max(10, Math.round(baseScore)));
 
   let suitability: MuhurtaSuitability = 'Average';
-  if (normalizedScore >= 80) {
+  if (isAmavasya || isVishti) {
+    suitability = 'Inauspicious';
+  } else if (normalizedScore >= 80) {
     suitability = 'Optimal';
   } else if (normalizedScore >= 65) {
     suitability = 'Good';
-  } else if (normalizedScore < 45 || isAmavasya || (isVishti && normalizedScore < 55)) {
+  } else if (normalizedScore < 45) {
     suitability = 'Inauspicious';
   }
 

@@ -149,6 +149,11 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   const [isTryModeActive, setIsTryModeActive] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+  const activeSectionIdRef = useRef<string | null>(null);
+  const setActiveSectionSync = useCallback((id: string | null) => {
+    activeSectionIdRef.current = id;
+    setActiveSectionId(id);
+  }, []);
   const [isCompleted, setIsCompleted] = useState(false);
   const [isExitConfirmVisible, setIsExitConfirmVisible] = useState(false);
   const [isHelpModalVisible, setIsHelpModalVisible] = useState(false);
@@ -360,7 +365,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       isInteractiveTourActiveRef.current = true;
       isTryModeActiveRef.current = false;
 
-      setActiveSectionId(null);
+      setActiveSectionSync(null);
       if (targetStep) {
         clearTargetCache(targetStep, false);
         navigateToStepTab(targetStep, true);
@@ -373,7 +378,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       setIsCompleted(false);
       setIsExitConfirmVisible(false);
     },
-    [navigateToStepTab, clearTargetCache]
+    [navigateToStepTab, clearTargetCache, setActiveSectionSync]
   );
 
   const resumeTour = useCallback(async () => {
@@ -397,7 +402,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       isInteractiveTourActiveRef.current = true;
       isTryModeActiveRef.current = false;
 
-      setActiveSectionId(section.id);
+      setActiveSectionSync(section.id);
       setIsHelpModalVisible(false);
       setActiveHelpTopicId(null);
       if (targetStep) {
@@ -410,7 +415,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       setIsCompleted(false);
       setIsExitConfirmVisible(false);
     },
-    [clearTargetCache, navigateToStepTab, startTour]
+    [clearTargetCache, navigateToStepTab, startTour, setActiveSectionSync]
   );
 
   const startWhatsNewTour = useCallback(async () => {
@@ -511,18 +516,20 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
         sectionStepRange &&
         (safeIdx < sectionStepRange.start || safeIdx > sectionStepRange.end)
       ) {
-        setActiveSectionId(null);
+        setActiveSectionSync(null);
       }
       const targetStep = TOUR_STEPS[safeIdx];
       if (targetStep) {
         clearTargetCache(targetStep, false, prevStepObj?.tab);
         navigateToStepTab(targetStep);
-        setSavedProgressStep(safeIdx);
-        saveTourProgressStep(safeIdx).catch(() => {});
+        if (!activeSectionIdRef.current) {
+          setSavedProgressStep(safeIdx);
+          saveTourProgressStep(safeIdx).catch(() => {});
+        }
       }
       setCurrentStepIndex(safeIdx);
     },
-    [sectionStepRange, navigateToStepTab, clearTargetCache]
+    [sectionStepRange, navigateToStepTab, clearTargetCache, setActiveSectionSync]
   );
 
   const enterTryMode = useCallback(() => {
@@ -546,20 +553,20 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   const confirmExitTour = useCallback(async () => {
     Keyboard.dismiss();
     triggerHaptic('tap').catch(() => {});
-    const wasSectionTour = Boolean(activeSectionId);
+    const wasSectionTour = Boolean(activeSectionIdRef.current);
     isInteractiveTourActiveRef.current = false;
     isTryModeActiveRef.current = false;
     setIsInteractiveTourActive(false);
     setIsTryModeActive(false);
     setIsExitConfirmVisible(false);
     setIsCompleted(false);
-    setActiveSectionId(null);
+    setActiveSectionSync(null);
     if (!wasSectionTour) {
       setSavedProgressStep(0);
       setNeedsWhatsNewOnly(false);
       await markAppTourCompleted();
     }
-  }, [activeSectionId]);
+  }, [setActiveSectionSync]);
 
   const requestSkipTour = useCallback(() => {
     triggerHaptic('tap').catch(() => {});
@@ -583,13 +590,13 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
   const finishTour = useCallback(async () => {
     Keyboard.dismiss();
     triggerHaptic('malaComplete').catch(() => {});
-    const finishedSectionId = activeSectionId;
+    const finishedSectionId = activeSectionIdRef.current;
     isInteractiveTourActiveRef.current = false;
     isTryModeActiveRef.current = false;
     setIsInteractiveTourActive(false);
     setIsTryModeActive(false);
     setIsCompleted(false);
-    setActiveSectionId(null);
+    setActiveSectionSync(null);
     if (finishedSectionId) {
       const updated = await markTourSectionCompleted(finishedSectionId);
       setCompletedSections(updated);
@@ -600,9 +607,13 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       await markAppTourCompleted();
       await clearTourProgressStep();
       lastNavigatedTabRef.current = '/(tabs)';
-      router.navigate('/(tabs)' as any);
+      try {
+        router.navigate('/(tabs)' as any);
+      } catch {
+        // Non-blocking fallback when navigator is unmounted or transitioning
+      }
     }
-  }, [activeSectionId]);
+  }, [setActiveSectionSync]);
 
   const openHelp = useCallback((topicId: string) => {
     triggerHaptic('tap').catch(() => {});

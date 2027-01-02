@@ -63,8 +63,28 @@ export default function PrayersScreen() {
   const completedLoopsRef = useRef<number>(0);
   const [activeVerseIndex, setActiveVerseIndex] = useState<number | null>(null);
   const chantTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const targetLoopsRef = useRef<number>(targetLoops);
+  const userProfileRef = useRef<UserSacredProfile>(userProfile);
+  const isHiRef = useRef<boolean>(isHi);
+  const selectedPrayerRef = useRef<PrayerRecord>(selectedPrayer);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    targetLoopsRef.current = targetLoops;
+  }, [targetLoops]);
+
+  useEffect(() => {
+    userProfileRef.current = userProfile;
+  }, [userProfile]);
+
+  useEffect(() => {
+    isHiRef.current = isHi;
+  }, [isHi]);
+
+  useEffect(() => {
+    selectedPrayerRef.current = selectedPrayer;
+  }, [selectedPrayer]);
 
   const showFeedback = useCallback((message: string) => {
     setFeedbackMsg(message);
@@ -114,32 +134,36 @@ export default function PrayersScreen() {
     let currentIdx = activeVerseIndex !== null ? activeVerseIndex : 0;
     setActiveVerseIndex(currentIdx);
 
-    const totalVerses = selectedPrayer.verses.length;
+    const totalVerses = selectedPrayerRef.current.verses.length;
     chantTimerRef.current = setInterval(() => {
+      const liveTarget = targetLoopsRef.current;
+      const liveProfile = userProfileRef.current;
+      const liveIsHi = isHiRef.current;
+      const livePrayer = selectedPrayerRef.current;
       currentIdx++;
       if (currentIdx >= totalVerses) {
         currentIdx = 0;
         const nextVal = completedLoopsRef.current + 1;
         completedLoopsRef.current = nextVal;
-        if (userProfile.audioEnabled) {
+        if (liveProfile.audioEnabled) {
           playTempleBell(0.85);
         }
-        triggerHaptic('quarter', userProfile.hapticsEnabled).catch(() => {});
-        if (nextVal >= targetLoops) {
+        triggerHaptic('quarter', liveProfile.hapticsEnabled).catch(() => {});
+        if (nextVal >= liveTarget) {
           completedLoopsRef.current = 0;
           setCompletedLoops(0);
           stopChanting();
-          triggerHaptic('malaComplete', userProfile.hapticsEnabled).catch(() => {});
+          triggerHaptic('malaComplete', liveProfile.hapticsEnabled).catch(() => {});
           showFeedback(
-            isHi
-              ? `${selectedPrayer.titleDevanagari} के ${targetLoops} पाठ पूर्ण हुए`
-              : `Completed ${targetLoops} rounds of ${selectedPrayer.title}`
+            liveIsHi
+              ? `${livePrayer.titleDevanagari} के ${liveTarget} पाठ पूर्ण हुए`
+              : `Completed ${liveTarget} rounds of ${livePrayer.title}`
           );
           Alert.alert(
-            isHi ? 'पाठ सम्पन्न 🙏' : 'Chanting Completed 🙏',
-            isHi
-              ? `${selectedPrayer.titleDevanagari} के ${targetLoops} पाठ सफलतापूर्वक सम्पन्न हुए।`
-              : `Successfully completed ${targetLoops} sacred rounds of ${selectedPrayer.title}.`
+            liveIsHi ? 'पाठ सम्पन्न 🙏' : 'Chanting Completed 🙏',
+            liveIsHi
+              ? `${livePrayer.titleDevanagari} के ${liveTarget} पाठ सफलतापूर्वक सम्पन्न हुए।`
+              : `Successfully completed ${liveTarget} sacred rounds of ${livePrayer.title}.`
           );
           return;
         }
@@ -175,6 +199,7 @@ export default function PrayersScreen() {
     'sankat-mochan-hanuman-ashtak': '🪔',
     'aditya-hridaya-stotram': '☀️',
     'ganesh-chalisa': '🐘',
+    'ganpati-stotram': '🙏',
     'om-jai-jagdish-hare': '🐚',
     'pratahsmarana-slokas': '🌅',
   };
@@ -289,10 +314,16 @@ export default function PrayersScreen() {
               style={[
                 styles.soundBtn,
                 { minHeight: COMFORT_TOUCH_TARGET },
-                isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder },
+                isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder, elevation: 0, shadowOpacity: 0 },
               ]}
               onPress={() => {
                 void triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
+                if (!userProfile.audioEnabled) {
+                  showFeedback(
+                    isHi ? 'सेटिंग्स में मन्दिर ध्वनि बंद है 🔕' : 'Sacred audio is muted in Settings'
+                  );
+                  return;
+                }
                 playTempleBell(0.7);
                 showFeedback(isHi ? 'मन्दिर घंटी नाद बज रहा है 🔔' : 'Temple bell sounded');
               }}
@@ -312,10 +343,16 @@ export default function PrayersScreen() {
                 style={[
                   styles.soundBtn,
                   { flex: 0, width: '100%', minWidth: 0, minHeight: COMFORT_TOUCH_TARGET },
-                  isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder },
+                  isDark && { backgroundColor: theme.primaryBg, borderColor: theme.primaryBorder, elevation: 0, shadowOpacity: 0 },
                 ]}
                 onPress={() => {
                   void triggerHaptic('heavy', userProfile.hapticsEnabled).catch(() => {});
+                  if (!userProfile.audioEnabled) {
+                    showFeedback(
+                      isHi ? 'सेटिंग्स में मन्दिर ध्वनि बंद है 🔕' : 'Sacred audio is muted in Settings'
+                    );
+                    return;
+                  }
                   playShankhNaad(1.0);
                   showFeedback(isHi ? 'पवित्र शंख नाद बज रहा है 🐚' : 'Auspicious Shankha sounded');
                 }}
@@ -400,7 +437,25 @@ export default function PrayersScreen() {
                   ]}
                   onPress={() => {
                     void triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
+                    targetLoopsRef.current = num;
                     setTargetLoops(num);
+                    if (isPlayingChant && completedLoopsRef.current >= num) {
+                      completedLoopsRef.current = 0;
+                      setCompletedLoops(0);
+                      stopChanting();
+                      triggerHaptic('malaComplete', userProfile.hapticsEnabled).catch(() => {});
+                      showFeedback(
+                        isHi
+                          ? `${selectedPrayer.titleDevanagari} के ${num} पाठ पूर्ण हुए`
+                          : `Completed ${num} rounds of ${selectedPrayer.title}`
+                      );
+                      Alert.alert(
+                        isHi ? 'पाठ सम्पन्न 🙏' : 'Chanting Completed 🙏',
+                        isHi
+                          ? `${selectedPrayer.titleDevanagari} के ${num} पाठ सफलतापूर्वक सम्पन्न हुए।`
+                          : `Successfully completed ${num} sacred rounds of ${selectedPrayer.title}.`
+                      );
+                    }
                   }}
                   activeOpacity={0.7}
                 >
@@ -574,14 +629,14 @@ export default function PrayersScreen() {
                     style={[
                       styles.verseTypeBadge,
                       isDark && { backgroundColor: theme.cardMuted },
-                      isChantingActive && styles.verseTypeBadgeActive,
+                      isChantingActive && [styles.verseTypeBadgeActive, isDark && { backgroundColor: theme.primaryBg }],
                     ]}
                   >
                     <Text
                       style={[
                         styles.verseTypeBadgeText,
                         isDark && { color: theme.textSecondary },
-                        isChantingActive && styles.verseTypeBadgeTextActive,
+                        isChantingActive && [styles.verseTypeBadgeTextActive, isDark && { color: theme.primary }],
                       ]}
                     >
                       {isChantingActive ? (isHi ? '✨ सक्रिय पाठ • ' : '✨ Chanting • ') : ''}
@@ -752,7 +807,8 @@ const styles = StyleSheet.create({
     color: Palette.accent,
   },
   japaTargetSub: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     color: '#a1a1aa',
     marginTop: 2,
     fontWeight: '500',
@@ -772,7 +828,8 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.primary,
   },
   targetChipText: {
-    fontSize: 10,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '700',
     color: '#a1a1aa',
   },
@@ -808,7 +865,8 @@ const styles = StyleSheet.create({
     lineHeight: 38,
   },
   counterTapHint: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '800',
     color: Palette.accent,
     letterSpacing: 0.4,
@@ -835,17 +893,19 @@ const styles = StyleSheet.create({
   },
   progressLabelText: {
     fontSize: 12.5,
+    lineHeight: 19,
     color: '#d4d4d8',
     fontWeight: '600',
   },
   resetBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
     backgroundColor: '#27272a',
-    minHeight: 34,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: Radius.xs,
   },
   resetBtnText: {
@@ -905,6 +965,7 @@ const styles = StyleSheet.create({
   },
   fontScaleHint: {
     fontSize: 12.5,
+    lineHeight: 18,
     fontWeight: '600',
     color: '#52525b',
   },
@@ -952,9 +1013,13 @@ const styles = StyleSheet.create({
   },
   soundBtnIcon: {
     fontSize: 17,
+    lineHeight: 22,
+    includeFontPadding: true,
   },
   soundBtnText: {
     fontSize: 13.5,
+    lineHeight: 20,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#92400e',
     flexShrink: 1,
@@ -1010,6 +1075,8 @@ const styles = StyleSheet.create({
   },
   verseTypeBadgeText: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#52525b',
   },

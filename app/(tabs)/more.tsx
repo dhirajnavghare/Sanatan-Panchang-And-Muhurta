@@ -40,9 +40,8 @@ import {
 import { SacredProfileEditorModal } from '@/src/components/SacredProfileEditorModal';
 import { triggerHaptic } from '@/src/services/sacredAudio';
 import { scheduleDailySacredReminders } from '@/src/services/sacredNotifications';
-import { calculatePanchang, GeoLocation, PRESET_CITIES } from '@/src/core/panchang';
+import { calculatePanchang, parseCivilDate, GeoLocation, PRESET_CITIES } from '@/src/core/panchang';
 import { getDayPlans } from '@/src/services/dayplanner';
-import { getDateKey } from '@/src/services/sadhana';
 import { useTour } from '@/src/services/appTourContext';
 import { TourTarget } from '@/src/components/TourTarget';
 import { useTourScroll } from '@/src/hooks/useTourScroll';
@@ -100,19 +99,28 @@ export default function MoreScreen() {
   );
 
   const handleSaveProfile = async (updated: UserSacredProfile) => {
+    const ok = await saveUserProfile(updated);
+    if (!ok) {
+      throw new Error('Failed to persist user profile');
+    }
     setUserProfile(updated);
-    await saveUserProfile(updated);
-    const panchang = calculatePanchang(new Date(), userLocation);
-    const plans = await getDayPlans(getDateKey(new Date()));
-    await scheduleDailySacredReminders(
-      panchang,
-      updated,
-      plans,
-      userLocation.timezone,
-      7,
-      userLocation,
-      language
-    );
+    try {
+      const now = new Date();
+      const panchang = calculatePanchang(now, userLocation);
+      const dateKey = parseCivilDate(now, userLocation.timezone).isoDate;
+      const plans = await getDayPlans(dateKey);
+      await scheduleDailySacredReminders(
+        panchang,
+        updated,
+        plans,
+        userLocation.timezone,
+        7,
+        userLocation,
+        language
+      );
+    } catch {
+      // Non-blocking: profile is already saved cleanly
+    }
   };
 
   const [activeSection, setActiveSection] = useState<MoreSection>('temples');
@@ -750,7 +758,7 @@ export default function MoreScreen() {
             ]}
           >
             {selectedDeityModal && (
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
                 <View style={styles.modalHeader}>
                   <View style={{ flex: 1, backgroundColor: 'transparent', paddingRight: 8 }}>
                     <Text style={[styles.modalDeityName, isDark && { color: theme.text }]}>
@@ -1019,8 +1027,9 @@ const styles = StyleSheet.create({
     color: '#18181b',
   },
   settingsNavSubtitle: {
-    fontSize: 11,
-    color: '#71717a',
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: '#52525b',
     marginTop: 2,
   },
   featureSwitcher: {

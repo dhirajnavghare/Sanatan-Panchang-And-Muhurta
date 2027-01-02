@@ -51,6 +51,7 @@ export function DailyPanchangCardModal({
   const langCtx = useOptionalLanguage();
   const isHi = isHiProp ?? (langCtx?.language ?? 'hi') === 'hi';
   const cardRef = useRef<any>(null);
+  const isSharingRef = useRef(false);
   const [isSharing, setIsSharing] = useState(false);
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
@@ -58,21 +59,40 @@ export function DailyPanchangCardModal({
 
   const cardDate = panchang.date ? new Date(panchang.date) : new Date();
   const isCardToday =
-    parseCivilDate(cardDate, timezone).isoDate === parseCivilDate(new Date(), timezone).isoDate;
+    (panchang.isoDate || parseCivilDate(cardDate, timezone).isoDate) ===
+    parseCivilDate(new Date(), timezone).isoDate;
   const localizedCityName = cleanIndianLocation(cityName, isHi);
   const localizedUserName = userName ? displayProfileName(userName, isHi) : '';
 
   const formatCardDate = (d: Date) => {
     const locale = isHi ? 'hi-IN' : 'en-US';
+    const civilIso = panchang.isoDate;
+    const anchorDate =
+      civilIso && /^\d{4}-\d{2}-\d{2}$/.test(civilIso)
+        ? new Date(`${civilIso}T12:00:00Z`)
+        : d;
+    const tz = civilIso && /^\d{4}-\d{2}-\d{2}$/.test(civilIso) ? 'UTC' : timezone;
     try {
-      return d.toLocaleDateString(locale, {
+      if (isHi) {
+        const parts = new Intl.DateTimeFormat(locale, {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: tz,
+        }).formatToParts(anchorDate);
+        const day = parts.find((p) => p.type === 'day')?.value ?? '';
+        const month = parts.find((p) => p.type === 'month')?.value ?? '';
+        const year = parts.find((p) => p.type === 'year')?.value ?? '';
+        if (day && month && year) return `${day} ${month}, ${year}`;
+      }
+      return anchorDate.toLocaleDateString(locale, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
-        timeZone: timezone,
+        timeZone: tz,
       });
     } catch {
-      return d.toLocaleDateString(locale, {
+      return anchorDate.toLocaleDateString(locale, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -90,16 +110,24 @@ export function DailyPanchangCardModal({
         minute: '2-digit',
         hour12: true,
         timeZone: timezone,
-      }).format(date);
+      })
+        .format(date)
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return date
+        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     }
   };
 
   const handleShareCard = async () => {
-    await triggerHaptic('tap');
+    if (isSharingRef.current) return;
+    isSharingRef.current = true;
     setIsSharing(true);
     try {
+      void triggerHaptic('tap').catch(() => {});
       const sunrise = formatTime(panchang.sunTimes.sunrise);
       const moonrise = panchang.moonTimes.moonrise
         ? formatTime(panchang.moonTimes.moonrise)
@@ -122,58 +150,59 @@ export function DailyPanchangCardModal({
         : "Share Today's Panchang on WhatsApp";
 
       if (Platform.OS !== 'web' && cardRef.current) {
-        const uri = await captureRef(cardRef, {
-          format: 'png',
-          quality: 1.0,
-          result: 'tmpfile',
-        });
-
-        // 1. Android Native custom share (sends Image + Text caption with URL in a single click)
-        if (Platform.OS === 'android' && NativeModules.SanatanShare?.shareImageWithText) {
-          try {
-            await NativeModules.SanatanShare.shareImageWithText(
-              uri,
-              text,
-              dialogTitle
-            );
-            setIsSharing(false);
-            return;
-          } catch {
-            // fallback
-          }
-        }
-
-        // 2. iOS Native Share (sends Image file URL + Message text with URL in a single click)
-        if (Platform.OS === 'ios') {
-          try {
-            await Share.share({
-              url: uri,
-              message: text,
-              title: isHi ? 'आज का पञ्चाङ्ग' : "Today's Panchang",
-            });
-            setIsSharing(false);
-            return;
-          } catch {
-            // fallback
-          }
-        }
-
-        // 3. Fallback: Share Image via Expo Sharing
-        if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(uri, {
-            mimeType: 'image/png',
-            dialogTitle,
+        let uri: string | null = null;
+        try {
+          uri = await captureRef(cardRef, {
+            format: 'png',
+            quality: 1.0,
+            result: 'tmpfile',
           });
-          setIsSharing(false);
-          return;
+        } catch {
+          uri = null;
+        }
+
+        if (uri) {
+          if (Platform.OS === 'android' && NativeModules.SanatanShare?.shareImageWithText) {
+            try {
+              await NativeModules.SanatanShare.shareImageWithText(uri, text, dialogTitle);
+              return;
+            } catch {
+              // fallback below
+            }
+          }
+
+          if (Platform.OS === 'ios') {
+            try {
+              await Share.share({
+                url: uri,
+                message: text,
+                title: isHi ? 'आज का पञ्चाङ्ग' : "Today's Panchang",
+              });
+              return;
+            } catch {
+              // fallback below
+            }
+          }
+
+          try {
+            if (await Sharing.isAvailableAsync()) {
+              await Sharing.shareAsync(uri, {
+                mimeType: 'image/png',
+                dialogTitle,
+              });
+              return;
+            }
+          } catch {
+            // fallback to text share below
+          }
         }
       }
 
-      // Web or fallback: Share formatted text with URLs
       await Share.share({ message: text });
     } catch {
       // ignore
     } finally {
+      isSharingRef.current = false;
       setIsSharing(false);
     }
   };
@@ -493,7 +522,9 @@ const styles = StyleSheet.create({
     fontSize: 26,
   },
   deityBannerTitle: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#b45309',
     textTransform: 'uppercase',
@@ -526,7 +557,9 @@ const styles = StyleSheet.create({
     borderColor: '#fef3c7',
   },
   gridLabel: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: true,
     color: '#52525b',
     fontWeight: '700',
   },
@@ -586,6 +619,8 @@ const styles = StyleSheet.create({
   },
   senderPillText: {
     fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#b45309',
   },
@@ -599,7 +634,9 @@ const styles = StyleSheet.create({
     borderColor: '#a7f3d0',
   },
   muhurtaBadgeLabel: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#065f46',
   },
@@ -619,7 +656,9 @@ const styles = StyleSheet.create({
     borderColor: '#fecaca',
   },
   muhurtaBadgeLabelAshubh: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#991b1b',
   },
@@ -638,7 +677,9 @@ const styles = StyleSheet.create({
     borderColor: '#e7e5e4',
   },
   shlokaTitle: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#57534e',
     textTransform: 'uppercase',
@@ -667,12 +708,16 @@ const styles = StyleSheet.create({
   },
   footerBrand: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#b45309',
   },
   footerTagline: {
-    fontSize: 11,
-    color: '#71717a',
+    fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
+    color: '#52525b',
     marginTop: 2,
   },
   footerAppBadge: {
@@ -685,7 +730,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   footerAppBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#92400e',
   },
@@ -711,14 +758,14 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   shareBtnPrimary: {
-    backgroundColor: '#25D366', // WhatsApp Brand Green
+    backgroundColor: '#15803d', // Accessible high-contrast green for white text (5.1:1)
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
     gap: 8,
-    shadowColor: '#25D366',
+    shadowColor: '#15803d',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -735,14 +782,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   shareBtnSubtext: {
-    color: '#dcfce7',
-    fontSize: 10.5,
+    color: '#ecfdf5',
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '500',
     marginTop: 1,
   },
   shareBtnSubtextSecondary: {
-    color: '#b45309',
-    fontSize: 10.5,
+    color: '#92400e',
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '500',
     marginTop: 1,
   },

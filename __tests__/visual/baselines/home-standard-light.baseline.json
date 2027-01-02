@@ -115,7 +115,7 @@
                                     {
                                       "type": "Text",
                                       "style": {
-                                        "color": "#d97706",
+                                        "color": "#b45309",
                                         "fontSize": 20,
                                         "fontWeight": "normal"
                                       },
@@ -194,7 +194,7 @@
                                       "testID": "header-share-btn",
                                       "role": "button",
                                       "style": {
-                                        "backgroundColor": "#16a34a",
+                                        "backgroundColor": "#15803d",
                                         "borderRadius": 22,
                                         "minHeight": 44,
                                         "opacity": 1
@@ -246,7 +246,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 15,
                                     "fontWeight": "normal"
                                   },
@@ -298,7 +298,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 14,
                                     "fontWeight": "normal"
                                   },
@@ -948,23 +948,6 @@
                                   "children": [
                                     "📿 नित्यकर्म साधना"
                                   ]
-                                },
-                                {
-                                  "type": "Text",
-                                  "style": {
-                                    "backgroundColor": "rgba(255, 255, 255, 0.78)",
-                                    "borderRadius": 10,
-                                    "color": "#b45309",
-                                    "fontSize": 12,
-                                    "fontWeight": "700",
-                                    "paddingHorizontal": 8,
-                                    "paddingVertical": 3
-                                  },
-                                  "children": [
-                                    "🔥 ",
-                                    "1",
-                                    "d"
-                                  ]
                                 }
                               ]
                             },
@@ -1001,7 +984,7 @@
                                 {
                                   "type": "View",
                                   "style": {
-                                    "backgroundColor": "#d97706",
+                                    "backgroundColor": "#b45309",
                                     "borderRadius": 3,
                                     "width": "0%"
                                   }
@@ -1142,7 +1125,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 15,
                                     "fontWeight": "normal"
                                   },
@@ -1909,66 +1892,67 @@
                                 {
                                   "type": "View",
                                   "style": {
+                                    "backgroundColor": "#ffffff",
+                                    "borderColor": "#e5e7eb",
+                                    "borderRadius": 12,
+                                    "borderWidth": 1,
+                                    "flexDirection": "row",
+                                    "gap": 8,
+                                    "paddingHorizontal": 12,
+                                    "paddingVertical": 9,
+                                    "width": "100%"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "Text",
+                                      "style": {
+                                        "fontSize": 18
+                                      },
+                                      "children": [
+                                        "🎨"
+                                      ]
+                                    },
+                                    {
+                                      "type": "View",
+                                      "style": {
+                                        "backgroundColor": "transparent"
+                                      },
+                                      "children": [
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#52525b",
+                                            "fontSize": 12,
+                                            "fontWeight": "700"
+                                          },
+                                          "children": [
+                                            "शुभ रंग"
+                                          ]
+                                        },
+                                        {
+                                          "type": "Text",
+                                          "style": {
+                                            "color": "#1f2937",
+                                            "fontSize": 14,
+                                            "fontWeight": "800"
+                                          },
+                                          "children": [
+                                            "हरा व धानी"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "View",
+                                  "style": {
                                     "backgroundColor": "transparent",
                                     "flexDirection": "row",
                                     "flexWrap": "wrap",
                                     "gap": 8
                                   },
                                   "children": [
-                                    {
-                                      "type": "View",
-                                      "style": {
-                                        "backgroundColor": "#ffffff",
-                                        "borderColor": "#e5e7eb",
-                                        "borderRadius": 12,
-                                        "borderWidth": 1,
-                                        "flexDirection": "row",
-                                        "gap": 8,
-                                        "paddingHorizontal": 12,
-                                        "paddingVertical": 9
-                                      },
-                                      "children": [
-                                        {
-                                          "type": "Text",
-                                          "style": {
-                                            "fontSize": 18
-                                          },
-                                          "children": [
-                                            "🎨"
-                                          ]
-                                        },
-                                        {
-                                          "type": "View",
-                                          "style": {
-                                            "backgroundColor": "transparent"
-                                          },
-                                          "children": [
-                                            {
-                                              "type": "Text",
-                                              "style": {
-                                                "color": "#52525b",
-                                                "fontSize": 12,
-                                                "fontWeight": "700"
-                                              },
-                                              "children": [
-                                                "शुभ रंग"
-                                              ]
-                                            },
-                                            {
-                                              "type": "Text",
-                                              "style": {
-                                                "color": "#1f2937",
-                                                "fontSize": 14,
-                                                "fontWeight": "800"
-                                              },
-                                              "children": [
-                                                "हरा व धानी"
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    },
                                     {
                                       "type": "View",
                                       "style": {
@@ -2022,58 +2006,57 @@
                                           ]
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "View",
-                                  "style": {
-                                    "backgroundColor": "#ffffff",
-                                    "borderColor": "#e5e7eb",
-                                    "borderRadius": 12,
-                                    "borderWidth": 1,
-                                    "flexDirection": "row",
-                                    "gap": 8,
-                                    "paddingHorizontal": 12,
-                                    "paddingVertical": 9,
-                                    "width": "100%"
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "Text",
-                                      "style": {
-                                        "fontSize": 18
-                                      },
-                                      "children": [
-                                        "🕉️"
-                                      ]
                                     },
                                     {
                                       "type": "View",
                                       "style": {
-                                        "backgroundColor": "transparent"
+                                        "backgroundColor": "#ffffff",
+                                        "borderColor": "#e5e7eb",
+                                        "borderRadius": 12,
+                                        "borderWidth": 1,
+                                        "flexDirection": "row",
+                                        "gap": 8,
+                                        "paddingHorizontal": 12,
+                                        "paddingVertical": 9
                                       },
                                       "children": [
                                         {
                                           "type": "Text",
                                           "style": {
-                                            "color": "#52525b",
-                                            "fontSize": 12,
-                                            "fontWeight": "700"
+                                            "fontSize": 18
                                           },
                                           "children": [
-                                            "आराध्य देव"
+                                            "🕉️"
                                           ]
                                         },
                                         {
-                                          "type": "Text",
+                                          "type": "View",
                                           "style": {
-                                            "color": "#1f2937",
-                                            "fontSize": 14,
-                                            "fontWeight": "800"
+                                            "backgroundColor": "transparent"
                                           },
                                           "children": [
-                                            "भगवान श्री गणेश"
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#52525b",
+                                                "fontSize": 12,
+                                                "fontWeight": "700"
+                                              },
+                                              "children": [
+                                                "आराध्य देव"
+                                              ]
+                                            },
+                                            {
+                                              "type": "Text",
+                                              "style": {
+                                                "color": "#1f2937",
+                                                "fontSize": 14,
+                                                "fontWeight": "800"
+                                              },
+                                              "children": [
+                                                "भगवान श्री गणेश"
+                                              ]
+                                            }
                                           ]
                                         }
                                       ]
@@ -2175,17 +2158,19 @@
                             {
                               "type": "View",
                               "style": {
-                                "backgroundColor": "transparent",
+                                "backgroundColor": "#ffffff",
                                 "flexDirection": "row",
                                 "flexWrap": "wrap",
-                                "gap": 6
+                                "gap": 6,
+                                "minHeight": 28,
+                                "paddingVertical": 6
                               },
                               "children": [
                                 {
                                   "type": "Text",
                                   "style": {
                                     "color": "#b45309",
-                                    "fontSize": 12,
+                                    "fontSize": 12.5,
                                     "fontWeight": "700"
                                   },
                                   "children": [
@@ -2196,8 +2181,8 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#71717a",
-                                    "fontSize": 12,
+                                    "color": "#52525b",
+                                    "fontSize": 12.5,
                                     "fontWeight": "600"
                                   },
                                   "children": [
@@ -2213,7 +2198,7 @@
                           "testID": "rashi-share-whatsapp-btn",
                           "role": "button",
                           "style": {
-                            "backgroundColor": "#16a34a",
+                            "backgroundColor": "#15803d",
                             "borderRadius": 14,
                             "flexDirection": "row",
                             "gap": 8,
@@ -2369,7 +2354,7 @@
                                             "fontWeight": "700"
                                           },
                                           "children": [
-                                            "🕒 24h सम्पूर्ण"
+                                            "🕒 २४ घंटे सम्पूर्ण"
                                           ]
                                         }
                                       ]
@@ -2493,16 +2478,19 @@
                                               "type": "View",
                                               "style": {
                                                 "backgroundColor": "#dcfce7",
+                                                "borderColor": "#bbf7d0",
                                                 "borderRadius": 8,
-                                                "paddingHorizontal": 9,
-                                                "paddingVertical": 4
+                                                "borderWidth": 1,
+                                                "minHeight": 28,
+                                                "paddingHorizontal": 10,
+                                                "paddingVertical": 5
                                               },
                                               "children": [
                                                 {
                                                   "type": "Text",
                                                   "style": {
-                                                    "color": "#15803d",
-                                                    "fontSize": 12,
+                                                    "color": "#166534",
+                                                    "fontSize": 12.5,
                                                     "fontWeight": "700"
                                                   },
                                                   "children": [
@@ -2669,7 +2657,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -2759,16 +2747,19 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#e0f2fe",
+                                            "borderColor": "#bae6fd",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
                                               "type": "Text",
                                               "style": {
                                                 "color": "#0369a1",
-                                                "fontSize": 12,
+                                                "fontSize": 12.5,
                                                 "fontWeight": "700"
                                               },
                                               "children": [
@@ -2928,7 +2919,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -3018,16 +3009,19 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#e0f2fe",
+                                            "borderColor": "#bae6fd",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
                                               "type": "Text",
                                               "style": {
                                                 "color": "#0369a1",
-                                                "fontSize": 12,
+                                                "fontSize": 12.5,
                                                 "fontWeight": "700"
                                               },
                                               "children": [
@@ -3187,7 +3181,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -3277,16 +3271,19 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#fee2e2",
+                                            "borderColor": "#fecaca",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
                                               "type": "Text",
                                               "style": {
-                                                "color": "#b91c1c",
-                                                "fontSize": 12,
+                                                "color": "#991b1b",
+                                                "fontSize": 12.5,
                                                 "fontWeight": "700"
                                               },
                                               "children": [
@@ -3446,7 +3443,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -3536,9 +3533,12 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#fef3c7",
+                                            "borderColor": "#fde68a",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
@@ -3558,16 +3558,19 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#dcfce7",
+                                            "borderColor": "#bbf7d0",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
                                               "type": "Text",
                                               "style": {
-                                                "color": "#15803d",
-                                                "fontSize": 12,
+                                                "color": "#166534",
+                                                "fontSize": 12.5,
                                                 "fontWeight": "700"
                                               },
                                               "children": [
@@ -3727,7 +3730,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -3817,16 +3820,19 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#e0f2fe",
+                                            "borderColor": "#bae6fd",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
                                               "type": "Text",
                                               "style": {
                                                 "color": "#0369a1",
-                                                "fontSize": 12,
+                                                "fontSize": 12.5,
                                                 "fontWeight": "700"
                                               },
                                               "children": [
@@ -3986,7 +3992,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -4076,16 +4082,19 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#dcfce7",
+                                            "borderColor": "#bbf7d0",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
                                               "type": "Text",
                                               "style": {
-                                                "color": "#15803d",
-                                                "fontSize": 12,
+                                                "color": "#166534",
+                                                "fontSize": 12.5,
                                                 "fontWeight": "700"
                                               },
                                               "children": [
@@ -4245,7 +4254,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -4335,16 +4344,19 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#e0f2fe",
+                                            "borderColor": "#bae6fd",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
                                               "type": "Text",
                                               "style": {
                                                 "color": "#0369a1",
-                                                "fontSize": 12,
+                                                "fontSize": 12.5,
                                                 "fontWeight": "700"
                                               },
                                               "children": [
@@ -4504,7 +4516,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -4594,16 +4606,19 @@
                                           "type": "View",
                                           "style": {
                                             "backgroundColor": "#e0f2fe",
+                                            "borderColor": "#bae6fd",
                                             "borderRadius": 8,
-                                            "paddingHorizontal": 9,
-                                            "paddingVertical": 4
+                                            "borderWidth": 1,
+                                            "minHeight": 28,
+                                            "paddingHorizontal": 10,
+                                            "paddingVertical": 5
                                           },
                                           "children": [
                                             {
                                               "type": "Text",
                                               "style": {
                                                 "color": "#0369a1",
-                                                "fontSize": 12,
+                                                "fontSize": 12.5,
                                                 "fontWeight": "700"
                                               },
                                               "children": [
@@ -4763,7 +4778,7 @@
                                 {
                                   "type": "Text",
                                   "style": {
-                                    "color": "#d97706",
+                                    "color": "#b45309",
                                     "fontSize": 20,
                                     "fontWeight": "normal"
                                   },
@@ -5335,7 +5350,7 @@
                     {
                       "type": "Text",
                       "style": {
-                        "color": "#d97706",
+                        "color": "#b45309",
                         "fontSize": 18,
                         "fontWeight": "normal"
                       },

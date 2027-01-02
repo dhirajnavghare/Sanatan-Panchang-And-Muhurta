@@ -175,8 +175,8 @@ export function computeTooltipLayout({
       placement === 'right' ? screenWidth - marginX - cardLeft : hX - gap - marginX
     );
     const beaconTop = Math.max(effectiveTop, Math.min(effectiveBottom - beaconHeight - 16, hY));
-    const cardTop = Math.min(effectiveBottom - 160, beaconTop + beaconHeight + 6);
-    const maxCardHeight = Math.max(140, effectiveBottom - cardTop - 4);
+    const cardTop = Math.max(effectiveTop, Math.min(effectiveBottom - 160, beaconTop + beaconHeight + 6));
+    const maxCardHeight = Math.max(0, Math.min(Math.max(140, effectiveBottom - cardTop - 4), effectiveBottom - cardTop - 4));
     return {
       placement,
       beaconTop,
@@ -212,7 +212,7 @@ export function computeTooltipLayout({
         ? rawBeaconTop
         : Math.max(effectiveTop + 4, maxAllowedBeaconTop);
     const cardTop = beaconTop + beaconHeight + gap;
-    const maxCardHeight = Math.max(120, effectiveBottom - cardTop - 4);
+    const maxCardHeight = Math.max(0, effectiveBottom - cardTop - 4);
 
     return {
       placement: 'bottom',
@@ -236,7 +236,7 @@ export function computeTooltipLayout({
       ? rawBeaconTop
       : Math.min(effectiveBottom - beaconHeight - 4, minAllowedBeaconTop);
   const cardBottomEdgeY = beaconTop - gap;
-  const maxCardHeight = Math.max(120, cardBottomEdgeY - effectiveTop);
+  const maxCardHeight = Math.max(0, cardBottomEdgeY - effectiveTop);
   const bottomOffset = Math.max(safeBottom, screenHeight - cardBottomEdgeY);
 
   return {

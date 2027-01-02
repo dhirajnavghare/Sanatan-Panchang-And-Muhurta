@@ -310,41 +310,48 @@ describe('Complete Localization & Regional Correctness Audit Suite', () => {
     });
 
     it('exposes bilingual Sankashti countdown in VratGuidelines and renders cleanly in English VratHeroCard', async () => {
-      const basePanchang = calculatePanchang(new Date('2026-11-20T12:00:00Z'), ujjain);
-      const sankashti = {
-        ...basePanchang,
-        tithi: {
-          ...basePanchang.tithi,
-          current: {
-            ...basePanchang.tithi.current,
-            index: 19,
-            pakshaIndex: 4,
-            paksha: 'Krishna' as const,
-            pakshaDevanagari: 'कृष्ण',
-            name: 'Chaturthi',
-            nameDevanagari: 'चतुर्थी',
+      jest.useFakeTimers();
+      try {
+        jest.setSystemTime(new Date('2026-11-20T15:00:00Z'));
+        const basePanchang = calculatePanchang(new Date('2026-11-20T12:00:00Z'), ujjain);
+        const sankashti = {
+          ...basePanchang,
+          tithi: {
+            ...basePanchang.tithi,
+            current: {
+              ...basePanchang.tithi.current,
+              index: 19,
+              pakshaIndex: 4,
+              paksha: 'Krishna' as const,
+              pakshaDevanagari: 'कृष्ण',
+              name: 'Chaturthi',
+              nameDevanagari: 'चतुर्थी',
+            },
           },
-        },
-        moonTimes: {
-          ...basePanchang.moonTimes,
-          moonrise: new Date('2026-11-20T21:18:00Z'),
-        },
-      };
+          moonTimes: {
+            ...basePanchang.moonTimes,
+            moonrise: new Date('2026-11-20T21:18:00Z'),
+          },
+        };
 
-      const guidance = getTodayVratGuidance(sankashti, new Date('2026-11-20T15:00:00Z'), 'Asia/Kolkata');
-      expect(guidance?.moonriseCountdownEn).toContain('Moonrise in');
-      expect(guidance?.moonriseCountdownHi).toContain('चन्द्र दर्शन');
+        const guidance = getTodayVratGuidance(sankashti, new Date('2026-11-20T15:00:00Z'), 'Asia/Kolkata');
+        expect(guidance?.moonriseCountdownEn).toContain('Moonrise in');
+        expect(guidance?.moonriseCountdownHi).toContain('चन्द्र दर्शन');
 
-      const heroEn = await render(<VratHeroCard vrat={guidance!} isHi={false} />);
-      expect(screen.getByText(/Moonrise in/)).toBeTruthy();
-      expect(screen.queryByText(/चन्द्र दर्शन/)).toBeNull();
-      await heroEn.unmount();
+        const heroEn = await render(<VratHeroCard vrat={guidance!} isHi={false} />);
+        expect(screen.getByText(/Moonrise in/)).toBeTruthy();
+        expect(screen.queryByText(/चन्द्र दर्शन/)).toBeNull();
+        await heroEn.unmount();
 
-      // Post-moonrise & invalid timezone fallback
-      const afterMoonrise = getTodayVratGuidance(sankashti, new Date('2026-11-20T22:00:00Z'), 'Invalid/Timezone');
-      expect(afterMoonrise?.hasMoonRisen).toBe(true);
-      expect(afterMoonrise?.moonriseCountdownEn).toContain('Moon has risen');
-      expect(afterMoonrise?.moonriseCountdownHi).toContain('चन्द्रोदय हो चुका है');
+        // Post-moonrise & invalid timezone fallback
+        jest.setSystemTime(new Date('2026-11-20T22:00:00Z'));
+        const afterMoonrise = getTodayVratGuidance(sankashti, new Date('2026-11-20T22:00:00Z'), 'Invalid/Timezone');
+        expect(afterMoonrise?.hasMoonRisen).toBe(true);
+        expect(afterMoonrise?.moonriseCountdownEn).toContain('Moon has risen');
+        expect(afterMoonrise?.moonriseCountdownHi).toContain('चन्द्रोदय हो चुका है');
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

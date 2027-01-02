@@ -62,9 +62,11 @@ export default function MuhurtaScreen() {
   const [selectedCategory, setSelectedCategory] = useState<MuhurtaCategoryId>('griha_pravesh');
   const [daysCount, setDaysCount] = useState<30 | 60 | 90>(60);
   const [suitabilityFilter, setSuitabilityFilter] = useState<'All' | 'Good' | 'Optimal'>('Good');
+  const [retryNonce, setRetryNonce] = useState(0);
   const [calcResult, setCalcResult] = useState<{
     key: string;
     evaluations: MuhurtaDayEvaluation[];
+    error?: boolean;
   } | null>(null);
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
   const [isAvoidExpanded, setIsAvoidExpanded] = useState(false);
@@ -83,7 +85,20 @@ export default function MuhurtaScreen() {
       loadUserLocation()
         .then((loc) => {
           if (mounted && loc) {
-            setUserLocation(loc);
+            setUserLocation((prev) => {
+              if (
+                prev.name !== loc.name ||
+                prev.latitude !== loc.latitude ||
+                prev.longitude !== loc.longitude ||
+                prev.altitude !== loc.altitude ||
+                prev.useElevationDip !== loc.useElevationDip ||
+                prev.timezone !== loc.timezone
+              ) {
+                setExpandedDate(null);
+                return loc;
+              }
+              return prev;
+            });
           }
         })
         .catch(() => {});
@@ -93,11 +108,12 @@ export default function MuhurtaScreen() {
     }, [])
   );
 
-  const currentQueryKey = `${selectedCategory}|${daysCount}|${suitabilityFilter}|${userLocation.name}_${userLocation.latitude}_${userLocation.longitude}`;
-  const isInitialLoading = calcResult === null;
+  const currentQueryKey = `${selectedCategory}|${daysCount}|${suitabilityFilter}|${userLocation.name}_${userLocation.latitude}_${userLocation.longitude}_${userLocation.altitude ?? 0}_${userLocation.useElevationDip ? 1 : 0}_${userLocation.timezone}`;
+  const isInitialLoading = calcResult === null || calcResult.key !== currentQueryKey;
+  const hasError = !isInitialLoading && Boolean(calcResult?.error);
   const evaluations = useMemo(
-    () => calcResult?.evaluations ?? [],
-    [calcResult]
+    () => (isInitialLoading || hasError ? [] : (calcResult?.evaluations ?? [])),
+    [calcResult, isInitialLoading, hasError]
   );
 
   // Defer heavy astrological search off the critical render path
@@ -112,11 +128,11 @@ export default function MuhurtaScreen() {
           'Lahiri'
         );
         if (isMounted) {
-          setCalcResult({ key: currentQueryKey, evaluations: all });
+          setCalcResult({ key: currentQueryKey, evaluations: all, error: false });
         }
       } catch {
         if (isMounted) {
-          setCalcResult({ key: currentQueryKey, evaluations: [] });
+          setCalcResult({ key: currentQueryKey, evaluations: [], error: true });
         }
       }
     }, 40);
@@ -125,20 +141,23 @@ export default function MuhurtaScreen() {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [selectedCategory, daysCount, suitabilityFilter, userLocation, currentQueryKey]);
+  }, [selectedCategory, daysCount, suitabilityFilter, userLocation, currentQueryKey, retryNonce]);
 
   const handleCategorySelect = (id: MuhurtaCategoryId) => {
     if (id === selectedCategory) return;
+    setExpandedDate(null);
     setSelectedCategory(id);
   };
 
   const handleDaysSelect = (d: 30 | 60 | 90) => {
     if (d === daysCount) return;
+    setExpandedDate(null);
     setDaysCount(d);
   };
 
   const handleSuitabilitySelect = (s: 'All' | 'Good' | 'Optimal') => {
     if (s === suitabilityFilter) return;
+    setExpandedDate(null);
     setSuitabilityFilter(s);
   };
 
@@ -163,9 +182,15 @@ export default function MuhurtaScreen() {
         minute: '2-digit',
         hour12: true,
         timeZone: userLocation.timezone,
-      }).format(dateObj);
+      })
+        .format(dateObj)
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     } catch {
-      return dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return dateObj
+        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        .replace(/\u202f/g, ' ')
+        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     }
   };
 
@@ -444,7 +469,7 @@ export default function MuhurtaScreen() {
         </View>
       </TourTarget>
 
-      {!isInitialLoading && (
+      {!isInitialLoading && !hasError && (
         <View style={styles.resultsSummaryBar}>
           <Text style={[styles.resultsCountText, isDark && { color: theme.text }]}>
             {isHi
@@ -463,6 +488,21 @@ export default function MuhurtaScreen() {
           ? 'शास्त्रसम्मत शुभ मुहूर्त की खगोलीय गणना जारी है...'
           : 'Calculating Astrological Muhurtas...'
       }
+    />
+  ) : hasError ? (
+    <ScreenStateView
+      testID="muhurta-error-view"
+      tone="error"
+      iconName="alert-circle-outline"
+      title={isHi ? 'मुहूर्त गणना में त्रुटि' : 'Unable to Calculate Muhurtas'}
+      description={
+        isHi
+          ? 'चयनित स्थान हेतु शुभ मुहूर्त की गणना नहीं हो सकी। कृपया पुनः प्रयास करें।'
+          : 'Could not calculate auspicious dates for this location. Please try again.'
+      }
+      actionLabel={isHi ? 'पुनः प्रयास करें' : 'Retry'}
+      actionTestID="muhurta-retry-btn"
+      onAction={() => setRetryNonce((n) => n + 1)}
     />
   ) : (
     <ScreenStateView
@@ -796,6 +836,8 @@ const styles = StyleSheet.create({
   },
   scriptureBadgeText: {
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '700',
     color: '#b45309',
   },

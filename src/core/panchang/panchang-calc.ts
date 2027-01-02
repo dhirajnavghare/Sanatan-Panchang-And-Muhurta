@@ -422,8 +422,8 @@ export function calculateMasa(
   const nm2 = findNewMoon(nm1 + 5, 'next');
 
   // Sun sidereal rashi at nm1 and nm2
-  const sunRashi1 = Math.floor(getSunSiderealLongitude(nm1 + 0.01, ayanamsaSystem) / 30);
-  const sunRashi2 = Math.floor(getSunSiderealLongitude(nm2 - 0.01, ayanamsaSystem) / 30);
+  const sunRashi1 = Math.floor(getSunSiderealLongitude(nm1 + 1e-5, ayanamsaSystem) / 30);
+  const sunRashi2 = Math.floor(getSunSiderealLongitude(nm2 - 1e-5, ayanamsaSystem) / 30);
 
   const isAdhika = sunRashi1 === sunRashi2;
   // Lunar month index in Amanta system:
@@ -435,10 +435,10 @@ export function calculateMasa(
   // etc.
   const amantaIndex = (sunRashi1 + 1) % 12;
 
-  // In Purnimanta system:
-  // Krishna paksha belongs to the upcoming month!
+  // In Purnimanta system, Krishna paksha belongs to the upcoming month,
+  // EXCEPT in an Adhika Masa where both fortnights share the same Adhika name.
   let purnimantaIndex = amantaIndex;
-  if (tithiCurrent.paksha === 'Krishna') {
+  if (tithiCurrent.paksha === 'Krishna' && !isAdhika) {
     purnimantaIndex = (amantaIndex + 1) % 12;
   }
 
@@ -494,14 +494,10 @@ export function calculateSamvat(
   const ayana = isUttarayana ? 'Uttarayana' : 'Dakshinayana';
   const ayanaDevanagari = isUttarayana ? 'उत्तरायण' : 'दक्षिणायन';
 
-  // 6 Ritus based on Solar sidereal sign:
-  // 0, 1 (Mesha, Vrishabha): Vasanta
-  // 2, 3 (Mithuna, Karka): Grishma
-  // 4, 5 (Simha, Kanya): Varsha
-  // 6, 7 (Tula, Vrishchika): Sharad
-  // 8, 9 (Dhanu, Makara): Hemanta
-  // 10, 11 (Kumbha, Meena): Shishira
-  const rituIdx = Math.floor(sunSiderealRashi / 2);
+  // 6 Ritus aligned with Chaitra-start traditional Indian seasonal mapping:
+  // Meena(11)/Mesha(0): Vasanta, Vrishabha(1)/Mithuna(2): Grishma, Karka(3)/Simha(4): Varsha,
+  // Kanya(5)/Tula(6): Sharad, Vrishchika(7)/Dhanu(8): Hemanta, Makara(9)/Kumbha(10): Shishira
+  const rituIdx = Math.floor(((sunSiderealRashi + 1) % 12) / 2);
   const rituObj = RITUS[rituIdx] || RITUS[0];
 
   return {

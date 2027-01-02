@@ -1,3 +1,5 @@
+import { parseCivilDate } from '@/src/core/panchang/festivals';
+
 export interface RashiMeta {
   index: number;
   nameHi: string;
@@ -392,16 +394,25 @@ const WEEKDAY_UPAYS: Record<
 export function getDailyRashiOutlook(
   rashiIndex: number,
   moonRashiIndex: number,
-  date: Date = new Date()
+  date: Date = new Date(),
+  timezone?: string
 ): DailyRashiOutlook {
-  const normRashiIdx = Math.max(0, Math.min(11, rashiIndex));
-  const normMoonIdx = Math.max(0, Math.min(11, moonRashiIndex));
+  const safeRashi = Number.isFinite(rashiIndex) ? Math.floor(rashiIndex) : 0;
+  const safeMoon = Number.isFinite(moonRashiIndex) ? Math.floor(moonRashiIndex) : 0;
+  const normRashiIdx = Math.max(0, Math.min(11, safeRashi));
+  const normMoonIdx = Math.max(0, Math.min(11, safeMoon));
   const rashi = ALL_RASHIS[normRashiIdx];
 
   // Classical Vedic House calculation: 1 to 12
   const transitHouse = ((normMoonIdx - normRashiIdx + 12) % 12) + 1;
   const houseData = HOUSE_TRANSIT_DATA[transitHouse] || HOUSE_TRANSIT_DATA[1];
-  const dayLordUpay = WEEKDAY_UPAYS[date.getDay()] || WEEKDAY_UPAYS[0];
+  const dayIdx = timezone
+    ? (() => {
+        const civil = parseCivilDate(date, timezone);
+        return new Date(Date.UTC(civil.year, civil.month - 1, civil.day, 12, 0, 0)).getUTCDay();
+      })()
+    : date.getDay();
+  const dayLordUpay = WEEKDAY_UPAYS[dayIdx] || WEEKDAY_UPAYS[0];
 
   return {
     rashi,

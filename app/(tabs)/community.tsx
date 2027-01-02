@@ -162,9 +162,26 @@ export default function CommunityScreen() {
   );
 
   const formatApiErrorRef = useRef(formatApiError);
+  const isMountedRef = useRef(true);
+  const changelogReqIdRef = useRef(0);
+  const contributorsReqIdRef = useRef(0);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     formatApiErrorRef.current = formatApiError;
   }, [formatApiError]);
+
+  useEffect(() => {
+    updateTourRuntimeContext({
+      hasNetworkErrorOnCommunity: Boolean(changelogError || contributorsError),
+    });
+  }, [changelogError, contributorsError, updateTourRuntimeContext]);
 
   // Load User Profile for auto-filling name without overwriting user edits
   useEffect(() => {
@@ -185,90 +202,97 @@ export default function CommunityScreen() {
 
   // Fetch Changelog (user-triggered refresh)
   const loadChangelog = useCallback(async () => {
+    const reqId = ++changelogReqIdRef.current;
     try {
       setIsChangelogLoading(true);
       setChangelogError(null);
       const res = await fetchPublicChangelog();
+      if (!isMountedRef.current || reqId !== changelogReqIdRef.current) return;
       setChangelog(res.changelog || []);
       setReleaseCount(res.releases_count || (res.changelog ? res.changelog.length : 0));
-      updateTourRuntimeContext({ hasNetworkErrorOnCommunity: false });
     } catch (err: unknown) {
+      if (!isMountedRef.current || reqId !== changelogReqIdRef.current) return;
       setChangelogError(
         formatApiErrorRef.current(err, 'Failed to load releases', 'रिलीज़ इतिहास लोड नहीं हो सका।')
       );
-      updateTourRuntimeContext({ hasNetworkErrorOnCommunity: true });
     } finally {
-      setIsChangelogLoading(false);
+      if (isMountedRef.current && reqId === changelogReqIdRef.current) {
+        setIsChangelogLoading(false);
+      }
     }
-  }, [updateTourRuntimeContext]);
+  }, []);
 
   // Fetch Contributors (user-triggered refresh)
   const loadContributors = useCallback(async () => {
+    const reqId = ++contributorsReqIdRef.current;
     try {
       setIsContributorsLoading(true);
       setContributorsError(null);
       const res = await fetchPublicContributors();
+      if (!isMountedRef.current || reqId !== contributorsReqIdRef.current) return;
       setContributors(res.contributors || []);
       setTotalContributors(res.total_contributors || (res.contributors ? res.contributors.length : 0));
-      updateTourRuntimeContext({ hasNetworkErrorOnCommunity: false });
     } catch (err: unknown) {
+      if (!isMountedRef.current || reqId !== contributorsReqIdRef.current) return;
       setContributorsError(
         formatApiErrorRef.current(err, 'Failed to load contributors', 'योगदानकर्ता विवरण लोड नहीं हो सका।')
       );
-      updateTourRuntimeContext({ hasNetworkErrorOnCommunity: true });
     } finally {
-      setIsContributorsLoading(false);
+      if (isMountedRef.current && reqId === contributorsReqIdRef.current) {
+        setIsContributorsLoading(false);
+      }
     }
-  }, [updateTourRuntimeContext]);
+  }, []);
 
   // Fetch once on mount so language switches or tab revisits preserve fetched data cleanly
   useEffect(() => {
-    let mounted = true;
+    const chReqId = ++changelogReqIdRef.current;
+    const coReqId = ++contributorsReqIdRef.current;
     fetchPublicChangelog()
       .then((res) => {
-        if (!mounted) return;
+        if (!isMountedRef.current || chReqId !== changelogReqIdRef.current) return;
         setChangelog(res.changelog || []);
         setReleaseCount(res.releases_count || (res.changelog ? res.changelog.length : 0));
         setChangelogError(null);
-        updateTourRuntimeContext({ hasNetworkErrorOnCommunity: false });
       })
       .catch((err: unknown) => {
-        if (!mounted) return;
+        if (!isMountedRef.current || chReqId !== changelogReqIdRef.current) return;
         setChangelogError(
           formatApiErrorRef.current(err, 'Failed to load releases', 'रिलीज़ इतिहास लोड नहीं हो सका।')
         );
-        updateTourRuntimeContext({ hasNetworkErrorOnCommunity: true });
       })
       .finally(() => {
-        if (mounted) setIsChangelogLoading(false);
+        if (isMountedRef.current && chReqId === changelogReqIdRef.current) {
+          setIsChangelogLoading(false);
+        }
       });
 
     fetchPublicContributors()
       .then((res) => {
-        if (!mounted) return;
+        if (!isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
         setContributors(res.contributors || []);
         setTotalContributors(res.total_contributors || (res.contributors ? res.contributors.length : 0));
         setContributorsError(null);
       })
       .catch((err: unknown) => {
-        if (!mounted) return;
+        if (!isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
         setContributorsError(
           formatApiErrorRef.current(err, 'Failed to load contributors', 'योगदानकर्ता विवरण लोड नहीं हो सका।')
         );
       })
       .finally(() => {
-        if (mounted) setIsContributorsLoading(false);
+        if (isMountedRef.current && coReqId === contributorsReqIdRef.current) {
+          setIsContributorsLoading(false);
+        }
       });
-
-    return () => {
-      mounted = false;
-    };
-  }, [updateTourRuntimeContext]);
+  }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
     await Promise.all([loadChangelog(), loadContributors()]);
-    setRefreshing(false);
+    if (isMountedRef.current) {
+      setRefreshing(false);
+    }
   };
 
   const handleTabChange = (seg: TabSegment) => {
@@ -282,6 +306,7 @@ export default function CommunityScreen() {
   // Submit Feedback Handler
   const handleSubmitFeedback = async () => {
     if (isFeedbackSubmitting) return;
+    setFeedbackSuccess(null);
     setFeedbackValidationError(null);
     if (!feedbackMessage.trim()) {
       const msg = isHi ? 'कृपया अपना सन्देश दर्ज करें।' : 'Please enter your feedback message.';
@@ -316,6 +341,7 @@ export default function CommunityScreen() {
         page_url: platformUrl,
       });
 
+      if (!isMountedRef.current) return;
       setFeedbackSuccess(
         isHi
           ? `आपकी प्रतिक्रिया प्राप्त हो गई है! (आईडी #${res.feedbackId ?? 'OK'}) धन्यवाद!`
@@ -327,17 +353,21 @@ export default function CommunityScreen() {
         isHi ? 'आपकी प्रतिक्रिया सफलतापूर्वक दर्ज कर ली गई है।' : 'Your feedback has been submitted successfully.'
       );
     } catch (err: unknown) {
+      if (!isMountedRef.current) return;
       const msg = formatApiError(err, 'Failed to submit feedback.', 'प्रतिक्रिया भेजने में त्रुटि हुई।');
       setFeedbackValidationError(msg);
       Alert.alert(isHi ? 'विफल' : 'Submission Failed', msg);
     } finally {
-      setIsFeedbackSubmitting(false);
+      if (isMountedRef.current) {
+        setIsFeedbackSubmitting(false);
+      }
     }
   };
 
   // Submit Issue Handler
   const handleSubmitIssue = async () => {
     if (isIssueSubmitting) return;
+    setIssueSuccess(null);
     setIssueValidationError(null);
     if (!issueTitle.trim()) {
       const msg = isHi ? 'कृपया समस्या का शीर्षक दर्ज करें।' : 'Please enter an issue title.';
@@ -383,6 +413,7 @@ export default function CommunityScreen() {
         page_url: platformUrl,
       });
 
+      if (!isMountedRef.current) return;
       setIssueSuccess(
         isHi
           ? `समस्या रिपोर्ट सफलतापूर्वक दर्ज! (इश्यू आईडी #${res.issueId ?? 'NEW'})`
@@ -398,11 +429,14 @@ export default function CommunityScreen() {
           : `Issue #${res.issueId ?? ''} logged. Our development team has been notified.`
       );
     } catch (err: unknown) {
+      if (!isMountedRef.current) return;
       const msg = formatApiError(err, 'Failed to submit issue report.', 'समस्या रिपोर्ट दर्ज नहीं हो सकी।');
       setIssueValidationError(msg);
       Alert.alert(isHi ? 'विफल' : 'Submission Failed', msg);
     } finally {
-      setIsIssueSubmitting(false);
+      if (isMountedRef.current) {
+        setIsIssueSubmitting(false);
+      }
     }
   };
 
@@ -447,7 +481,7 @@ export default function CommunityScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
         ref={scrollRef}
@@ -717,6 +751,18 @@ export default function CommunityScreen() {
                 actionTestID="contributors-retry-btn"
                 onAction={loadContributors}
               />
+            ) : contributors.length === 0 ? (
+              <ScreenStateView
+                testID="contributors-empty-state"
+                tone="empty"
+                iconName="people-outline"
+                title={isHi ? 'कोई योगदानकर्ता विवरण उपलब्ध नहीं' : 'No Contributors Listed Yet'}
+                description={
+                  isHi
+                    ? 'अभी कोई टीम सदस्य सूचीबद्ध नहीं है।'
+                    : 'No contributor records are available right now.'
+                }
+              />
             ) : (() => {
               const renderContributorCard = (c: ContributorItem) => {
                 const roleLower = (c.role_in_project || 'contributor').toLowerCase();
@@ -768,7 +814,7 @@ export default function CommunityScreen() {
                           </Text>
                           <View style={[styles.roleBadge, roleBadgeStyle]}>
                             <Text style={styles.roleBadgeText}>
-                              {c.role_in_project.toUpperCase()}
+                              {(c.role_in_project || 'contributor').toUpperCase()}
                             </Text>
                           </View>
                         </View>
@@ -1428,20 +1474,23 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   errorCardText: {
-    fontSize: 12,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: Palette.danger,
     textAlign: 'center',
   },
   retryBtn: {
     backgroundColor: Palette.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     borderRadius: Radius.pill,
     marginTop: 4,
   },
   retryBtnText: {
     color: '#ffffff',
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '700',
   },
   emptyCard: {
@@ -1451,8 +1500,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyCardText: {
-    fontSize: 12,
-    color: '#71717a',
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: '#52525b',
   },
   releaseCard: {
     borderRadius: Radius.lg,
@@ -1477,6 +1527,8 @@ const styles = StyleSheet.create({
   releaseTagText: {
     color: '#ffffff',
     fontSize: 12.5,
+    lineHeight: 18,
+    includeFontPadding: true,
     fontWeight: '700',
   },
   releaseDateRow: {
@@ -1554,7 +1606,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#f4f4f5',
   },
   roleBadgeText: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     fontWeight: '800',
     color: '#18181b',
   },
@@ -1581,6 +1635,8 @@ const styles = StyleSheet.create({
   },
   contribStatLabel: {
     fontSize: 12,
+    lineHeight: 17,
+    includeFontPadding: true,
     marginTop: 3,
     fontWeight: '600',
   },
@@ -1621,7 +1677,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   successBannerText: {
-    fontSize: 12,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: '#047857',
     fontWeight: '600',
     flex: 1,
@@ -1636,7 +1693,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   charCounter: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '600',
   },
   fieldLabel: {
