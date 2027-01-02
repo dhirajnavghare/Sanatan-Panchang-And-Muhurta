@@ -146,7 +146,7 @@ export default function AboutModalScreen() {
               if (router.canGoBack()) {
                 router.back();
               } else {
-                router.replace('/(tabs)' as any);
+                router.replace('/(tabs)');
               }
             }}
           />

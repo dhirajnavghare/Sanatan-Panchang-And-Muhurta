@@ -2,13 +2,77 @@ import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
-// Shared Web Audio context instance for web platforms
-let webAudioCtx: any = null;
+interface WebAudioParam {
+  setValueAtTime: (value: number, startTime: number) => void;
+  linearRampToValueAtTime: (value: number, endTime: number) => void;
+  exponentialRampToValueAtTime: (value: number, endTime: number) => void;
+}
 
-function getWebAudioContext(): any {
+interface WebAudioNode {
+  connect: (destination: unknown) => void;
+}
+
+interface WebAudioOscillator extends WebAudioNode {
+  type: string;
+  frequency: WebAudioParam;
+  start: (when?: number) => void;
+  stop: (when?: number) => void;
+}
+
+interface WebAudioGain extends WebAudioNode {
+  gain: WebAudioParam;
+}
+
+interface WebAudioBiquadFilter extends WebAudioNode {
+  type: string;
+  frequency: WebAudioParam;
+}
+
+interface WebAudioContextLike {
+  state: string;
+  currentTime: number;
+  destination: unknown;
+  resume: () => Promise<void>;
+  createOscillator: () => WebAudioOscillator;
+  createGain: () => WebAudioGain;
+  createBiquadFilter: () => WebAudioBiquadFilter;
+}
+
+interface AudioListenerSubscription {
+  remove?: () => void;
+}
+
+interface AudioPlaybackStatusLike {
+  isLoaded?: boolean;
+  playbackState?: string;
+  didJustFinish?: boolean;
+}
+
+interface AudioPlayerLike {
+  isLoaded?: boolean;
+  duration?: number;
+  currentTime?: number;
+  playing?: boolean;
+  volume: number;
+  play: () => void;
+  seekTo?: (seconds: number) => Promise<void> | void;
+  addListener?: (
+    event: 'playbackStatusUpdate',
+    listener: (status: AudioPlaybackStatusLike) => void
+  ) => AudioListenerSubscription;
+}
+
+// Shared Web Audio context instance for web platforms
+let webAudioCtx: WebAudioContextLike | null = null;
+
+function getWebAudioContext(): WebAudioContextLike | null {
   if (Platform.OS !== 'web') return null;
   if (typeof window === 'undefined') return null;
-  const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+  const win = window as unknown as {
+    AudioContext?: new () => WebAudioContextLike;
+    webkitAudioContext?: new () => WebAudioContextLike;
+  };
+  const AudioCtx = win.AudioContext || win.webkitAudioContext;
   if (!AudioCtx) return null;
   if (!webAudioCtx || webAudioCtx.state === 'closed') {
     webAudioCtx = new AudioCtx();
@@ -52,10 +116,10 @@ function configureNativeAudioMode(): Promise<void> {
 }
 
 // Cached audio player instances for native mobile
-let nativeBellPlayer: any = null;
-let nativeShankhPlayer: any = null;
+let nativeBellPlayer: AudioPlayerLike | null = null;
+let nativeShankhPlayer: AudioPlayerLike | null = null;
 
-function getNativeBellPlayer(): any {
+function getNativeBellPlayer(): AudioPlayerLike | null {
   if (!nativeBellPlayer) {
     try {
       nativeBellPlayer = createAudioPlayer(require('@/assets/audio/temple_bell.wav'));
@@ -66,7 +130,7 @@ function getNativeBellPlayer(): any {
   return nativeBellPlayer;
 }
 
-function getNativeShankhPlayer(): any {
+function getNativeShankhPlayer(): AudioPlayerLike | null {
   if (!nativeShankhPlayer) {
     try {
       nativeShankhPlayer = createAudioPlayer(require('@/assets/audio/shankh_naad.wav'));
@@ -89,16 +153,28 @@ export function preloadSacredAudio(): void {
 }
 
 const pendingLoadMap = new WeakMap<object, Promise<void>>();
+const loadedPlayers = new WeakSet<object>();
+const playerOpChain = new WeakMap<object, Promise<void>>();
 
-function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
-  if (player.isLoaded !== false) {
+function hasPlayerLoaded(player: AudioPlayerLike): boolean {
+  if (!player || typeof player !== 'object') return false;
+  if (loadedPlayers.has(player)) return true;
+  if (player.isLoaded === true || (player.duration ?? 0) > 0 || (player.currentTime ?? 0) > 0) {
+    loadedPlayers.add(player);
+    return true;
+  }
+  return false;
+}
+
+function waitForPlayerLoaded(player: AudioPlayerLike, timeoutMs = 1500): Promise<void> {
+  if (hasPlayerLoaded(player)) {
     return Promise.resolve();
   }
   const existing = pendingLoadMap.get(player);
   if (existing) return existing;
   const promise = new Promise<void>((resolve) => {
     let settled = false;
-    let sub: { remove?: () => void } | null = null;
+    let sub: AudioListenerSubscription | null = null;
     const finish = () => {
       if (settled) return;
       settled = true;
@@ -114,11 +190,20 @@ function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
     const timer = setTimeout(finish, timeoutMs);
     if (typeof player.addListener === 'function') {
       try {
-        sub = player.addListener('playbackStatusUpdate', (status: { isLoaded?: boolean }) => {
-          if (status?.isLoaded) {
-            finish();
+        sub = player.addListener(
+          'playbackStatusUpdate',
+          (status: AudioPlaybackStatusLike) => {
+            if (
+              status?.isLoaded ||
+              status?.playbackState === 'ready' ||
+              status?.playbackState === 'ended' ||
+              status?.didJustFinish
+            ) {
+              loadedPlayers.add(player);
+              finish();
+            }
           }
-        });
+        );
       } catch {
         finish();
       }
@@ -130,10 +215,9 @@ function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
   return promise;
 }
 
-function playNativePlayer(player: any, volume: number): void {
+function playNativePlayer(player: AudioPlayerLike, volume: number): void {
   const safePlay = () => {
     try {
-      if (player.isLoaded === false) return;
       player.play();
     } catch {
       // Non-blocking playback fallback
@@ -141,35 +225,44 @@ function playNativePlayer(player: any, volume: number): void {
   };
 
   player.volume = Math.max(0, Math.min(1, volume));
+  if (player.isLoaded === true || (player.duration ?? 0) > 0 || (player.currentTime ?? 0) > 0) {
+    loadedPlayers.add(player);
+  }
 
-  const start = async () => {
-    if (!audioModeConfigured) {
-      await configureNativeAudioMode();
-    }
-    if (player.isLoaded === false) {
-      await waitForPlayerLoaded(player);
-      if (player.isLoaded === false) return;
-    }
-    if (((player.currentTime ?? 0) > 0 || player.playing) && typeof player.seekTo === 'function') {
-      await Promise.resolve(player.seekTo(0)).catch(() => {});
-    }
-    safePlay();
-  };
+  // On Android (expo-audio/Media3), player.isLoaded checks playbackState == STATE_READY,
+  // so it becomes false once a clip reaches STATE_ENDED. Track loadedPlayers so ended clips
+  // seek back to 0 and replay instead of timing out silently.
+  const needsSeek = (player.currentTime ?? 0) > 0 || Boolean(player.playing) || player.isLoaded === false;
+  const isColdUnloaded = !hasPlayerLoaded(player) && player.isLoaded === false;
 
-  // Preserve synchronous play path when audio mode and player are already ready
-  if (audioModeConfigured && player.isLoaded !== false) {
-    if (((player.currentTime ?? 0) > 0 || player.playing) && typeof player.seekTo === 'function') {
-      void Promise.resolve(player.seekTo(0))
-        .catch(() => {})
-        .then(safePlay)
-        .catch(() => {});
-      return;
-    }
+  // Preserve synchronous fast path when audio mode is ready, player is loaded, and at start
+  if (audioModeConfigured && !isColdUnloaded && !needsSeek) {
     safePlay();
     return;
   }
 
-  void start().catch(() => {});
+  const modeReady = audioModeConfigured ? Promise.resolve() : configureNativeAudioMode();
+  const prev = playerOpChain.get(player) ?? Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(async () => {
+      await modeReady;
+      if (!hasPlayerLoaded(player) && player.isLoaded === false) {
+        await waitForPlayerLoaded(player);
+        if (!hasPlayerLoaded(player) && player.isLoaded === false) {
+          return;
+        }
+      }
+      const shouldReset =
+        (player.currentTime ?? 0) > 0 || Boolean(player.playing) || player.isLoaded === false;
+      if (shouldReset && typeof player.seekTo === 'function') {
+        await Promise.resolve(player.seekTo(0)).catch(() => {});
+      }
+      safePlay();
+    })
+    .catch(() => {});
+
+  playerOpChain.set(player, next);
 }
 
 function playTempleBellWeb(volume: number): void {

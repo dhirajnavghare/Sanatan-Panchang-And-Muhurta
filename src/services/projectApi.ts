@@ -86,8 +86,8 @@ async function fetchWithTimeout(
       ...init,
       signal: controller ? controller.signal : init.signal,
     });
-  } catch (err: any) {
-    const isAbort = err?.name === 'AbortError';
+  } catch (err: unknown) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
     throw new ProjectApiError(
       isAbort
         ? 'Request timed out. Please check your internet connection and try again.'
@@ -188,13 +188,14 @@ export interface ContributorsResponse {
 export function getContributionTotal(contributor: ContributorItem): number {
   const c = contributor.contributions;
   const reported = Number(c?.issues_reported) || 0;
+  const resolved = Number(c?.issues_resolved) || 0;
   const isTester = (contributor.role_in_project || '').toLowerCase().includes('tester');
   if (isTester) {
-    return reported;
+    return resolved + reported;
   }
   return (
     (Number(c?.stories_completed) || 0) +
-    (Number(c?.issues_resolved) || 0) +
+    resolved +
     reported
   );
 }

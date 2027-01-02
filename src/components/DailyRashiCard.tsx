@@ -48,9 +48,17 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
     baseSaved: number | undefined;
     value: number;
   } | null>(null);
-  const cardRef = useRef<any>(null);
+  const cardRef = useRef<React.ComponentRef<typeof View>>(null);
   const isSharingRef = useRef(false);
+  const isMountedRef = useRef(true);
   const [isSharing, setIsSharing] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Async storage hydration when savedRashiIndex isn't externally provided
   useEffect(() => {
@@ -203,7 +211,6 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
                 message,
                 isHi ? 'दैनिक राशिफल WhatsApp पर शेयर करें' : 'Share Daily Horoscope on WhatsApp'
               );
-              setIsSharing(false);
               return;
             } catch {
               // fallback
@@ -218,7 +225,6 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
                 message,
                 title: isHi ? 'दैनिक राशिफल' : 'Daily Horoscope',
               });
-              setIsSharing(false);
               return;
             } catch {
               // fallback
@@ -246,7 +252,9 @@ export const DailyRashiCard: React.FC<DailyRashiCardProps> = ({
       // ignore
     } finally {
       isSharingRef.current = false;
-      setIsSharing(false);
+      if (isMountedRef.current) {
+        setIsSharing(false);
+      }
     }
   };
 

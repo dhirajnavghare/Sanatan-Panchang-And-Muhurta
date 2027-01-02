@@ -515,7 +515,10 @@ export default function FestivalsScreen() {
     const monthIndex = parseInt(dateParts[1] || '1', 10) - 1;
     const monthNamesEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const monthNamesHi = ['जन', 'फ़र', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुलाई', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'];
-    const monthName = isHi ? monthNamesHi[monthIndex] : monthNamesEn[monthIndex];
+    const monthName =
+      monthIndex >= 0 && monthIndex < 12
+        ? isHi ? monthNamesHi[monthIndex] : monthNamesEn[monthIndex]
+        : '';
 
     return (
       <View
@@ -701,7 +704,7 @@ export default function FestivalsScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: theme.bg }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {fixedFilterHeader}
       <FlatList

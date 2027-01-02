@@ -29,6 +29,13 @@ function withOptionalHardwareFeatures(config) {
     }
 
     manifest['uses-feature'] = features;
+
+    // Preserve disabled Android Auto Backup across prebuild/EAS runs
+    const appEntry = manifest.application?.[0];
+    if (appEntry?.$) {
+      appEntry.$['android:allowBackup'] = 'false';
+    }
+
     return modConfig;
   });
 }

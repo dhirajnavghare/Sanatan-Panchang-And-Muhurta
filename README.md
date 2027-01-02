@@ -1,7 +1,7 @@
 # Sanatan (सनातन) — Vedic Panchang, Muhurta & Sadhana
 
 [![CI Status](https://github.com/dhirajnavghare/sanatan.cc.react.native/actions/workflows/ci.yml/badge.svg)](https://github.com/dhirajnavghare/sanatan.cc.react.native/actions/workflows/ci.yml)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict%20v5-blue.svg)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict%20v6-blue.svg)](https://www.typescriptlang.org/)
 [![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-black.svg)](https://docs.expo.dev/)
 [![License: Unlicense](https://img.shields.io/badge/license-Unlicense-green.svg)](https://unlicense.org/)
 [![Offline First](https://img.shields.io/badge/100%25-Offline--First-orange.svg)](#)
@@ -38,8 +38,11 @@ A 100% offline-first, mathematically authentic Vedic Panchang, Shubh Muhurta, Fe
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v18 or v20 LTS)
+- Node.js `>=22.13.0` (22 LTS, 24 LTS, or 26; see `engines.node` in `package.json`)
 - [Expo Go app](https://expo.dev/go) installed on your Android or iOS device, OR an Android Studio Emulator / iOS Simulator.
+
+### Environment Variables
+Copy `.env.example` to `.env` only if you want to override the optional Project Hub publishable key (`EXPO_PUBLIC_SANATAN_PROJECT_KEY`). Core Panchang, Muhurta, Festival, and Prayer features work with zero environment variables and zero network access.
 
 ### Installation
 ```bash
@@ -72,10 +75,13 @@ Every pull request is automatically verified by GitHub Actions. You can run all 
 ```bash
 npm run typecheck      # Strict TypeScript verification (tsc --noEmit)
 npm run lint:strict    # Zero-warning ESLint check
-npm run check:quality  # Config parity, tour integrity & secret-leak gate
-npm test               # Run all 39 Jest test suites (322 tests)
+npm run check:quality  # Config parity, tour integrity, secret & anti-cheat gate
+npm run audit:prod     # Production dependency vulnerability audit (high+)
+npx expo-doctor        # Expo SDK compatibility checks (20/20)
+npm test               # Run all 47 Jest test suites (399 tests)
+npm run test:ci        # CI mode with coverage thresholds
 npm run test:coverage  # Generate full code coverage breakdown
-npm run build:validate # Validate public Expo config & Android JS bundle export
+npm run build:validate # Validate Expo config & export Android + iOS JS bundles
 ```
 
 ---

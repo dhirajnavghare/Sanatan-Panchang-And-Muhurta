@@ -97,6 +97,15 @@ export default function PrayersScreen() {
     }, 2400);
   }, []);
 
+  const stopChanting = useCallback(() => {
+    if (chantTimerRef.current) {
+      clearInterval(chantTimerRef.current);
+      chantTimerRef.current = null;
+    }
+    setIsPlayingChant(false);
+    setActiveVerseIndex(null);
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       let mounted = true;
@@ -107,18 +116,10 @@ export default function PrayersScreen() {
         .catch(() => {});
       return () => {
         mounted = false;
+        stopChanting();
       };
-    }, [])
+    }, [stopChanting])
   );
-
-  const stopChanting = useCallback(() => {
-    if (chantTimerRef.current) {
-      clearInterval(chantTimerRef.current);
-      chantTimerRef.current = null;
-    }
-    setIsPlayingChant(false);
-    setActiveVerseIndex(null);
-  }, []);
 
   const handleToggleChant = () => {
     void triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
@@ -135,6 +136,11 @@ export default function PrayersScreen() {
     setActiveVerseIndex(currentIdx);
 
     const totalVerses = selectedPrayerRef.current.verses.length;
+    if (totalVerses === 0) {
+      setIsPlayingChant(false);
+      setActiveVerseIndex(null);
+      return;
+    }
     chantTimerRef.current = setInterval(() => {
       const liveTarget = targetLoopsRef.current;
       const liveProfile = userProfileRef.current;
@@ -1157,8 +1163,8 @@ const styles = StyleSheet.create({
     borderColor: '#e4e4e7',
   },
   loopBtnActive: {
-    backgroundColor: '#ea580c',
-    borderColor: '#c2410c',
+    backgroundColor: '#c2410c',
+    borderColor: '#9a3412',
   },
   loopBtnText: {
     fontSize: 13.5,
@@ -1180,11 +1186,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#ea580c',
+    backgroundColor: '#c2410c',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: Radius.md,
-    shadowColor: '#ea580c',
+    shadowColor: '#c2410c',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,

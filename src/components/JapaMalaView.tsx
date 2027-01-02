@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, Text, TouchableOpacity, Platform, useColorScheme } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { triggerHaptic, playTempleBell } from '@/src/services/sacredAudio';
@@ -26,21 +26,31 @@ export function JapaMalaView({
   const theme = getAppTheme(isDark);
   const reduceMotion = useReducedMotion();
   const [pulseAnim] = useState(() => new Animated.Value(1));
+  const pulseAnimRef = useRef<Animated.CompositeAnimation | null>(null);
   const beadCountRef = useRef<number>(0);
   const [currentBead, setCurrentBead] = useState<number>(0);
   const [completedMalas, setCompletedMalas] = useState<number>(0);
   const [targetMalas, setTargetMalas] = useState<number>(1);
   const [milestoneMsg, setMilestoneMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    return () => {
+      pulseAnimRef.current?.stop();
+    };
+  }, []);
+
   const runBeadPulse = () => {
     if (reduceMotion) return;
+    pulseAnimRef.current?.stop();
     pulseAnim.setValue(0.95);
-    Animated.spring(pulseAnim, {
+    const anim = Animated.spring(pulseAnim, {
       toValue: 1,
       useNativeDriver: true,
       speed: 45,
       bounciness: 6,
-    }).start();
+    });
+    pulseAnimRef.current = anim;
+    anim.start();
   };
 
   const handleBeadClick = () => {

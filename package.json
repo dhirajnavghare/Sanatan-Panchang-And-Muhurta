@@ -1,8 +1,11 @@
 {
   "name": "sanatan.cc.react.native",
-  "version": "1.0.10",
+  "version": "1.0.12",
   "license": "Unlicense",
   "main": "expo-router/entry",
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0"
+  },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -57,8 +60,9 @@
     "lint": "expo lint",
     "lint:strict": "eslint . --max-warnings=0",
     "check:quality": "node scripts/check-project-quality.js",
-    "build:validate": "rm -rf .tmp-export && npx expo config --type public --json > /dev/null && npx expo export --platform android --output-dir .tmp-export && rm -rf .tmp-export",
-    "quality": "npm run typecheck && npm run lint:strict && npm run check:quality && npm run test:ci && npm run build:validate"
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
+    "build:validate": "rm -rf .tmp-export && npx expo config --type public --json > /dev/null && npx expo export --platform android --output-dir .tmp-export/android && npx expo export --platform ios --output-dir .tmp-export/ios && rm -rf .tmp-export",
+    "quality": "npm run typecheck && npm run lint:strict && npm run check:quality && npm run audit:prod && npx expo-doctor && npm run test:ci && npm run build:validate"
   },
   "overrides": {
     "parse5": "^8.1.1",

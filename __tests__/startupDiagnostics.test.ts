@@ -1,6 +1,11 @@
 import { runStartupDiagnostics, getLastDiagnosticReport } from '../src/services/startupDiagnostics';
+import * as dayplannerModule from '../src/services/dayplanner';
 
 describe('Startup Diagnostics & Automated Invariant Tests', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('should run complete diagnostic suite and return a HEALTHY status', async () => {
     const report = await runStartupDiagnostics();
 
@@ -40,5 +45,21 @@ describe('Startup Diagnostics & Automated Invariant Tests', () => {
       expect(res.passed).toBe(true);
       expect(res.error).toBeUndefined();
     }
+  });
+
+  it('should report DEGRADED status and capture error message when a suite check throws', async () => {
+    const spy = jest.spyOn(dayplannerModule, 'getLiveCosmicStatus').mockImplementation(() => {
+      throw new Error('simulated cosmic status failure');
+    });
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    const report = await runStartupDiagnostics();
+    expect(spy).toHaveBeenCalled();
+    expect(report.status).toBe('DEGRADED');
+    expect(report.failedTests).toBe(1);
+    const failed = report.results.find((r) => !r.passed);
+    expect(failed?.suiteName).toBe('Day Planner Engine');
+    expect(failed?.error).toContain('simulated cosmic status failure');
   });
 });

@@ -8,9 +8,9 @@ import {
   ScrollView,
   useColorScheme,
   useWindowDimensions,
-  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTour } from '../services/appTourContext';
 import { useLanguage } from '../core/i18n/LanguageContext';
 import { CONTEXTUAL_HELP_TOPICS } from '../constants/tourSteps';
@@ -30,6 +30,7 @@ export const ContextualHelpModal: React.FC = () => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const theme = getAppTheme(isDark);
+  const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
 
   if (!isHelpModalVisible || !activeHelpTopicId) {
@@ -58,7 +59,13 @@ export const ContextualHelpModal: React.FC = () => {
       testID="contextual-help-modal"
     >
       <View style={styles.modalOverlay}>
-        <View style={[styles.sheetContainer, isDark && styles.sheetContainerDark]}>
+        <View
+          style={[
+            styles.sheetContainer,
+            isDark && styles.sheetContainerDark,
+            { paddingBottom: Math.max(24, insets.bottom + 16) },
+          ]}
+        >
           {/* Header Row */}
           <View style={[styles.sheetHeader, isDark && { borderBottomColor: theme.border }]}>
             <View style={styles.sheetHeaderTitleGroup}>
@@ -190,8 +197,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Radius.xl,
     paddingTop: Spacing.md,
     paddingHorizontal: Spacing.md,
-    paddingBottom: Platform.OS === 'ios' ? 36 : 20,
-    maxHeight: '80%',
+    paddingBottom: 24,
+    maxHeight: '85%',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.15,
@@ -244,7 +251,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   sheetScrollView: {
-    maxHeight: '55%',
+    flexShrink: 1,
   },
   sheetScrollContent: {
     paddingVertical: 8,

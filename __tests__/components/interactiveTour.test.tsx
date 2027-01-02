@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, act, cleanup, waitFor } from '@testing-library/react-native';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, Text, TouchableOpacity, View } from 'react-native';
 import { LanguageProvider } from '@/src/core/i18n/LanguageContext';
 import { TourProvider, useTour } from '@/src/services/appTourContext';
@@ -247,31 +247,23 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       expect(screen.getByTestId('current-step-index').props.children).toBe(0);
 
       // Start tour
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       expect(screen.getByTestId('tour-active-status').props.children).toBe('ACTIVE');
       expect(screen.getByTestId('current-step-index').props.children).toBe(0);
 
       // Next step
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-next-step'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-next-step'));
 
       expect(screen.getByTestId('current-step-index').props.children).toBe(1);
 
       // Previous step
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-prev-step'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-prev-step'));
 
       expect(screen.getByTestId('current-step-index').props.children).toBe(0);
 
       // Confirm exit
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-confirm-exit'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-confirm-exit'));
 
       expect(screen.getByTestId('tour-active-status').props.children).toBe('INACTIVE');
     });
@@ -279,15 +271,11 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
     it('allows 1-tap jumping directly to any step via goToStep', async () => {
       await renderWithProviders(<TestConsumer />);
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
       expect(screen.getByTestId('current-step-index').props.children).toBe(0);
 
       // Jump directly to step 17 (Muhurta Finder section)
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-goto-step-17'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-goto-step-17'));
       expect(screen.getByTestId('current-step-index').props.children).toBe(17);
     });
 
@@ -297,9 +285,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       await renderWithProviders(<TestConsumer />);
 
       // Start tour at step 0 (tab: '/(tabs)')
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       expect(navigateSpy).toHaveBeenCalledWith('/(tabs)');
     });
@@ -321,9 +307,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       );
 
       // Activate tour
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       expect(screen.getByTestId('interactive-tour-overlay')).toBeTruthy();
       expect(screen.getByTestId('tour-spotlight-box')).toBeTruthy();
@@ -336,9 +320,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       expect(screen.getByTestId('tour-interactive-back-btn').props.accessibilityState?.disabled).toBe(true);
 
       // Advance to step 1
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
 
       // Now back button is enabled
       expect(screen.getByTestId('tour-interactive-back-btn').props.accessibilityState?.disabled).toBe(false);
@@ -352,9 +334,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
         </>
       );
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       // Verify section chips are rendered
       expect(screen.getByTestId('tour-section-chip-dinacharya')).toBeTruthy();
@@ -366,9 +346,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       expect(screen.getByTestId('tour-section-chip-settings')).toBeTruthy();
 
       // Tap on Muhurta chip to jump to Muhurta section (step 17)
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-section-chip-muhurta'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-section-chip-muhurta'));
 
       expect(screen.getByTestId('current-step-index').props.children).toBe(17);
     });
@@ -381,9 +359,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
         </>
       );
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       const interactiveTarget = screen.getByTestId('tour-spotlight-interactive-target');
       expect(interactiveTarget).toBeTruthy();
@@ -395,9 +371,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       expect(cardTryBtn).toBeTruthy();
 
       // Tap card's Try-This button: collapses tour overlay and enters Try Mode
-      await act(async () => {
-        fireEvent.press(cardTryBtn);
-      });
+      await fireEvent.press(cardTryBtn);
 
       // Micro-toast confirmation appears
       expect(screen.getByTestId('tour-try-success-toast')).toBeTruthy();
@@ -413,23 +387,17 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       expect(reopenBtn).toBeTruthy();
 
       // Tap reopen to restore the explanation card
-      await act(async () => {
-        fireEvent.press(reopenBtn);
-      });
+      await fireEvent.press(reopenBtn);
 
       expect(screen.getByTestId('tour-step-card')).toBeTruthy();
 
       // Tap spotlight target directly to re-enter Try Mode
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-spotlight-interactive-target'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-spotlight-interactive-target'));
 
       expect(screen.getByTestId('tour-continue-btn')).toBeTruthy();
 
       // Tap Continue Tour button -> advances to next step (step index 1)
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-continue-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-continue-btn'));
 
       expect(screen.getByTestId('tour-step-card')).toBeTruthy();
       expect(screen.getAllByText('१-टैप में भाषा बदलें (EN / हिं)').length).toBeGreaterThanOrEqual(1);
@@ -443,25 +411,19 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
         </>
       );
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       const guideCard = screen.getByTestId('tour-step-card');
 
       // Swipe Left (dx = -60): Next step
-      await act(async () => {
-        fireEvent(guideCard, 'touchStart', { nativeEvent: { pageX: 200, pageY: 500 } });
-        fireEvent(guideCard, 'touchEnd', { nativeEvent: { pageX: 140, pageY: 502 } });
-      });
+      await fireEvent(guideCard, 'touchStart', { nativeEvent: { pageX: 200, pageY: 500 } });
+      await fireEvent(guideCard, 'touchEnd', { nativeEvent: { pageX: 140, pageY: 502 } });
 
       expect(screen.getByTestId('current-step-index').props.children).toBe(1);
 
       // Swipe Right (dx = +60): Prev step
-      await act(async () => {
-        fireEvent(guideCard, 'touchStart', { nativeEvent: { pageX: 100, pageY: 500 } });
-        fireEvent(guideCard, 'touchEnd', { nativeEvent: { pageX: 160, pageY: 502 } });
-      });
+      await fireEvent(guideCard, 'touchStart', { nativeEvent: { pageX: 100, pageY: 500 } });
+      await fireEvent(guideCard, 'touchEnd', { nativeEvent: { pageX: 160, pageY: 502 } });
 
       expect(screen.getByTestId('current-step-index').props.children).toBe(0);
     });
@@ -474,22 +436,16 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
         </>
       );
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       // Jump to step 34 (final step across all 7 tabs)
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-goto-step-34'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-goto-step-34'));
 
       expect(screen.getByTestId('current-step-index').props.children).toBe(34);
       expect(screen.getByTestId('tour-interactive-finish-btn')).toBeTruthy();
 
       // Finish the tour
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-finish-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-interactive-finish-btn'));
 
       // Celebration modal is displayed
       expect(screen.getByTestId('tour-celebration-finish-btn')).toBeTruthy();
@@ -499,9 +455,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       expect(screen.getByText('सेटिंग्स में कभी भी "पुनः टूर देखें" उपलब्ध है')).toBeTruthy();
 
       // Tap start using app button
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-celebration-finish-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-celebration-finish-btn'));
 
       expect(screen.queryByTestId('tour-celebration-finish-btn')).toBeNull();
     });
@@ -514,43 +468,29 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
         </>
       );
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       // Advance to step 2 so midway exit safeguard activates
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
-      });
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
+      await fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
 
       // Press Skip
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-skip-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-interactive-skip-btn'));
 
       expect(screen.getByTestId('tour-exit-confirm-dialog')).toBeTruthy();
       expect(screen.getByTestId('tour-exit-cancel-btn')).toBeTruthy();
       expect(screen.getByTestId('tour-exit-confirm-btn')).toBeTruthy();
 
       // Cancel exit / continue tour
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-exit-cancel-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-exit-cancel-btn'));
 
       expect(screen.queryByTestId('tour-exit-confirm-dialog')).toBeNull();
       expect(screen.getByTestId('interactive-tour-overlay')).toBeTruthy();
 
       // Press Skip again and confirm exit
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-skip-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-interactive-skip-btn'));
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-exit-confirm-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-exit-confirm-btn'));
 
       expect(screen.queryByTestId('interactive-tour-overlay')).toBeNull();
     });
@@ -564,43 +504,31 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       );
 
       // Start tour
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
 
       // Jump to Community section (final section: steps 30..31)
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-section-chip-community'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-section-chip-community'));
 
       // Advance to step 31 (final step 32)
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
 
       // Verify on final step: finish button is shown on guide card
       expect(screen.getByTestId('tour-interactive-finish-btn')).toBeTruthy();
 
       // Enter Try Mode on the final step
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-try-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-interactive-try-btn'));
 
       const continueBtn = screen.getByTestId('tour-continue-btn');
       expect(continueBtn).toBeTruthy();
 
       // Tap finish from Try Mode
-      await act(async () => {
-        fireEvent.press(continueBtn);
-      });
+      await fireEvent.press(continueBtn);
 
       // Celebration completion card is displayed!
       expect(screen.getByTestId('tour-celebration-finish-btn')).toBeTruthy();
 
       // Finish celebration
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-celebration-finish-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('tour-celebration-finish-btn'));
 
       expect(screen.queryByTestId('tour-celebration-finish-btn')).toBeNull();
     });
@@ -623,18 +551,14 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       );
 
       // Open Help for Dinacharya
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-open-help'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-open-help'));
 
       expect(screen.getByTestId('contextual-help-modal')).toBeTruthy();
       expect(screen.getByTestId('contextual-help-close-btn')).toBeTruthy();
       expect(screen.getByTestId('contextual-help-full-tour-btn')).toBeTruthy();
 
       // Press Launch Full Tour from Help Modal
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('contextual-help-full-tour-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('contextual-help-full-tour-btn'));
 
       // Help modal should close, and interactive tour overlay should become visible
       expect(screen.queryByTestId('contextual-help-modal')).toBeNull();
@@ -650,16 +574,12 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
         </>
       );
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-open-help'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-open-help'));
 
       const sectionBtn = screen.getByTestId('contextual-help-section-tour-btn');
       expect(sectionBtn).toBeTruthy();
 
-      await act(async () => {
-        fireEvent.press(sectionBtn);
-      });
+      await fireEvent.press(sectionBtn);
 
       expect(screen.queryByTestId('contextual-help-modal')).toBeNull();
       expect(screen.getByTestId('interactive-tour-overlay')).toBeTruthy();
@@ -672,9 +592,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
       await saveTourProgressStep(19);
       await renderWithProviders(<TestConsumer />);
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-resume-tour'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-resume-tour'));
 
       expect(screen.getByTestId('tour-active-status').props.children).toBe('ACTIVE');
       expect(screen.getByTestId('current-step-index').props.children).toBe(19);
@@ -696,9 +614,7 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
         </>
       );
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-whats-new'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-whats-new'));
 
       expect(screen.getByTestId('current-step-index').props.children).toBe(33);
       expect(await markTourSectionCompleted('community')).toContain('community');
@@ -715,19 +631,11 @@ describe('Interactive Guided App Tour & Contextual Help Tests', () => {
         </>
       );
 
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-set-denied-location'));
-      });
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('btn-start-tour'));
-      });
-      await act(async () => {
-        // Step 27 (index 27) is step-settings-location-cal with conditionType: 'location_permission'
-        fireEvent.press(screen.getByTestId('tour-section-chip-settings'));
-      });
-      await act(async () => {
-        fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
-      });
+      await fireEvent.press(screen.getByTestId('btn-set-denied-location'));
+      await fireEvent.press(screen.getByTestId('btn-start-tour'));
+      // Step 27 (index 27) is step-settings-location-cal with conditionType: 'location_permission'
+      await fireEvent.press(screen.getByTestId('tour-section-chip-settings'));
+      await fireEvent.press(screen.getByTestId('tour-interactive-next-btn'));
 
       const insightBox = screen.getByTestId('tour-state-insight-box');
       expect(insightBox).toBeTruthy();

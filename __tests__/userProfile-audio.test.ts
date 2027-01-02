@@ -98,6 +98,7 @@ describe('User Profile, Sacred Audio & Notifications Tests', () => {
       });
 
       playTempleBell(0.9);
+      await new Promise((r) => setTimeout(r, 0));
       expect(mockPlayer.play).not.toHaveBeenCalled();
 
       mockPlayer.isLoaded = true;
@@ -111,6 +112,17 @@ describe('User Profile, Sacred Audio & Notifications Tests', () => {
       await new Promise((r) => setTimeout(r, 10));
       expect(mockPlayer.seekTo).toHaveBeenCalledWith(0);
       expect(mockPlayer.play).toHaveBeenCalledTimes(2);
+
+      // Simulate Android Media3 STATE_ENDED where isLoaded becomes false again after having loaded once
+      mockPlayer.seekTo.mockClear();
+      mockPlayer.isLoaded = false;
+      mockPlayer.currentTime = 0;
+      mockPlayer.playing = false;
+      playTempleBell(0.9);
+      playShankhNaad(0.9);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(mockPlayer.seekTo).toHaveBeenCalledWith(0);
+      expect(mockPlayer.play).toHaveBeenCalledTimes(4);
 
       // Clean up mockPlayer extra fields
       delete mockPlayer.isLoaded;

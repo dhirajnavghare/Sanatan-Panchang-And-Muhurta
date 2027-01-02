@@ -97,14 +97,10 @@ export default function CommunityScreen() {
 
   // Contributors State
   const [contributors, setContributors] = useState<ContributorItem[]>([]);
-  const { activeContributors, futureContributors } = useMemo(() => {
-    const sorted = sortContributorsByContribution(contributors);
-    return {
-      activeContributors: sorted.filter((c) => getContributionTotal(c) > 0),
-      futureContributors: sorted.filter((c) => getContributionTotal(c) === 0),
-    };
-  }, [contributors]);
-  const [totalContributors, setTotalContributors] = useState<number>(0);
+  const activeContributors = useMemo(
+    () => sortContributorsByContribution(contributors).filter((c) => getContributionTotal(c) > 0),
+    [contributors]
+  );
   const [isContributorsLoading, setIsContributorsLoading] = useState(true);
   const [contributorsError, setContributorsError] = useState<string | null>(null);
   const [failedAvatars, setFailedAvatars] = useState<Record<number, boolean>>({});
@@ -162,6 +158,7 @@ export default function CommunityScreen() {
   );
 
   const formatApiErrorRef = useRef(formatApiError);
+  const hapticsEnabledRef = useRef(true);
   const isMountedRef = useRef(true);
   const changelogReqIdRef = useRef(0);
   const contributorsReqIdRef = useRef(0);
@@ -189,6 +186,7 @@ export default function CommunityScreen() {
     loadUserProfile()
       .then((prof) => {
         if (!mounted) return;
+        hapticsEnabledRef.current = prof?.hapticsEnabled ?? true;
         if (prof?.name && prof.name !== 'साधक' && prof.name !== 'Sadhak' && prof.name !== 'Sadhaka') {
           setFeedbackName((prev) => prev || prof.name);
           setIssueName((prev) => prev || prof.name);
@@ -231,7 +229,6 @@ export default function CommunityScreen() {
       const res = await fetchPublicContributors();
       if (!isMountedRef.current || reqId !== contributorsReqIdRef.current) return;
       setContributors(res.contributors || []);
-      setTotalContributors(res.total_contributors || (res.contributors ? res.contributors.length : 0));
     } catch (err: unknown) {
       if (!isMountedRef.current || reqId !== contributorsReqIdRef.current) return;
       setContributorsError(
@@ -246,9 +243,10 @@ export default function CommunityScreen() {
 
   // Fetch once on mount so language switches or tab revisits preserve fetched data cleanly
   useEffect(() => {
+    const controller = new AbortController();
     const chReqId = ++changelogReqIdRef.current;
     const coReqId = ++contributorsReqIdRef.current;
-    fetchPublicChangelog()
+    fetchPublicChangelog(controller.signal)
       .then((res) => {
         if (!isMountedRef.current || chReqId !== changelogReqIdRef.current) return;
         setChangelog(res.changelog || []);
@@ -256,35 +254,37 @@ export default function CommunityScreen() {
         setChangelogError(null);
       })
       .catch((err: unknown) => {
-        if (!isMountedRef.current || chReqId !== changelogReqIdRef.current) return;
+        if (controller.signal.aborted || !isMountedRef.current || chReqId !== changelogReqIdRef.current) return;
         setChangelogError(
           formatApiErrorRef.current(err, 'Failed to load releases', 'रिलीज़ इतिहास लोड नहीं हो सका।')
         );
       })
       .finally(() => {
-        if (isMountedRef.current && chReqId === changelogReqIdRef.current) {
+        if (!controller.signal.aborted && isMountedRef.current && chReqId === changelogReqIdRef.current) {
           setIsChangelogLoading(false);
         }
       });
 
-    fetchPublicContributors()
+    fetchPublicContributors(controller.signal)
       .then((res) => {
         if (!isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
         setContributors(res.contributors || []);
-        setTotalContributors(res.total_contributors || (res.contributors ? res.contributors.length : 0));
         setContributorsError(null);
       })
       .catch((err: unknown) => {
-        if (!isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
+        if (controller.signal.aborted || !isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
         setContributorsError(
           formatApiErrorRef.current(err, 'Failed to load contributors', 'योगदानकर्ता विवरण लोड नहीं हो सका।')
         );
       })
       .finally(() => {
-        if (isMountedRef.current && coReqId === contributorsReqIdRef.current) {
+        if (!controller.signal.aborted && isMountedRef.current && coReqId === contributorsReqIdRef.current) {
           setIsContributorsLoading(false);
         }
       });
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   const onRefresh = async () => {
@@ -296,7 +296,7 @@ export default function CommunityScreen() {
   };
 
   const handleTabChange = (seg: TabSegment) => {
-    triggerHaptic('tap', true).catch(() => {});
+    triggerHaptic('tap', hapticsEnabledRef.current).catch(() => {});
     if (isInteractiveTourActive && currentTourStep?.id) {
       setManualSegmentStepId(currentTourStep.id);
     }
@@ -331,7 +331,7 @@ export default function CommunityScreen() {
 
     try {
       setIsFeedbackSubmitting(true);
-      await triggerHaptic('tap', true).catch(() => {});
+      await triggerHaptic('tap', hapticsEnabledRef.current).catch(() => {});
       const res = await submitUserFeedback({
         rating: feedbackRating,
         category: feedbackCategory,
@@ -396,7 +396,7 @@ export default function CommunityScreen() {
 
     try {
       setIsIssueSubmitting(true);
-      await triggerHaptic('tap', true).catch(() => {});
+      await triggerHaptic('tap', hapticsEnabledRef.current).catch(() => {});
       const platformUrl =
         Platform.OS === 'ios'
           ? 'ios-app://cc.sanatan.app/community'
@@ -481,7 +481,7 @@ export default function CommunityScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
         ref={scrollRef}
@@ -556,12 +556,20 @@ export default function CommunityScreen() {
           onContentSizeChange={onHorizontalContentSizeChange}
           scrollEventThrottle={16}
         >
-          {[
-            { id: 'changelog', icon: 'git-commit-outline', labelHi: 'अपडेट्स', labelEn: 'Changelog', badge: releaseCount },
-            { id: 'contributors', icon: 'people-outline', labelHi: 'टीम', labelEn: 'Contributors', badge: totalContributors },
-            { id: 'feedback', icon: 'chatbubbles-outline', labelHi: 'प्रतिक्रिया', labelEn: 'Feedback' },
-            { id: 'issues', icon: 'bug-outline', labelHi: 'समस्या', labelEn: 'Report Bug' },
-          ].map((tab) => {
+          {(
+            [
+              { id: 'changelog', icon: 'git-commit-outline', labelHi: 'अपडेट्स', labelEn: 'Changelog', badge: releaseCount },
+              { id: 'contributors', icon: 'people-outline', labelHi: 'टीम', labelEn: 'Contributors', badge: activeContributors.length },
+              { id: 'feedback', icon: 'chatbubbles-outline', labelHi: 'प्रतिक्रिया', labelEn: 'Feedback' },
+              { id: 'issues', icon: 'bug-outline', labelHi: 'समस्या', labelEn: 'Report Bug' },
+            ] as {
+              id: TabSegment;
+              icon: keyof typeof Ionicons.glyphMap;
+              labelHi: string;
+              labelEn: string;
+              badge?: number;
+            }[]
+          ).map((tab) => {
             const isActive = effectiveSegment === tab.id;
             const chipNode = (
               <TouchableOpacity
@@ -576,10 +584,10 @@ export default function CommunityScreen() {
                   isDark ? styles.segmentChipDark : styles.segmentChipLight,
                   isActive && styles.segmentChipActive,
                 ]}
-                onPress={() => handleTabChange(tab.id as TabSegment)}
+                onPress={() => handleTabChange(tab.id)}
               >
                 <Ionicons
-                  name={tab.icon as any}
+                  name={tab.icon}
                   size={17}
                   color={isActive ? '#ffffff' : (isDark ? theme.textSecondary : '#52525b')}
                 />
@@ -670,7 +678,7 @@ export default function CommunityScreen() {
                 description={isHi ? 'कोई रिलीज़ विवरण उपलब्ध नहीं है।' : 'No changelog records found.'}
               />
             ) : (
-              changelog.map((item, idx) => (
+              changelog.map((item) => (
                 <View key={item.id} style={[styles.releaseCard, dynamicStyles.card]}>
                   <View style={styles.releaseCardHeader}>
                     <View style={styles.releaseTag}>
@@ -711,8 +719,8 @@ export default function CommunityScreen() {
                 </Text>
                 <Text style={[styles.sectionSub, dynamicStyles.textSecondary]}>
                   {isHi
-                    ? `कुल ${totalContributors} सक्रिय डेवलपर, परीक्षक व टीम सदस्य`
-                    : `${totalContributors} core members, testers & engineers`}
+                    ? `कुल ${activeContributors.length} सक्रिय डेवलपर, परीक्षक व टीम सदस्य`
+                    : `${activeContributors.length} active members, testers & engineers`}
                 </Text>
               </View>
               <TouchableOpacity
@@ -751,16 +759,16 @@ export default function CommunityScreen() {
                 actionTestID="contributors-retry-btn"
                 onAction={loadContributors}
               />
-            ) : contributors.length === 0 ? (
+            ) : activeContributors.length === 0 ? (
               <ScreenStateView
                 testID="contributors-empty-state"
                 tone="empty"
                 iconName="people-outline"
-                title={isHi ? 'कोई योगदानकर्ता विवरण उपलब्ध नहीं' : 'No Contributors Listed Yet'}
+                title={isHi ? 'कोई सक्रिय योगदानकर्ता नहीं' : 'No Active Contributors Yet'}
                 description={
                   isHi
-                    ? 'अभी कोई टीम सदस्य सूचीबद्ध नहीं है।'
-                    : 'No contributor records are available right now.'
+                    ? 'अभी कोई सक्रिय टीम सदस्य सूचीबद्ध नहीं है।'
+                    : 'No active contributor records are available right now.'
                 }
               />
             ) : (() => {
@@ -844,16 +852,16 @@ export default function CommunityScreen() {
                               {isHi ? 'स्टोरी पॉइंट्स' : 'Story Pts'}
                             </Text>
                           </View>
-                          <View style={styles.contribStatItem}>
-                            <Text style={[styles.contribStatNumber, { color: Palette.success }]}>
-                              {c.contributions?.issues_resolved ?? 0}
-                            </Text>
-                            <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
-                              {isHi ? 'समस्या हल' : 'Resolved'}
-                            </Text>
-                          </View>
                         </>
                       )}
+                      <View style={styles.contribStatItem}>
+                        <Text style={[styles.contribStatNumber, { color: Palette.success }]}>
+                          {c.contributions?.issues_resolved ?? 0}
+                        </Text>
+                        <Text style={[styles.contribStatLabel, dynamicStyles.textSecondary]}>
+                          {isHi ? 'समस्या हल' : 'Resolved'}
+                        </Text>
+                      </View>
                       <View style={styles.contribStatItem}>
                         <Text style={[styles.contribStatNumber, { color: '#8b5cf6' }]}>
                           {c.contributions?.issues_reported ?? 0}
@@ -867,35 +875,7 @@ export default function CommunityScreen() {
                 );
               };
 
-              return (
-                <>
-                  {activeContributors.map(renderContributorCard)}
-                  {futureContributors.length > 0 && (
-                    <View
-                      testID="future-contributors-section"
-                      style={[
-                        styles.futureContributorsSection,
-                        { borderTopColor: isDark ? theme.border : '#e4e4e7' },
-                      ]}
-                    >
-                      <View style={styles.futureContributorsHeader}>
-                        <Text
-                          testID="future-contributors-heading"
-                          style={[styles.sectionHeading, dynamicStyles.textPrimary]}
-                        >
-                          {isHi ? 'भावी योगदानकर्ता' : 'Future Contributors'}
-                        </Text>
-                        <Text style={[styles.sectionSub, dynamicStyles.textSecondary]}>
-                          {isHi
-                            ? 'आगामी योगदान हेतु जुड़े हुए टीम सदस्य'
-                            : 'Team members onboarded for upcoming contributions'}
-                        </Text>
-                      </View>
-                      {futureContributors.map(renderContributorCard)}
-                    </View>
-                  )}
-                </>
-              );
+              return <>{activeContributors.map(renderContributorCard)}</>;
             })()}
           </View>
         )}
@@ -1149,10 +1129,10 @@ export default function CommunityScreen() {
                 </Text>
                 <View style={styles.chipsRow}>
                   {[
-                    { id: 'low', labelHi: '🟢 निम्न', labelEn: '🟢 Low', color: '#10b981' },
-                    { id: 'medium', labelHi: '🔵 मध्यम', labelEn: '🔵 Medium', color: '#0284c7' },
-                    { id: 'high', labelHi: '🟠 उच्च', labelEn: '🟠 High', color: '#f59e0b' },
-                    { id: 'critical', labelHi: '🔴 गम्भीर', labelEn: '🔴 Critical', color: '#ef4444' },
+                    { id: 'low', labelHi: '🟢 निम्न', labelEn: '🟢 Low', color: '#047857' },
+                    { id: 'medium', labelHi: '🔵 मध्यम', labelEn: '🔵 Medium', color: '#0369a1' },
+                    { id: 'high', labelHi: '🟠 उच्च', labelEn: '🟠 High', color: '#b45309' },
+                    { id: 'critical', labelHi: '🔴 गम्भीर', labelEn: '🔴 Critical', color: '#b91c1c' },
                   ].map((s) => {
                     const isSelected = issueSeverity === s.id;
                     return (
@@ -1639,15 +1619,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     marginTop: 3,
     fontWeight: '600',
-  },
-  futureContributorsSection: {
-    marginTop: Spacing.md,
-    paddingTop: Spacing.lg,
-    borderTopWidth: 1,
-    gap: Spacing.md,
-  },
-  futureContributorsHeader: {
-    gap: 2,
   },
   formCard: {
     borderRadius: Radius.xl,

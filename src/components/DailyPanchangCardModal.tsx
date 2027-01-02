@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -50,9 +50,17 @@ export function DailyPanchangCardModal({
 }: DailyPanchangCardModalProps) {
   const langCtx = useOptionalLanguage();
   const isHi = isHiProp ?? (langCtx?.language ?? 'hi') === 'hi';
-  const cardRef = useRef<any>(null);
+  const cardRef = useRef<React.ComponentRef<typeof View>>(null);
   const isSharingRef = useRef(false);
+  const isMountedRef = useRef(true);
   const [isSharing, setIsSharing] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   const isDark = useColorScheme() === 'dark';
   const theme = getAppTheme(isDark);
   const insets = useSafeAreaInsets();
@@ -203,7 +211,9 @@ export function DailyPanchangCardModal({
       // ignore
     } finally {
       isSharingRef.current = false;
-      setIsSharing(false);
+      if (isMountedRef.current) {
+        setIsSharing(false);
+      }
     }
   };
 

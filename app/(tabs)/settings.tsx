@@ -449,6 +449,8 @@ export default function SettingsScreen() {
   const handleOpenFeedback = async (url: string) => {
     await triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
     try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'mailto:') return;
       await Linking.openURL(url);
     } catch {
       // Non-blocking fallback
@@ -1171,8 +1173,8 @@ export default function SettingsScreen() {
         </Text>
         <Text style={[styles.aboutVersion, isDark && { color: theme.textSubtle }]}>
           {isHi
-            ? `संस्करण ${Constants.expoConfig?.version ?? '1.0.10'} • पूर्णतः निःशुल्क धर्म सेवा`
-            : `Version ${Constants.expoConfig?.version ?? '1.0.10'} • 100% Free Dharma`}
+            ? `संस्करण ${Constants.expoConfig?.version ?? '1.0.12'} • पूर्णतः निःशुल्क धर्म सेवा`
+            : `Version ${Constants.expoConfig?.version ?? '1.0.12'} • 100% Free Dharma`}
         </Text>
       </View>
 

@@ -101,22 +101,16 @@ describe('Festivals Screen - Comprehensive UI & Clicks Tests', () => {
   it('should expand and collapse festival significance and rituals when expand row is tapped', async () => {
     await renderScreen();
 
-    const expandButtons = screen.queryAllByTestId(/^fest-expand-/);
-    if (expandButtons.length > 0) {
-      await act(async () => {
-        fireEvent.press(expandButtons[0]);
-      });
+    const expandButtons = await screen.findAllByTestId(/^fest-expand-/);
+    expect(expandButtons.length).toBeGreaterThan(0);
 
-      // Verify expanded shastric details are visible
-      expect(
-        screen.queryByText(/शास्त्रीय माहात्म्य|Scriptural Significance/i) ||
-        screen.queryByText(/पूजा विधान|Rituals/i)
-      ).toBeTruthy();
+    await fireEvent.press(expandButtons[0]);
+    expect(
+      screen.queryByText(/शास्त्रीय माहात्म्य|Scriptural Significance/i) ||
+      screen.queryByText(/पूजा विधान|Rituals/i)
+    ).toBeTruthy();
 
-      // Collapse
-      await act(async () => {
-        fireEvent.press(expandButtons[0]);
-      });
-    }
+    await fireEvent.press(expandButtons[0]);
+    expect(expandButtons[0].props.accessibilityState?.expanded).toBe(false);
   });
 });

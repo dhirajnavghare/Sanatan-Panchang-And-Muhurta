@@ -161,9 +161,9 @@ export default function MuhurtaScreen() {
     setSuitabilityFilter(s);
   };
 
-  const toggleExpand = (dateStr: string) => {
+  const toggleExpand = useCallback((dateStr: string) => {
     setExpandedDate((prev) => (prev === dateStr ? null : dateStr));
-  };
+  }, []);
 
   const activeCategoryMeta = useMemo(() => {
     return MUHURTA_CATEGORIES.find((c) => c.id === selectedCategory) || MUHURTA_CATEGORIES[0];
@@ -173,26 +173,29 @@ export default function MuhurtaScreen() {
     return calculatePanchang(new Date(), userLocation);
   }, [userLocation]);
 
-  const formatTime = (d: Date | string | null): string => {
-    if (!d) return '—';
-    const dateObj = typeof d === 'string' ? new Date(d) : d;
-    try {
-      return new Intl.DateTimeFormat('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-        timeZone: userLocation.timezone,
-      })
-        .format(dateObj)
-        .replace(/\u202f/g, ' ')
-        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
-    } catch {
-      return dateObj
-        .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        .replace(/\u202f/g, ' ')
-        .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
-    }
-  };
+  const formatTime = useCallback(
+    (d: Date | string | null): string => {
+      if (!d) return '—';
+      const dateObj = typeof d === 'string' ? new Date(d) : d;
+      try {
+        return new Intl.DateTimeFormat('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+          timeZone: userLocation.timezone,
+        })
+          .format(dateObj)
+          .replace(/\u202f/g, ' ')
+          .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
+      } catch {
+        return dateObj
+          .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          .replace(/\u202f/g, ' ')
+          .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
+      }
+    },
+    [userLocation.timezone]
+  );
 
   const listHeader = (
     <View>
@@ -445,7 +448,11 @@ export default function MuhurtaScreen() {
                 key={s}
                 testID={`suitability-pill-${s}`}
                 accessibilityRole="button"
-                accessibilityLabel={s}
+                accessibilityLabel={
+                  s === 'Optimal'
+                    ? isHi ? 'श्रेष्ठ मुहूर्त' : 'Best (Optimal)'
+                    : isHi ? 'उत्तम मुहूर्त' : 'Good'
+                }
                 accessibilityState={{ selected: suitabilityFilter === s }}
                 style={[
                   styles.segmentBtn,
@@ -522,7 +529,7 @@ export default function MuhurtaScreen() {
     />
   );
 
-  const renderEvaluationItem = ({ item }: { item: MuhurtaDayEvaluation }) => {
+  const renderEvaluationItem = useCallback(({ item }: { item: MuhurtaDayEvaluation }) => {
     const isOptimal = item.suitability === 'Optimal';
     const isExpanded = expandedDate === item.isoDate;
 
@@ -700,7 +707,7 @@ export default function MuhurtaScreen() {
         )}
       </View>
     );
-  };
+  }, [expandedDate, formatTime, isDark, isHi, theme, toggleExpand]);
 
   return (
     <FlatList

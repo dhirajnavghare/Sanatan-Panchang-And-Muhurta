@@ -117,13 +117,24 @@ function parsePng(buffer) {
 }
 
 function main() {
+  const strict = process.env.STRICT_VISUAL_PNG === '1';
   if (!fs.existsSync(APPROVED_DIR)) {
-    console.log('[visual-diff-png] No visual-baselines/approved directory yet. Skipping PNG check.');
+    const msg = '[visual-diff-png] No visual-baselines/approved directory yet. PNG diff check skipped (set STRICT_VISUAL_PNG=1 to fail).';
+    if (strict) {
+      console.error(`❌ ${msg}`);
+      process.exit(1);
+    }
+    console.warn(`⚠️ ${msg}`);
     process.exit(0);
   }
   const baselines = fs.readdirSync(APPROVED_DIR).filter((f) => f.endsWith('.png'));
   if (baselines.length === 0) {
-    console.log('[visual-diff-png] No PNG baselines present in visual-baselines/approved.');
+    const msg = '[visual-diff-png] No PNG baselines present in visual-baselines/approved. PNG diff check skipped (set STRICT_VISUAL_PNG=1 to fail).';
+    if (strict) {
+      console.error(`❌ ${msg}`);
+      process.exit(1);
+    }
+    console.warn(`⚠️ ${msg}`);
     process.exit(0);
   }
 

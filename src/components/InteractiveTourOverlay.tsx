@@ -13,6 +13,7 @@ import {
   Easing,
   BackHandler,
   Keyboard,
+  type GestureResponderEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -395,6 +396,8 @@ export const InteractiveTourOverlay: React.FC = () => {
   const lastVisitStepRef = useRef<string | null>(null);
   const hasTriedCurrentStep = triedStepIndex === currentStepIndex;
   const toastDismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastFadeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const isMountedRef = useRef(true);
 
   const activeTourTab = currentTourStep?.tab;
   const activeStepId = currentTourStep?.id;
@@ -450,10 +453,13 @@ export const InteractiveTourOverlay: React.FC = () => {
   ]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (toastDismissTimer.current) {
         clearTimeout(toastDismissTimer.current);
       }
+      toastFadeAnimRef.current?.stop();
     };
   }, []);
 
@@ -841,13 +847,19 @@ export const InteractiveTourOverlay: React.FC = () => {
     if (toastDismissTimer.current) {
       clearTimeout(toastDismissTimer.current);
     }
+    toastFadeAnimRef.current?.stop();
     toastDismissTimer.current = setTimeout(() => {
-      Animated.timing(toastOpacityAnim, {
+      if (!isMountedRef.current) return;
+      const anim = Animated.timing(toastOpacityAnim, {
         toValue: 0,
         duration: 500,
         useNativeDriver: true,
-      }).start(() => {
-        setTrySuccessToast(null);
+      });
+      toastFadeAnimRef.current = anim;
+      anim.start(({ finished }) => {
+        if (finished && isMountedRef.current) {
+          setTrySuccessToast(null);
+        }
       });
     }, 2000);
 
@@ -856,12 +868,12 @@ export const InteractiveTourOverlay: React.FC = () => {
   }, [currentTourStep, currentStepIndex, isHi, language, setLanguage, enterTryMode, toastOpacityAnim]);
 
   // Swipe gesture detection
-  const handleTouchStart = (e: any) => {
+  const handleTouchStart = (e: GestureResponderEvent) => {
     touchStartX.current = e.nativeEvent.pageX;
     touchStartY.current = e.nativeEvent.pageY;
   };
 
-  const handleTouchEnd = (e: any) => {
+  const handleTouchEnd = (e: GestureResponderEvent) => {
     const dx = e.nativeEvent.pageX - touchStartX.current;
     const dy = Math.abs(e.nativeEvent.pageY - touchStartY.current);
 
