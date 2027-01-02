@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Ionicons } from '@expo/vector-icons';
 
 export interface SadhanaHabit {
   id: string;
@@ -6,7 +7,7 @@ export interface SadhanaHabit {
   titleEn: string;
   descHi: string;
   descEn: string;
-  iconName: string;
+  iconName: keyof typeof Ionicons.glyphMap;
   timeContext: string;
   timeContextHi: string;
 }
@@ -108,7 +109,7 @@ export async function toggleHabitCompletion(
     const streak = await calculateAndUpdateStreak(dateKey, updated.length >= 3);
     return { completedIds: updated, streak };
   } catch {
-    const streak = await getSadhanaStreak();
+    const streak = await getSadhanaStreak(dateKey);
     return { completedIds: current, streak, failed: true };
   }
 }
@@ -143,8 +144,9 @@ async function calculateAndUpdateStreak(todayKey: string, todayQualified: boolea
     }
 
     if (todayQualified && lastActiveDate !== todayKey) {
-      // Never rewind or inflate streak when toggling older dates in the past
-      if (lastActiveDate && todayKey < lastActiveDate) {
+      const realTodayKey = getDateKey();
+      // Never rewind or inflate streak when toggling older past dates or future dates
+      if (todayKey > realTodayKey || (lastActiveDate && todayKey < lastActiveDate)) {
         return streak;
       }
 

@@ -1,6 +1,6 @@
 appId: cc.sanatan.app
 ---
-# End-to-End Flow 01: First-Time Onboarding Slides + Live 32-Step Guided Tour
+# End-to-End Flow 01: First-Time Onboarding Slides + Live 35-Target (8-Section) Guided Tour
 - clearState
 - launchApp
 - assertVisible:

@@ -47,12 +47,14 @@ export default function RootLayout() {
     return () => clearTimeout(timer);
   }, [loaded, error]);
 
-  // Automated System Health & Invariant Verification at Startup
+  // Automated System Health & Invariant Verification at Startup (dev builds only to keep prod startup fast)
   useEffect(() => {
     preloadSacredAudio();
-    runStartupDiagnostics().catch((err) => {
-      console.warn('[Sanatan Diagnostics] Diagnostics run failure:', err);
-    });
+    if (__DEV__) {
+      runStartupDiagnostics().catch((err) => {
+        console.warn('[Sanatan Diagnostics] Diagnostics run failure:', err);
+      });
+    }
   }, []);
 
   if (!loaded && !error && !timedOut) {

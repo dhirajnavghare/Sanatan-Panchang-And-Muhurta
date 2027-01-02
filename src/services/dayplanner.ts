@@ -119,15 +119,15 @@ export async function addTodoToSlot(
   }
 }
 
-export async function toggleTodoItem(
+export async function toggleTodoItemWithStatus(
   dateKey: string,
   slotId: string,
   todoId: string
-): Promise<DayPlansMap> {
+): Promise<{ plans: DayPlansMap; failed: boolean }> {
   const current = await getDayPlans(dateKey);
   try {
     const slotPlan = current[slotId];
-    if (!slotPlan || !slotPlan.todos) return current;
+    if (!slotPlan || !slotPlan.todos) return { plans: current, failed: false };
 
     slotPlan.todos = slotPlan.todos.map((t) =>
       t.id === todoId ? { ...t, isCompleted: !t.isCompleted } : t
@@ -139,21 +139,30 @@ export async function toggleTodoItem(
     current[slotId] = slotPlan;
 
     await AsyncStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(current));
-    return current;
+    return { plans: current, failed: false };
   } catch {
-    return await getDayPlans(dateKey);
+    return { plans: await getDayPlans(dateKey), failed: true };
   }
 }
 
-export async function deleteTodoItem(
+export async function toggleTodoItem(
   dateKey: string,
   slotId: string,
   todoId: string
 ): Promise<DayPlansMap> {
+  const { plans } = await toggleTodoItemWithStatus(dateKey, slotId, todoId);
+  return plans;
+}
+
+export async function deleteTodoItemWithStatus(
+  dateKey: string,
+  slotId: string,
+  todoId: string
+): Promise<{ plans: DayPlansMap; failed: boolean }> {
   const current = await getDayPlans(dateKey);
   try {
     const slotPlan = current[slotId];
-    if (!slotPlan || !slotPlan.todos) return current;
+    if (!slotPlan || !slotPlan.todos) return { plans: current, failed: false };
 
     slotPlan.todos = slotPlan.todos.filter((t) => t.id !== todoId);
     if (slotPlan.todos.length === 0) {
@@ -166,10 +175,19 @@ export async function deleteTodoItem(
     }
 
     await AsyncStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(current));
-    return current;
+    return { plans: current, failed: false };
   } catch {
-    return await getDayPlans(dateKey);
+    return { plans: await getDayPlans(dateKey), failed: true };
   }
+}
+
+export async function deleteTodoItem(
+  dateKey: string,
+  slotId: string,
+  todoId: string
+): Promise<DayPlansMap> {
+  const { plans } = await deleteTodoItemWithStatus(dateKey, slotId, todoId);
+  return plans;
 }
 
 export async function saveSlotPlan(

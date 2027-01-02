@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Language, Translations, TRANSLATIONS } from './translations';
 
@@ -39,32 +39,38 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const setLanguage = (lang: Language) => {
+  const setLanguage = useCallback((lang: Language) => {
     hasUserUpdatedLangRef.current = true;
     setLanguageState(lang);
     AsyncStorage.setItem('sanatan_language', lang).catch(() => {});
-  };
+  }, []);
 
-  const setCalendarSystem = (sys: CalendarSystem) => {
+  const setCalendarSystem = useCallback((sys: CalendarSystem) => {
     hasUserUpdatedSysRef.current = true;
     setCalendarSystemState(sys);
     AsyncStorage.setItem('sanatan_calendar_system', sys).catch(() => {});
-  };
+  }, []);
 
-  const t = (key: keyof Translations): string => {
-    return TRANSLATIONS[language]?.[key] || TRANSLATIONS.en[key] || String(key);
-  };
+  const t = useCallback(
+    (key: keyof Translations): string => {
+      return TRANSLATIONS[language]?.[key] || TRANSLATIONS.en[key] || String(key);
+    },
+    [language]
+  );
+
+  const contextValue = useMemo(
+    () => ({
+      language,
+      setLanguage,
+      calendarSystem,
+      setCalendarSystem,
+      t,
+    }),
+    [language, setLanguage, calendarSystem, setCalendarSystem, t]
+  );
 
   return (
-    <LanguageContext.Provider
-      value={{
-        language,
-        setLanguage,
-        calendarSystem,
-        setCalendarSystem,
-        t,
-      }}
-    >
+    <LanguageContext.Provider value={contextValue}>
       {children}
     </LanguageContext.Provider>
   );

@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo, ReactNode } from 'react';
 import { Keyboard } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { TOUR_STEPS, TOUR_SECTIONS } from '../constants/tourSteps';
 import {
   TourStep,
@@ -155,6 +155,10 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     setActiveSectionId(id);
   }, []);
   const [isCompleted, setIsCompleted] = useState(false);
+  const isCompletedRef = useRef(false);
+  useEffect(() => {
+    isCompletedRef.current = isCompleted;
+  }, [isCompleted]);
   const [isExitConfirmVisible, setIsExitConfirmVisible] = useState(false);
   const [isHelpModalVisible, setIsHelpModalVisible] = useState(false);
   const [activeHelpTopicId, setActiveHelpTopicId] = useState<string | null>(null);
@@ -279,7 +283,10 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       if (!scrollHandlersRef.current[tab]) {
         scrollHandlersRef.current[tab] = new Set();
       }
-      scrollHandlersRef.current[tab]!.add(scrollFn);
+      const set = scrollHandlersRef.current[tab];
+      if (set) {
+        set.add(scrollFn);
+      }
       return () => {
         const set = scrollHandlersRef.current[tab];
         if (set) {
@@ -335,7 +342,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     try {
       if (step.tab && (force || lastNavigatedTabRef.current !== step.tab)) {
         lastNavigatedTabRef.current = step.tab;
-        router.navigate(step.tab as any);
+        router.navigate(step.tab as Href);
       }
     } catch {
       // Safe catch if router not ready yet
@@ -446,8 +453,9 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     if (activeIdx >= maxIndex) {
       // Completed the tour or focused section walkthrough
       setIsCompleted(true);
-      if (activeSectionId) {
-        const updated = await markTourSectionCompleted(activeSectionId);
+      isCompletedRef.current = true;
+      if (activeSectionIdRef.current) {
+        const updated = await markTourSectionCompleted(activeSectionIdRef.current);
         setCompletedSections(updated);
         await saveTourVersionSeen(APP_TOUR_VERSION);
       } else {
@@ -463,7 +471,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       if (targetStep) {
         clearTargetCache(targetStep, false, prevStepObj?.tab);
         navigateToStepTab(targetStep);
-        if (!activeSectionId) {
+        if (!activeSectionIdRef.current) {
           setSavedProgressStep(nextIdx);
           saveTourProgressStep(nextIdx).catch(() => {});
         }
@@ -472,7 +480,6 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     }
   }, [
     sectionStepRange,
-    activeSectionId,
     navigateToStepTab,
     clearTargetCache,
   ]);
@@ -493,14 +500,14 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       if (targetStep) {
         clearTargetCache(targetStep, false, nextStepObj?.tab);
         navigateToStepTab(targetStep);
-        if (!activeSectionId) {
+        if (!activeSectionIdRef.current) {
           setSavedProgressStep(prevIdx);
           saveTourProgressStep(prevIdx).catch(() => {});
         }
       }
       setCurrentStepIndex(prevIdx);
     }
-  }, [sectionStepRange, activeSectionId, navigateToStepTab, clearTargetCache]);
+  }, [sectionStepRange, navigateToStepTab, clearTargetCache]);
 
   const goToStep = useCallback(
     async (stepIdx: number) => {
@@ -575,12 +582,12 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     const localProgress = sectionStepRange
       ? currentStepIndexRef.current - sectionStepRange.start
       : currentStepIndexRef.current;
-    if (localProgress >= 2 && !isCompleted) {
+    if (localProgress >= 2 && !isCompletedRef.current) {
       setIsExitConfirmVisible(true);
     } else {
       confirmExitTour();
     }
-  }, [sectionStepRange, isCompleted, confirmExitTour]);
+  }, [sectionStepRange, confirmExitTour]);
 
   const cancelExitTour = useCallback(() => {
     triggerHaptic('tap').catch(() => {});
@@ -608,7 +615,7 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
       await clearTourProgressStep();
       lastNavigatedTabRef.current = '/(tabs)';
       try {
-        router.navigate('/(tabs)' as any);
+        router.navigate('/(tabs)');
       } catch {
         // Non-blocking fallback when navigator is unmounted or transitioning
       }

@@ -158,6 +158,7 @@ export default function CommunityScreen() {
   );
 
   const formatApiErrorRef = useRef(formatApiError);
+  const hapticsEnabledRef = useRef(true);
   const isMountedRef = useRef(true);
   const changelogReqIdRef = useRef(0);
   const contributorsReqIdRef = useRef(0);
@@ -185,6 +186,7 @@ export default function CommunityScreen() {
     loadUserProfile()
       .then((prof) => {
         if (!mounted) return;
+        hapticsEnabledRef.current = prof?.hapticsEnabled ?? true;
         if (prof?.name && prof.name !== 'साधक' && prof.name !== 'Sadhak' && prof.name !== 'Sadhaka') {
           setFeedbackName((prev) => prev || prof.name);
           setIssueName((prev) => prev || prof.name);
@@ -241,9 +243,10 @@ export default function CommunityScreen() {
 
   // Fetch once on mount so language switches or tab revisits preserve fetched data cleanly
   useEffect(() => {
+    const controller = new AbortController();
     const chReqId = ++changelogReqIdRef.current;
     const coReqId = ++contributorsReqIdRef.current;
-    fetchPublicChangelog()
+    fetchPublicChangelog(controller.signal)
       .then((res) => {
         if (!isMountedRef.current || chReqId !== changelogReqIdRef.current) return;
         setChangelog(res.changelog || []);
@@ -251,34 +254,37 @@ export default function CommunityScreen() {
         setChangelogError(null);
       })
       .catch((err: unknown) => {
-        if (!isMountedRef.current || chReqId !== changelogReqIdRef.current) return;
+        if (controller.signal.aborted || !isMountedRef.current || chReqId !== changelogReqIdRef.current) return;
         setChangelogError(
           formatApiErrorRef.current(err, 'Failed to load releases', 'रिलीज़ इतिहास लोड नहीं हो सका।')
         );
       })
       .finally(() => {
-        if (isMountedRef.current && chReqId === changelogReqIdRef.current) {
+        if (!controller.signal.aborted && isMountedRef.current && chReqId === changelogReqIdRef.current) {
           setIsChangelogLoading(false);
         }
       });
 
-    fetchPublicContributors()
+    fetchPublicContributors(controller.signal)
       .then((res) => {
         if (!isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
         setContributors(res.contributors || []);
         setContributorsError(null);
       })
       .catch((err: unknown) => {
-        if (!isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
+        if (controller.signal.aborted || !isMountedRef.current || coReqId !== contributorsReqIdRef.current) return;
         setContributorsError(
           formatApiErrorRef.current(err, 'Failed to load contributors', 'योगदानकर्ता विवरण लोड नहीं हो सका।')
         );
       })
       .finally(() => {
-        if (isMountedRef.current && coReqId === contributorsReqIdRef.current) {
+        if (!controller.signal.aborted && isMountedRef.current && coReqId === contributorsReqIdRef.current) {
           setIsContributorsLoading(false);
         }
       });
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   const onRefresh = async () => {
@@ -290,7 +296,7 @@ export default function CommunityScreen() {
   };
 
   const handleTabChange = (seg: TabSegment) => {
-    triggerHaptic('tap', true).catch(() => {});
+    triggerHaptic('tap', hapticsEnabledRef.current).catch(() => {});
     if (isInteractiveTourActive && currentTourStep?.id) {
       setManualSegmentStepId(currentTourStep.id);
     }
@@ -325,7 +331,7 @@ export default function CommunityScreen() {
 
     try {
       setIsFeedbackSubmitting(true);
-      await triggerHaptic('tap', true).catch(() => {});
+      await triggerHaptic('tap', hapticsEnabledRef.current).catch(() => {});
       const res = await submitUserFeedback({
         rating: feedbackRating,
         category: feedbackCategory,
@@ -390,7 +396,7 @@ export default function CommunityScreen() {
 
     try {
       setIsIssueSubmitting(true);
-      await triggerHaptic('tap', true).catch(() => {});
+      await triggerHaptic('tap', hapticsEnabledRef.current).catch(() => {});
       const platformUrl =
         Platform.OS === 'ios'
           ? 'ios-app://cc.sanatan.app/community'
@@ -475,7 +481,7 @@ export default function CommunityScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
         ref={scrollRef}
@@ -550,12 +556,20 @@ export default function CommunityScreen() {
           onContentSizeChange={onHorizontalContentSizeChange}
           scrollEventThrottle={16}
         >
-          {[
-            { id: 'changelog', icon: 'git-commit-outline', labelHi: 'अपडेट्स', labelEn: 'Changelog', badge: releaseCount },
-            { id: 'contributors', icon: 'people-outline', labelHi: 'टीम', labelEn: 'Contributors', badge: activeContributors.length },
-            { id: 'feedback', icon: 'chatbubbles-outline', labelHi: 'प्रतिक्रिया', labelEn: 'Feedback' },
-            { id: 'issues', icon: 'bug-outline', labelHi: 'समस्या', labelEn: 'Report Bug' },
-          ].map((tab) => {
+          {(
+            [
+              { id: 'changelog', icon: 'git-commit-outline', labelHi: 'अपडेट्स', labelEn: 'Changelog', badge: releaseCount },
+              { id: 'contributors', icon: 'people-outline', labelHi: 'टीम', labelEn: 'Contributors', badge: activeContributors.length },
+              { id: 'feedback', icon: 'chatbubbles-outline', labelHi: 'प्रतिक्रिया', labelEn: 'Feedback' },
+              { id: 'issues', icon: 'bug-outline', labelHi: 'समस्या', labelEn: 'Report Bug' },
+            ] as {
+              id: TabSegment;
+              icon: keyof typeof Ionicons.glyphMap;
+              labelHi: string;
+              labelEn: string;
+              badge?: number;
+            }[]
+          ).map((tab) => {
             const isActive = effectiveSegment === tab.id;
             const chipNode = (
               <TouchableOpacity
@@ -570,10 +584,10 @@ export default function CommunityScreen() {
                   isDark ? styles.segmentChipDark : styles.segmentChipLight,
                   isActive && styles.segmentChipActive,
                 ]}
-                onPress={() => handleTabChange(tab.id as TabSegment)}
+                onPress={() => handleTabChange(tab.id)}
               >
                 <Ionicons
-                  name={tab.icon as any}
+                  name={tab.icon}
                   size={17}
                   color={isActive ? '#ffffff' : (isDark ? theme.textSecondary : '#52525b')}
                 />
@@ -664,7 +678,7 @@ export default function CommunityScreen() {
                 description={isHi ? 'कोई रिलीज़ विवरण उपलब्ध नहीं है।' : 'No changelog records found.'}
               />
             ) : (
-              changelog.map((item, idx) => (
+              changelog.map((item) => (
                 <View key={item.id} style={[styles.releaseCard, dynamicStyles.card]}>
                   <View style={styles.releaseCardHeader}>
                     <View style={styles.releaseTag}>
@@ -1115,10 +1129,10 @@ export default function CommunityScreen() {
                 </Text>
                 <View style={styles.chipsRow}>
                   {[
-                    { id: 'low', labelHi: '🟢 निम्न', labelEn: '🟢 Low', color: '#10b981' },
-                    { id: 'medium', labelHi: '🔵 मध्यम', labelEn: '🔵 Medium', color: '#0284c7' },
-                    { id: 'high', labelHi: '🟠 उच्च', labelEn: '🟠 High', color: '#f59e0b' },
-                    { id: 'critical', labelHi: '🔴 गम्भीर', labelEn: '🔴 Critical', color: '#ef4444' },
+                    { id: 'low', labelHi: '🟢 निम्न', labelEn: '🟢 Low', color: '#047857' },
+                    { id: 'medium', labelHi: '🔵 मध्यम', labelEn: '🔵 Medium', color: '#0369a1' },
+                    { id: 'high', labelHi: '🟠 उच्च', labelEn: '🟠 High', color: '#b45309' },
+                    { id: 'critical', labelHi: '🔴 गम्भीर', labelEn: '🔴 Critical', color: '#b91c1c' },
                   ].map((s) => {
                     const isSelected = issueSeverity === s.id;
                     return (

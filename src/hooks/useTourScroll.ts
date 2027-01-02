@@ -58,6 +58,7 @@ export function useTourScroll<T extends ScrollableContainer>(
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const expectingPostScrollMeasureRef = useRef(false);
   const reduceMotionRef = useRef(false);
+  const verticalMeasureRafRef = useRef<number | null>(null);
   const tourStateRef = useRef({
     isInteractiveTourActive,
     isTryModeActive,
@@ -91,7 +92,9 @@ export function useTourScroll<T extends ScrollableContainer>(
     }
     if (expectingPostScrollMeasureRef.current) {
       expectingPostScrollMeasureRef.current = false;
-      requestAnimationFrame(() => {
+      if (verticalMeasureRafRef.current !== null) cancelAnimationFrame(verticalMeasureRafRef.current);
+      verticalMeasureRafRef.current = requestAnimationFrame(() => {
+        verticalMeasureRafRef.current = null;
         requestActiveTargetMeasure(tabRoute, false);
       });
     }
@@ -111,6 +114,9 @@ export function useTourScroll<T extends ScrollableContainer>(
     return () => {
       if (settleTimerRef.current) {
         clearTimeout(settleTimerRef.current);
+      }
+      if (verticalMeasureRafRef.current !== null) {
+        cancelAnimationFrame(verticalMeasureRafRef.current);
       }
     };
   }, []);
@@ -350,6 +356,7 @@ export function useTourHorizontalScroll<T extends ScrollableContainer>(
   const scrollXRef = useRef(0);
   const contentWidthRef = useRef(0);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const measureRafRef = useRef<number | null>(null);
   const expectingPostScrollMeasureRef = useRef(false);
   const targetIdsRef = useRef(targetIds);
 
@@ -364,7 +371,11 @@ export function useTourHorizontalScroll<T extends ScrollableContainer>(
     }
     if (expectingPostScrollMeasureRef.current) {
       expectingPostScrollMeasureRef.current = false;
-      requestAnimationFrame(() => requestActiveTargetMeasure(tabRoute, false));
+      if (measureRafRef.current !== null) cancelAnimationFrame(measureRafRef.current);
+      measureRafRef.current = requestAnimationFrame(() => {
+        measureRafRef.current = null;
+        requestActiveTargetMeasure(tabRoute, false);
+      });
     }
   }, [requestActiveTargetMeasure, tabRoute]);
 
@@ -382,6 +393,9 @@ export function useTourHorizontalScroll<T extends ScrollableContainer>(
     return () => {
       if (settleTimerRef.current) {
         clearTimeout(settleTimerRef.current);
+      }
+      if (measureRafRef.current !== null) {
+        cancelAnimationFrame(measureRafRef.current);
       }
     };
   }, []);

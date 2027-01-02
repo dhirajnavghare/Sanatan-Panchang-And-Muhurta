@@ -23,7 +23,16 @@ export function getDeltaT(year: number): number {
     return 62.92 + 0.32217 * t + 0.005589 * t * t;
   } else if (year >= 1986 && year < 2005) {
     return 63.86 + 0.3345 * t - 0.060374 * t * t + 0.0017275 * t * t * t + 0.000651814 * Math.pow(t, 4);
-  } else if (year >= 1900 && year < 1986) {
+  } else if (year >= 1961 && year < 1986) {
+    const t2 = year - 1975;
+    return 45.45 + 1.067 * t2 - (t2 * t2) / 260 - (t2 * t2 * t2) / 718;
+  } else if (year >= 1941 && year < 1961) {
+    const t2 = year - 1950;
+    return 29.07 + 0.407 * t2 - (t2 * t2) / 233 + (t2 * t2 * t2) / 2547;
+  } else if (year >= 1920 && year < 1941) {
+    const t2 = year - 1920;
+    return 21.20 + 0.84493 * t2 - 0.076100 * t2 * t2 + 0.0020936 * t2 * t2 * t2;
+  } else if (year >= 1900 && year < 1920) {
     const t2 = year - 1900;
     return -2.79 + 1.494119 * t2 - 0.0598939 * t2 * t2 + 0.0061966 * Math.pow(t2, 3) - 0.000197 * Math.pow(t2, 4);
   }

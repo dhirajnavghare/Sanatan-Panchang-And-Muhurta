@@ -3,17 +3,22 @@ name: CI
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
-    branches: [main, Phase2-issue-fix-3, feature/app-tour]
+    branches: [main, fixes]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 jobs:
   validate:
-    name: Typecheck, Lint, Quality Gate, Coverage & Bundle Export
+    name: Typecheck, Lint, Quality Gate, Audit, Coverage & Bundle Export
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       TZ: Asia/Kolkata
 
@@ -24,11 +29,17 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install Dependencies
         run: npm ci
+
+      - name: Run Production Dependency Audit
+        run: npm run audit:prod
+
+      - name: Verify Expo SDK & Config Health
+        run: npx expo-doctor
 
       - name: Verify TypeScript Typecheck
         run: npm run typecheck
@@ -42,7 +53,7 @@ jobs:
       - name: Run Full Jest Suite (Unit, Component, Screen, E2E, Visual) with Coverage Thresholds
         run: npm run test:ci
 
-      - name: Validate Public Expo Config & Android Release JS Bundle Export
+      - name: Validate Public Expo Config & Android/iOS Release JS Bundle Export
         run: npm run build:validate
 
       - name: Upload Coverage & Visual Artifacts
@@ -58,6 +69,7 @@ jobs:
   maestro-e2e:
     name: Real-Device Maestro E2E & Pixel Screenshot Validation
     runs-on: macos-latest
+    timeout-minutes: 45
     if: github.event_name == 'workflow_dispatch'
     needs: validate
     steps:
@@ -67,22 +79,37 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
-      - name: Install Dependencies & Maestro CLI
+      - name: Install Dependencies & Pinned Maestro CLI
+        env:
+          MAESTRO_VERSION: '1.39.9'
         run: |
           npm ci
-          curl -Ls "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+          curl -fsSL "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" -o /tmp/maestro.zip
+          unzip -q /tmp/maestro.zip -d "$HOME"
+          rm -f /tmp/maestro.zip
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
 
-      - name: Boot iOS Simulator & Build Preview App
+      - name: Boot iOS Simulator & Build Release App
         run: |
+          xcrun simctl boot "iPhone 16" || xcrun simctl list devices available
           npx expo prebuild --platform ios --non-interactive
           npx expo run:ios --configuration Release
 
       - name: Execute Maestro End-to-End Suites
-        run: maestro test .maestro/
+        run: maestro test --format junit --output maestro-report.xml .maestro/
 
       - name: Verify Device Visual PNG Diffs
         run: npm run test:visual:png
+
+      - name: Upload Maestro Reports & Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-e2e-artifacts
+          path: |
+            maestro-report.xml
+            visual-baselines/current/
+          retention-days: 14

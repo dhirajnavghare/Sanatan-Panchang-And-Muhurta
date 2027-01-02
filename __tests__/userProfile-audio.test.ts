@@ -98,6 +98,7 @@ describe('User Profile, Sacred Audio & Notifications Tests', () => {
       });
 
       playTempleBell(0.9);
+      await new Promise((r) => setTimeout(r, 0));
       expect(mockPlayer.play).not.toHaveBeenCalled();
 
       mockPlayer.isLoaded = true;

@@ -12,7 +12,7 @@
  * 8. User Profile, Vedic Gotra Registry & Sacred Audio/Notifications
  */
 
-import { calculatePanchang, PRESET_CITIES } from '../core/panchang';
+import { calculatePanchang, PRESET_CITIES, type PanchangData } from '../core/panchang';
 import { MUHURTA_CATEGORIES } from '../core/muhurta-finder';
 import { calculateUpcomingFestivals } from '../core/panchang/festivals';
 import { buildDayPlannerSlots, getLiveCosmicStatus } from './dayplanner';
@@ -71,13 +71,13 @@ export async function runStartupDiagnostics(): Promise<DiagnosticReport> {
         passed: true,
         durationMs: Date.now() - t0,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       results.push({
         suiteName,
         testName,
         passed: false,
         durationMs: Date.now() - t0,
-        error: err?.message || String(err),
+        error: err instanceof Error ? err.message : String(err),
       });
     }
   }
@@ -85,7 +85,7 @@ export async function runStartupDiagnostics(): Promise<DiagnosticReport> {
   // 1. ASTRONOMICAL EPHEMERIS & SUN/MOON TIMES
   const ujjain = PRESET_CITIES.find((c) => c.name === 'Ujjain') || PRESET_CITIES[0];
   const now = new Date();
-  let panchangSample: any = null;
+  let panchangSample: PanchangData | null = null;
 
   record('Astronomical Engine', 'Preset Cities Validity', () => {
     if (!PRESET_CITIES || PRESET_CITIES.length < 5) {

@@ -152,8 +152,11 @@ pass(`Zero skipped tests across ${testFiles.length} test files`);
 const scriptsAndCi = [
   path.join(ROOT, 'package.json'),
   path.join(ROOT, '.github', 'workflows', 'ci.yml'),
+  ...walkFiles(path.join(ROOT, 'scripts'), ['.js', '.sh']),
+  ...walkFiles(path.join(ROOT, '.maestro'), ['.yaml', '.yml']),
 ];
 for (const cf of scriptsAndCi) {
+  if (path.resolve(cf) === path.resolve(ROOT, 'scripts', 'check-project-quality.js')) continue;
   if (fs.existsSync(cf) && /\|\|\s*true/.test(fs.readFileSync(cf, 'utf8'))) {
     fail(`Swallowed failure ("|| true") found in ${path.relative(ROOT, cf)}`);
   }
@@ -164,10 +167,17 @@ const secretPatterns = [
   /AKIA[0-9A-Z]{16}/,
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
   /AIzaSy[0-9A-Za-z_-]{30,}/,
+  /ghp_[0-9A-Za-z]{30,}/,
+  /github_pat_[0-9A-Za-z_]{30,}/,
 ];
 const codeFiles = [
   ...walkFiles(path.join(ROOT, 'app'), ['.ts', '.tsx', '.js']),
   ...walkFiles(path.join(ROOT, 'src'), ['.ts', '.tsx', '.js']),
+  ...walkFiles(path.join(ROOT, 'components'), ['.ts', '.tsx', '.js']),
+  ...walkFiles(path.join(ROOT, 'constants'), ['.ts', '.tsx', '.js']),
+  ...walkFiles(path.join(ROOT, 'plugins'), ['.js', '.ts']),
+  ...walkFiles(path.join(ROOT, 'scripts'), ['.js', '.ts']),
+  ...walkFiles(path.join(ROOT, '.github'), ['.yml', '.yaml']),
 ];
 for (const cf of codeFiles) {
   const content = fs.readFileSync(cf, 'utf8');

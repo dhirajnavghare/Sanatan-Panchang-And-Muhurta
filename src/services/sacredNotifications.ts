@@ -29,7 +29,6 @@ function toZonedDate(year: number, month: number, day: number, hour: number, min
 // Configure notification behavior when app is in foreground
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
     shouldShowBanner: true,
@@ -139,10 +138,6 @@ export async function scheduleDailySacredReminders(
 
     // Ensure native Android channels exist for offline notification delivery
     await ensureOfflineNotificationChannels();
-    if (isStale()) return { scheduled: 0, permissionGranted: true, cancelled: true };
-
-    // Clear previously scheduled reminders to prevent duplicates
-    await Notifications.cancelAllScheduledNotificationsAsync();
     if (isStale()) return { scheduled: 0, permissionGranted: true, cancelled: true };
 
     const now = new Date();
@@ -526,9 +521,14 @@ export async function scheduleDailySacredReminders(
       }
     }
 
-    // Sort chronologically and stay safely under iOS 64-pending-notification hard limit
+    // Sort chronologically and cap safely under platform limits (iOS hard limit 64; Android capped at 200 to prevent alarm bloat)
     candidates.sort((a, b) => a.triggerMs - b.triggerMs);
-    const maxAllowed = Platform.OS === 'ios' ? 60 : candidates.length;
+    const maxAllowed = Platform.OS === 'ios' ? 60 : 200;
+
+    // Clear previously scheduled reminders only after candidates are computed successfully so failures preserve existing alarms
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    if (isStale()) return { scheduled: 0, permissionGranted: true, cancelled: true };
+
     let scheduled = 0;
 
     for (let i = 0; i < Math.min(candidates.length, maxAllowed); i++) {

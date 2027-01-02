@@ -115,19 +115,12 @@ describe('More Screen - Pilgrimage Sanctuaries & Lore Tests', () => {
 
     // Switch to Vrat Katha tab
     const kathaTab = screen.getByTestId('more-tab-vrat_katha');
-    await act(async () => {
-      fireEvent.press(kathaTab);
-      await new Promise((r) => setTimeout(r, 150));
-    });
+    await fireEvent.press(kathaTab);
 
-    // Look for a vrat pill
-    const vratPills = screen.queryAllByTestId(/^vrat-pill-/);
-    if (vratPills.length > 1) {
-      await act(async () => {
-        fireEvent.press(vratPills[1]);
-        await new Promise((r) => setTimeout(r, 150));
-      });
-      expect(vratPills[1]).toBeTruthy();
-    }
+    const vratPills = await screen.findAllByTestId(/^vrat-pill-/);
+    expect(vratPills.length).toBeGreaterThan(1);
+
+    await fireEvent.press(vratPills[1]);
+    expect(vratPills[1].props.accessibilityState?.selected).toBe(true);
   });
 });

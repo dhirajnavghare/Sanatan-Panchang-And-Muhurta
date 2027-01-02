@@ -1,6 +1,6 @@
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { renderRouter, screen, fireEvent, waitFor, cleanup, act } from 'expo-router/testing-library';
+import { renderRouter, screen, fireEvent, waitFor, cleanup } from 'expo-router/testing-library';
 import { resetAppTour } from '@/src/services/appTour';
 
 // Restore real expo-router for full file-based multi-screen E2E navigation across app/_layout.tsx & app/(tabs)/*
@@ -104,11 +104,7 @@ describe('End-to-End Multi-Screen App Workflows (Real Expo Router Navigation)', 
       initialUrl: '/',
     });
 
-    // Advance initial render timers & verify first-time welcome modal renders on real Home screen
-    await act(async () => {
-      jest.advanceTimersByTime(600);
-    });
-
+    // Verify first-time welcome modal renders on real Home screen
     await waitFor(() => {
       expect(screen.getByTestId('header-bar')).toBeTruthy();
       expect(screen.getByTestId('app-tour-modal')).toBeTruthy();
@@ -269,9 +265,6 @@ describe('End-to-End Multi-Screen App Workflows (Real Expo Router Navigation)', 
 
     // 2. Navigate to Festivals & set search + category filter
     await fireEvent.press(screen.getByText('पर्व-व्रत'));
-    await act(async () => {
-      jest.advanceTimersByTime(100);
-    });
     await waitFor(() => {
       expect(routerResult.getPathname()).toBe('/festivals');
       expect(screen.getByTestId('festival-search-input')).toBeTruthy();
@@ -307,9 +300,6 @@ describe('End-to-End Multi-Screen App Workflows (Real Expo Router Navigation)', 
 
     // Tapping active Project tab when already at top MUST NOT reload or wipe draft
     await fireEvent.press(screen.getByText('प्रोजेक्ट'));
-    await act(async () => {
-      jest.advanceTimersByTime(40);
-    });
     expect(screen.getByTestId('feedback-message-input').props.value).toBe('Preserved across tabs');
     expect((globalThis.fetch as jest.Mock).mock.calls.length).toBe(fetchCountAfterCommunityMount);
 
@@ -328,9 +318,6 @@ describe('End-to-End Multi-Screen App Workflows (Real Expo Router Navigation)', 
 
     // Tapping active Festivals tab repeatedly at top keeps filter & search untouched
     await fireEvent.press(screen.getByText('पर्व-व्रत'));
-    await act(async () => {
-      jest.advanceTimersByTime(40);
-    });
     expect(screen.getByTestId('festival-search-input').props.value).toBe('Ekadashi');
   }, 30000);
 });

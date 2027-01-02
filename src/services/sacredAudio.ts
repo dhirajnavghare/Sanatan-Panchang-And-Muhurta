@@ -2,13 +2,77 @@ import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
-// Shared Web Audio context instance for web platforms
-let webAudioCtx: any = null;
+interface WebAudioParam {
+  setValueAtTime: (value: number, startTime: number) => void;
+  linearRampToValueAtTime: (value: number, endTime: number) => void;
+  exponentialRampToValueAtTime: (value: number, endTime: number) => void;
+}
 
-function getWebAudioContext(): any {
+interface WebAudioNode {
+  connect: (destination: unknown) => void;
+}
+
+interface WebAudioOscillator extends WebAudioNode {
+  type: string;
+  frequency: WebAudioParam;
+  start: (when?: number) => void;
+  stop: (when?: number) => void;
+}
+
+interface WebAudioGain extends WebAudioNode {
+  gain: WebAudioParam;
+}
+
+interface WebAudioBiquadFilter extends WebAudioNode {
+  type: string;
+  frequency: WebAudioParam;
+}
+
+interface WebAudioContextLike {
+  state: string;
+  currentTime: number;
+  destination: unknown;
+  resume: () => Promise<void>;
+  createOscillator: () => WebAudioOscillator;
+  createGain: () => WebAudioGain;
+  createBiquadFilter: () => WebAudioBiquadFilter;
+}
+
+interface AudioListenerSubscription {
+  remove?: () => void;
+}
+
+interface AudioPlaybackStatusLike {
+  isLoaded?: boolean;
+  playbackState?: string;
+  didJustFinish?: boolean;
+}
+
+interface AudioPlayerLike {
+  isLoaded?: boolean;
+  duration?: number;
+  currentTime?: number;
+  playing?: boolean;
+  volume: number;
+  play: () => void;
+  seekTo?: (seconds: number) => Promise<void> | void;
+  addListener?: (
+    event: 'playbackStatusUpdate',
+    listener: (status: AudioPlaybackStatusLike) => void
+  ) => AudioListenerSubscription;
+}
+
+// Shared Web Audio context instance for web platforms
+let webAudioCtx: WebAudioContextLike | null = null;
+
+function getWebAudioContext(): WebAudioContextLike | null {
   if (Platform.OS !== 'web') return null;
   if (typeof window === 'undefined') return null;
-  const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+  const win = window as unknown as {
+    AudioContext?: new () => WebAudioContextLike;
+    webkitAudioContext?: new () => WebAudioContextLike;
+  };
+  const AudioCtx = win.AudioContext || win.webkitAudioContext;
   if (!AudioCtx) return null;
   if (!webAudioCtx || webAudioCtx.state === 'closed') {
     webAudioCtx = new AudioCtx();
@@ -52,10 +116,10 @@ function configureNativeAudioMode(): Promise<void> {
 }
 
 // Cached audio player instances for native mobile
-let nativeBellPlayer: any = null;
-let nativeShankhPlayer: any = null;
+let nativeBellPlayer: AudioPlayerLike | null = null;
+let nativeShankhPlayer: AudioPlayerLike | null = null;
 
-function getNativeBellPlayer(): any {
+function getNativeBellPlayer(): AudioPlayerLike | null {
   if (!nativeBellPlayer) {
     try {
       nativeBellPlayer = createAudioPlayer(require('@/assets/audio/temple_bell.wav'));
@@ -66,7 +130,7 @@ function getNativeBellPlayer(): any {
   return nativeBellPlayer;
 }
 
-function getNativeShankhPlayer(): any {
+function getNativeShankhPlayer(): AudioPlayerLike | null {
   if (!nativeShankhPlayer) {
     try {
       nativeShankhPlayer = createAudioPlayer(require('@/assets/audio/shankh_naad.wav'));
@@ -92,7 +156,7 @@ const pendingLoadMap = new WeakMap<object, Promise<void>>();
 const loadedPlayers = new WeakSet<object>();
 const playerOpChain = new WeakMap<object, Promise<void>>();
 
-function hasPlayerLoaded(player: any): boolean {
+function hasPlayerLoaded(player: AudioPlayerLike): boolean {
   if (!player || typeof player !== 'object') return false;
   if (loadedPlayers.has(player)) return true;
   if (player.isLoaded === true || (player.duration ?? 0) > 0 || (player.currentTime ?? 0) > 0) {
@@ -102,7 +166,7 @@ function hasPlayerLoaded(player: any): boolean {
   return false;
 }
 
-function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
+function waitForPlayerLoaded(player: AudioPlayerLike, timeoutMs = 1500): Promise<void> {
   if (hasPlayerLoaded(player)) {
     return Promise.resolve();
   }
@@ -110,7 +174,7 @@ function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
   if (existing) return existing;
   const promise = new Promise<void>((resolve) => {
     let settled = false;
-    let sub: { remove?: () => void } | null = null;
+    let sub: AudioListenerSubscription | null = null;
     const finish = () => {
       if (settled) return;
       settled = true;
@@ -128,7 +192,7 @@ function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
       try {
         sub = player.addListener(
           'playbackStatusUpdate',
-          (status: { isLoaded?: boolean; playbackState?: string; didJustFinish?: boolean }) => {
+          (status: AudioPlaybackStatusLike) => {
             if (
               status?.isLoaded ||
               status?.playbackState === 'ready' ||
@@ -151,7 +215,7 @@ function waitForPlayerLoaded(player: any, timeoutMs = 1500): Promise<void> {
   return promise;
 }
 
-function playNativePlayer(player: any, volume: number): void {
+function playNativePlayer(player: AudioPlayerLike, volume: number): void {
   const safePlay = () => {
     try {
       player.play();
@@ -177,13 +241,12 @@ function playNativePlayer(player: any, volume: number): void {
     return;
   }
 
+  const modeReady = audioModeConfigured ? Promise.resolve() : configureNativeAudioMode();
   const prev = playerOpChain.get(player) ?? Promise.resolve();
   const next = prev
     .catch(() => {})
     .then(async () => {
-      if (!audioModeConfigured) {
-        await configureNativeAudioMode();
-      }
+      await modeReady;
       if (!hasPlayerLoaded(player) && player.isLoaded === false) {
         await waitForPlayerLoaded(player);
         if (!hasPlayerLoaded(player) && player.isLoaded === false) {

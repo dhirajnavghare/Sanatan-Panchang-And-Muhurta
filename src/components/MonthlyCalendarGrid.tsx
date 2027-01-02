@@ -99,14 +99,12 @@ export function MonthlyCalendarGrid({
     onSelectDate(today);
   };
 
-  // Build grid days for the viewing month using location.timezone civil dates
-  const gridDays = useMemo(() => {
-    const days: CalendarDayInfo[] = [];
+  // Build heavy monthly astronomy grid once per month/location/language (independent of selected day tap)
+  const monthBaseDays = useMemo(() => {
+    const days: Omit<CalendarDayInfo, 'isToday' | 'isSelected'>[] = [];
     const totalDaysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
     const startingDayOfWeek = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay(); // 0 for Sunday
 
-    const todayIso = parseCivilDate(new Date(), location.timezone).isoDate;
-    const selectedIso = parseCivilDate(currentDate, location.timezone).isoDate;
     const makeIso = (y: number, m0: number, dayNum: number) => {
       const dt = new Date(Date.UTC(y, m0, dayNum, 12, 0, 0));
       return {
@@ -123,9 +121,8 @@ export function MonthlyCalendarGrid({
       days.push({
         date: d,
         dayNumber,
+        iso: dIso,
         isCurrentMonth: false,
-        isToday: dIso === todayIso,
-        isSelected: dIso === selectedIso,
         tithiName: '',
         tithiIndex: 0,
         isEkadashi: false,
@@ -133,14 +130,12 @@ export function MonthlyCalendarGrid({
         isAmavasya: false,
         isPradosh: false,
         hasFestival: false,
-      });
+      } as Omit<CalendarDayInfo, 'isToday' | 'isSelected'> & { iso: string });
     }
 
     // 2. Current month days with calculated sacred attributes (including festivals!)
     for (let day = 1; day <= totalDaysInMonth; day++) {
       const { date: d, iso: dIso } = makeIso(viewYear, viewMonth, day);
-      const isToday = dIso === todayIso;
-      const isSelected = dIso === selectedIso;
 
       try {
         const p = calculatePanchang(dIso, location, 'Lahiri', undefined, { includeFestivals: true });
@@ -163,9 +158,8 @@ export function MonthlyCalendarGrid({
         days.push({
           date: d,
           dayNumber: day,
+          iso: dIso,
           isCurrentMonth: true,
-          isToday,
-          isSelected,
           tithiName: isHi ? tithi.nameDevanagari : tithi.name,
           tithiIndex: tithi.index,
           isEkadashi,
@@ -174,14 +168,13 @@ export function MonthlyCalendarGrid({
           isPradosh,
           hasFestival: hasFest,
           festivalName: festName,
-        });
+        } as Omit<CalendarDayInfo, 'isToday' | 'isSelected'> & { iso: string });
       } catch {
         days.push({
           date: d,
           dayNumber: day,
+          iso: dIso,
           isCurrentMonth: true,
-          isToday,
-          isSelected,
           tithiName: '',
           tithiIndex: 0,
           isEkadashi: false,
@@ -189,7 +182,7 @@ export function MonthlyCalendarGrid({
           isAmavasya: false,
           isPradosh: false,
           hasFestival: false,
-        });
+        } as Omit<CalendarDayInfo, 'isToday' | 'isSelected'> & { iso: string });
       }
     }
 
@@ -201,9 +194,8 @@ export function MonthlyCalendarGrid({
         days.push({
           date: d,
           dayNumber: i,
+          iso: dIso,
           isCurrentMonth: false,
-          isToday: dIso === todayIso,
-          isSelected: dIso === selectedIso,
           tithiName: '',
           tithiIndex: 0,
           isEkadashi: false,
@@ -211,12 +203,25 @@ export function MonthlyCalendarGrid({
           isAmavasya: false,
           isPradosh: false,
           hasFestival: false,
-        });
+        } as Omit<CalendarDayInfo, 'isToday' | 'isSelected'> & { iso: string });
       }
     }
 
-    return days;
-  }, [viewYear, viewMonth, currentDate, location, isHi]);
+    return days as (Omit<CalendarDayInfo, 'isToday' | 'isSelected'> & { iso: string })[];
+  }, [viewYear, viewMonth, location, isHi]);
+
+  const todayIso = parseCivilDate(new Date(), location.timezone).isoDate;
+  const selectedIso = parseCivilDate(currentDate, location.timezone).isoDate;
+
+  const gridDays: CalendarDayInfo[] = useMemo(
+    () =>
+      monthBaseDays.map(({ iso, ...rest }) => ({
+        ...rest,
+        isToday: iso === todayIso,
+        isSelected: iso === selectedIso,
+      })),
+    [monthBaseDays, todayIso, selectedIso]
+  );
 
   // Representative Panchang for the 15th of the viewing month to get Vikram Samvat and Lunar Month (Masa)
   const monthHeaderInfo = useMemo(() => {
@@ -336,6 +341,8 @@ export function MonthlyCalendarGrid({
             return (
               <View
                 key={idx}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
                 style={[styles.cellMuted, isDark && { backgroundColor: theme.bg, borderColor: theme.borderSubtle }]}
               >
                 <Text style={[styles.dayNumMuted, isDark && { color: theme.textSubtle }]}>
@@ -570,11 +577,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   badgeEmoji: {
-    fontSize: 10,
+    fontSize: 11,
   },
   tithiText: {
-    fontSize: 10.5,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
     color: '#52525b',
     marginTop: 2,
   },
@@ -587,8 +594,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   todayCellTag: {
-    fontSize: 10.5,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
     includeFontPadding: true,
     fontWeight: '800',
     marginTop: 1,

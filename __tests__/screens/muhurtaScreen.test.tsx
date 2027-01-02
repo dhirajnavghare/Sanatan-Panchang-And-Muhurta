@@ -85,20 +85,17 @@ describe('Muhurta Screen - Comprehensive UI & Clicks Tests', () => {
   it('should toggle astrological breakdown when user expands evaluation card', async () => {
     await renderScreen();
 
-    // Find rendered expand-toggle button
-    const expandButtons = screen.queryAllByTestId(/^expand-toggle-/);
-    if (expandButtons.length > 0) {
-      await act(async () => {
-        fireEvent.press(expandButtons[0]);
-      });
+    // Switch to 90 days + Good filter so auspicious dates are guaranteed to exist
+    await fireEvent.press(screen.getByTestId('days-pill-90'));
+    await fireEvent.press(screen.getByTestId('suitability-pill-Good'));
 
-      // Verify the breakdown appeared
-      expect(screen.getByText(/पञ्चाङ्ग शुद्धि|Panchang Purity/i)).toBeTruthy();
+    const expandButtons = await screen.findAllByTestId(/^expand-toggle-/);
+    expect(expandButtons.length).toBeGreaterThan(0);
 
-      // Collapse it
-      await act(async () => {
-        fireEvent.press(expandButtons[0]);
-      });
-    }
+    await fireEvent.press(expandButtons[0]);
+    expect(screen.getByText(/पञ्चाङ्ग शुद्धि|Panchang Purity/i)).toBeTruthy();
+
+    await fireEvent.press(expandButtons[0]);
+    expect(screen.queryByText(/पञ्चाङ्ग शुद्धि|Panchang Purity/i)).toBeNull();
   });
 });

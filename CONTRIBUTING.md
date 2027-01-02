@@ -26,9 +26,9 @@ Whether you are an astronomer, mobile developer, Sanskrit scholar, translator, o
 
 Every contribution must adhere to three foundational pillars:
 
-1. **100% Offline-First:**
-   - The application must compute all astronomical events, Panchang elements, Muhurtas, and dates on-device in pure TypeScript.
-   - **Zero external network requests** are permitted for core calculations or user data.
+1. **100% Offline-First Core:**
+   - The application computes all astronomical events, Panchang elements, Muhurtas, and dates on-device in pure TypeScript.
+   - Core features make **zero external network requests**. The optional **Project** tab (`src/services/projectApi.ts`) talks over HTTPS only for public changelog, contributors, and user-submitted feedback/bug reports.
 2. **Zero Tracking & Absolute Privacy:**
    - No analytics SDKs, advertising IDs, or tracking cookies. All user data (Gotra, Rashi, Name, Preferences) stays strictly on the user's device (`AsyncStorage`).
 3. **Mathematical & Shastra Authenticity:**
@@ -39,8 +39,8 @@ Every contribution must adhere to three foundational pillars:
 ## 💻 Development Setup
 
 ### Prerequisites
-- **Node.js**: v18 or v20 LTS
-- **Package Manager**: `npm` (or `bun` / `yarn`)
+- **Node.js**: `>=22.13.0` (22 LTS, 24 LTS, or 26)
+- **Package Manager**: `npm` (matching `package-lock.json`)
 - **Mobile Environment**:
   - [Expo Go](https://expo.dev/go) app installed on your physical Android or iOS device, OR
   - Android Studio Emulator / Xcode iOS Simulator.
@@ -68,10 +68,12 @@ Every contribution must adhere to three foundational pillars:
    - Press `w` to run on web.
 
 4. **Run Verification Commands:**
-   Always verify type safety and tests before submitting changes:
+   Always verify type safety, linting, quality gates, and tests before submitting changes:
    ```bash
-   npm run typecheck   # npx tsc --noEmit
-   npm test            # Runs all 27 Jest test suites
+   npm run typecheck     # npx tsc --noEmit
+   npm run lint:strict   # eslint . --max-warnings=0
+   npm run check:quality # version parity, tour integrity & secret checks
+   npm test              # Runs all 47 Jest test suites (399 tests)
    ```
 
 ---
@@ -82,11 +84,13 @@ Every contribution must adhere to three foundational pillars:
 sanatan.cc.react.native/
 ├── app/                        # Expo Router Navigation & Screen Layouts
 │   ├── (tabs)/
-│   │   ├── index.tsx           # दिनचर्या (Dinacharya & Panchang Home)
+│   │   ├── index.tsx           # दिनचर्या (Dinacharya, Panchang & Day Planner)
 │   │   ├── muhurta.tsx         # मुहूर्त (Shubh Muhurta Finder)
 │   │   ├── festivals.tsx       # पर्व-व्रत (Annual Festivals Timeline)
 │   │   ├── prayers.tsx         # स्तोत्र-जाप (Prayers & Japa Counter)
-│   │   └── more.tsx            # तीर्थ व सेटिंग्स (Tirthas & Settings)
+│   │   ├── more.tsx            # तीर्थ (Tirthas, Deities & Vrat Katha)
+│   │   ├── community.tsx       # प्रोजेक्ट (Public Changelog, Contributors & Feedback)
+│   │   └── settings.tsx        # सेटिंग्स (Language, Location & Preferences)
 │   └── _layout.tsx             # Root layout with Language & Tour Providers
 ├── src/
 │   ├── core/                   # 100% Offline Pure TypeScript Calculation Engines
@@ -157,4 +161,4 @@ Astronomy functions live in `src/core/panchang/astronomy.ts`:
   - Components: `PascalCase.tsx`
   - Functions & Utilities: `camelCase.ts`
   - Constants: `UPPER_SNAKE_CASE`
-- **Mobile First**: Design for touch targets ≥ 34×34dp and verify responsiveness across diverse Android screen resolutions.
+- **Mobile First**: Design for touch targets ≥ 44×44dp (`MIN_TOUCH_TARGET = 44`) and verify responsiveness across diverse Android and iOS screen resolutions.

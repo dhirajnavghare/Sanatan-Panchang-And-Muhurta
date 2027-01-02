@@ -708,20 +708,25 @@ export function getDevatas(options: DevatasFilterOptions = {}): DevatasApiRespon
     filtered = filtered.filter((d) => {
       const matchName = d.name.toLowerCase().includes(q) || d.nameDevanagari.includes(q);
       const matchSubtitle = d.subtitle.toLowerCase().includes(q) || d.subtitleDevanagari.includes(q);
-      const matchTatva = d.tatva.toLowerCase().includes(q);
-      const matchVahana = d.vahana?.toLowerCase().includes(q);
+      const matchTatva = d.tatva.toLowerCase().includes(q) || Boolean(d.tatvaHi?.includes(q));
+      const matchVahana = d.vahana?.toLowerCase().includes(q) || Boolean(d.vahanaHi?.includes(q));
       const matchAyudhas = d.ayudhas?.some((a) => a.toLowerCase().includes(q));
       const matchFestivals = d.associatedFestivals.some((f) => f.toLowerCase().includes(q));
       const matchOfferings = d.traditionalOfferings.some((o) => o.toLowerCase().includes(q));
       const matchTemples = d.majorTemples.some(
-        (t) => t.name.toLowerCase().includes(q) || t.location.toLowerCase().includes(q)
+        (t) =>
+          t.name.toLowerCase().includes(q) ||
+          Boolean(t.nameHi?.includes(q)) ||
+          t.location.toLowerCase().includes(q)
       );
       const matchMantras = d.keyMantras.some(
         (m) =>
           m.title.toLowerCase().includes(q) ||
+          Boolean(m.titleHi?.includes(q)) ||
           m.devanagari.includes(q) ||
           m.transliteration.toLowerCase().includes(q) ||
-          m.meaning.toLowerCase().includes(q)
+          m.meaning.toLowerCase().includes(q) ||
+          Boolean(m.meaningHi?.includes(q))
       );
 
       return (

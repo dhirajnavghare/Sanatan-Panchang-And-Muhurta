@@ -237,7 +237,7 @@ export default function MoreScreen() {
             ]}
             onPress={() => {
               triggerHaptic('tap', userProfile.hapticsEnabled).catch(() => {});
-              router.navigate('/(tabs)/settings' as any);
+              router.navigate('/(tabs)/settings');
             }}
             activeOpacity={0.8}
           >

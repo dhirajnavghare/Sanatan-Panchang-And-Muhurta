@@ -40,7 +40,7 @@ export default function NotFoundScreen() {
           accessibilityRole="button"
           accessibilityLabel={isHi ? 'मुख्य पृष्ठ पर लौटें' : 'Return to Home'}
           style={[styles.homeBtn, { backgroundColor: theme.primary }]}
-          onPress={() => router.replace('/(tabs)' as any)}
+          onPress={() => router.replace('/(tabs)')}
           activeOpacity={0.85}
         >
           <Ionicons name="home" size={20} color={theme.onPrimary} />

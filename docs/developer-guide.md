@@ -27,9 +27,12 @@ npx expo run:android
 # Run verification checks
 npm run typecheck      # tsc --noEmit
 npm run lint:strict    # eslint . --max-warnings=0
-npm run check:quality  # version parity, tour integrity & quality gate
-npm test               # Run all 39 Jest test suites (322 tests)
-npx expo-doctor        # Verify dependencies and SDK compatibility
+npm run check:quality  # version parity, tour integrity & secret-leak gate
+npm run audit:prod     # production npm vulnerability audit
+npm test               # Run all 47 Jest test suites (399 tests)
+npm run test:ci        # Jest + coverage thresholds
+npm run build:validate # Validate config & export Android + iOS JS bundles
+npx expo-doctor        # Verify dependencies and SDK compatibility (20/20)
 ```
 
 ---
@@ -76,3 +79,13 @@ cd android
 ./gradlew :app:bundleRelease
 ```
 Output Bundle: `android/app/build/outputs/bundle/release/app-release.aab`
+
+---
+
+## 6. iOS Build & Known Limitations
+
+- **CNG (Continuous Native Generation):** There is no checked-in `ios/` directory. iOS native settings live in `app.json` (`bundleIdentifier: cc.sanatan.app`, `buildNumber: "13"`, `ITSAppUsesNonExemptEncryption: false`).
+- **JS Bundle Verification:** `npm run build:validate` exports both Android and iOS Hermes JS bundles locally.
+- **Native Archive:** Building/signing an `.ipa` requires Apple Developer credentials via `npx eas-cli build --platform ios --profile production` (or `npx expo prebuild --platform ios` + Xcode archive).
+- **Android Native Image + Caption Sharing:** Implemented via `SanatanShareModule.kt`, `SanatanSharePackage.kt`, and `SanatanShareFileProvider.kt` (registered in `MainApplication.kt` and `AndroidManifest.xml`, kept in `proguard-rules.pro`) so WhatsApp shares receive both the rendered PNG card and formatted caption with canonical cache/files path validation.
+- **Troubleshooting:** If Metro/Jest shows stale Watchman warnings, run `watchman watch-del . && watchman watch-project .`. Copy `.env.example` to `.env` only when overriding `EXPO_PUBLIC_SANATAN_PROJECT_KEY`.

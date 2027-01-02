@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -50,16 +50,26 @@ export const AppButton: React.FC<AppButtonProps> = ({
   const theme = getAppTheme(isDark);
   const reduceMotion = useReducedMotion();
   const [scaleAnim] = useState(() => new Animated.Value(1));
+  const activeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
   const isBlocked = disabled || loading;
+
+  useEffect(() => {
+    return () => {
+      activeAnimRef.current?.stop();
+    };
+  }, []);
 
   const animatePress = (toValue: number) => {
     if (reduceMotion || (isBlocked && toValue !== 1)) return;
-    Animated.spring(scaleAnim, {
+    activeAnimRef.current?.stop();
+    const anim = Animated.spring(scaleAnim, {
       toValue,
       useNativeDriver: true,
       speed: 40,
       bounciness: 0,
-    }).start();
+    });
+    activeAnimRef.current = anim;
+    anim.start();
   };
 
   const palette = (() => {

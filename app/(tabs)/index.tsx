@@ -45,10 +45,9 @@ import {
 import {
   buildDayPlannerSlots,
   getDayPlans,
-  saveSlotPlan,
   addTodoToSlot,
-  toggleTodoItem,
-  deleteTodoItem,
+  toggleTodoItemWithStatus,
+  deleteTodoItemWithStatus,
   getLiveCosmicStatus,
   DayPlansMap,
   LiveCosmicStatus,
@@ -182,13 +181,19 @@ export default function PanchangScreen() {
       if (isInteractiveTourActive && currentTourStep?.tab === '/(tabs)') {
         resetTourScrollOffset();
         mainScrollRef.current?.scrollTo({ y: 0, animated: false });
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
+        let raf2: number | null = null;
+        const raf1 = requestAnimationFrame(() => {
+          raf2 = requestAnimationFrame(() => {
             requestActiveTargetMeasure('/(tabs)', true);
           });
         });
+        return () => {
+          cancelAnimationFrame(raf1);
+          if (raf2 !== null) cancelAnimationFrame(raf2);
+        };
       }
     }
+    return undefined;
   }, [
     effectiveViewMode,
     isInteractiveTourActive,
@@ -202,13 +207,13 @@ export default function PanchangScreen() {
     if (prevEffectivePlannerFilterRef.current !== effectivePlannerFilter) {
       prevEffectivePlannerFilterRef.current = effectivePlannerFilter;
       if (isInteractiveTourActive && currentTourStep?.tab === '/(tabs)') {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            requestActiveTargetMeasure('/(tabs)', true);
-          });
+        const raf = requestAnimationFrame(() => {
+          requestActiveTargetMeasure('/(tabs)', true);
         });
+        return () => cancelAnimationFrame(raf);
       }
     }
+    return undefined;
   }, [
     effectivePlannerFilter,
     isInteractiveTourActive,
@@ -319,11 +324,12 @@ export default function PanchangScreen() {
     return calculatePanchang(currentDate, location, 'Lahiri', currentDate);
   }, [currentDate, location]);
 
+  // Key on todayKey (not raw 60s `now` tick) so viewing another date doesn't recompute & reschedule notifications every minute
   const todayPanchang: PanchangData = useMemo(() => {
     return isSelectedToday
       ? panchang
-      : calculatePanchang(now, location, 'Lahiri', now);
-  }, [isSelectedToday, panchang, now, location]);
+      : calculatePanchang(`${todayKey}T12:00:00Z`, location, 'Lahiri');
+  }, [isSelectedToday, panchang, todayKey, location]);
 
   const activeMasa =
     calendarSystem === 'amanta'
@@ -433,8 +439,8 @@ export default function PanchangScreen() {
   }, [panchang, location, currentDate]);
 
   const vratGuidance = useMemo(() => {
-    return getTodayVratGuidance(panchang, currentDate, location.timezone);
-  }, [panchang, currentDate, location.timezone]);
+    return getTodayVratGuidance(panchang, isSelectedToday ? now : currentDate, location.timezone);
+  }, [panchang, isSelectedToday, now, currentDate, location.timezone]);
 
   const handleSaveRashi = useCallback(async (rashiIdx: number) => {
     const prev = userProfileRef.current;
@@ -586,18 +592,32 @@ export default function PanchangScreen() {
   const handleToggleTodo = async (slotId: string, todoId: string) => {
     const targetDateKey = dateKey;
     await enqueueMutation(async () => {
-      const updated = await toggleTodoItem(targetDateKey, slotId, todoId);
+      const { plans: updated, failed } = await toggleTodoItemWithStatus(targetDateKey, slotId, todoId);
       if (!isMountedRef.current || activeDateKeyRef.current !== targetDateKey) return;
       setDayPlans(updated);
+      setPlannerError(
+        failed
+          ? isHi
+            ? 'कार्य स्थिति सहेजी नहीं जा सकी। कृपया पुनः प्रयास करें।'
+            : 'Could not update task status. Please try again.'
+          : null
+      );
     });
   };
 
   const handleDeleteTodo = async (slotId: string, todoId: string) => {
     const targetDateKey = dateKey;
     await enqueueMutation(async () => {
-      const updated = await deleteTodoItem(targetDateKey, slotId, todoId);
+      const { plans: updated, failed } = await deleteTodoItemWithStatus(targetDateKey, slotId, todoId);
       if (!isMountedRef.current || activeDateKeyRef.current !== targetDateKey) return;
       setDayPlans(updated);
+      setPlannerError(
+        failed
+          ? isHi
+            ? 'कार्य हटाया नहीं जा सका। कृपया पुनः प्रयास करें।'
+            : 'Could not delete task. Please try again.'
+          : null
+      );
     });
   };
 
@@ -622,24 +642,29 @@ export default function PanchangScreen() {
     }
   };
 
-  // Generate 7-day pill week based on currentDate
+  // Generate 7-day pill week based on currentDate in the selected location's timezone
   const weekDays = useMemo(() => {
-    const list: Date[] = [];
-    const base = new Date(currentDate);
-    const dayOfWeek = base.getDay(); // 0 is Sunday
-    const startSunday = new Date(base);
-    startSunday.setDate(base.getDate() - dayOfWeek);
+    const list: { date: Date; civilDay: number; weekday: number; iso: string }[] = [];
+    const civil = parseCivilDate(currentDate, location.timezone);
+    const baseUtc = new Date(Date.UTC(civil.year, civil.month - 1, civil.day, 12, 0, 0));
+    const dayOfWeek = baseUtc.getUTCDay(); // 0 is Sunday
+    const startMs = baseUtc.getTime() - dayOfWeek * 86_400_000;
 
     for (let i = 0; i < 7; i++) {
-      const d = new Date(startSunday);
-      d.setDate(startSunday.getDate() + i);
-      list.push(d);
+      const d = new Date(startMs + i * 86_400_000);
+      list.push({
+        date: d,
+        civilDay: d.getUTCDate(),
+        weekday: d.getUTCDay(),
+        iso: d.toISOString().slice(0, 10),
+      });
     }
     return list;
-  }, [currentDate]);
+  }, [currentDate, location.timezone]);
 
   const handleSelectDate = (d: Date) => {
-    if (d.toDateString() === currentDate.toDateString()) return;
+    const nextIso = parseCivilDate(d, location.timezone).isoDate;
+    if (nextIso === dateKey) return;
     setCurrentDate(d);
   };
 
@@ -651,9 +676,6 @@ export default function PanchangScreen() {
         : (idx + dir + SACRED_DAILY_VERSES.length) % SACRED_DAILY_VERSES.length;
     setSelectedVerse(SACRED_DAILY_VERSES[nextIdx]);
   };
-
-  // Preserve import reference cleanly when user switches between date plans
-  void saveSlotPlan;
 
   const handleShareSankalpa = async () => {
     try {
@@ -1204,7 +1226,7 @@ export default function PanchangScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: theme.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={[styles.container, { backgroundColor: theme.bg }]}>
         <ScrollView
@@ -1239,7 +1261,7 @@ export default function PanchangScreen() {
                       styles.avatarContainer,
                       isDark && { backgroundColor: theme.card, borderColor: theme.primary },
                     ]}
-                    onPress={() => router.navigate('/(tabs)/more' as any)}
+                    onPress={() => router.navigate('/(tabs)/more')}
                     activeOpacity={0.8}
                     accessibilityLabel={isHi ? 'प्रोफ़ाइल व अधिक' : 'Profile & More'}
                   >
@@ -1352,7 +1374,7 @@ export default function PanchangScreen() {
                   styles.headerSubBar,
                   isDark && { backgroundColor: theme.card, borderColor: theme.border },
                 ]}
-                onPress={() => router.navigate('/(tabs)/settings' as any)}
+                onPress={() => router.navigate('/(tabs)/settings')}
                 activeOpacity={0.7}
                 accessibilityLabel={
                   isHi ? 'तिथि व स्थान विवरण (सेटिंग्स में शहर बदलें)' : 'Tithi and location details (Tap to change city)'
@@ -1405,10 +1427,8 @@ export default function PanchangScreen() {
           {/* 1. HORIZONTAL 7-DAY SACRED HORIZON STRIP (Top Level)      */}
           {/* ========================================================= */}
           <View style={styles.weekStripContainer}>
-            {weekDays.map((d, index) => {
-              const pillKey = parseCivilDate(d, location.timezone).isoDate;
+            {weekDays.map(({ date: d, civilDay: dayNum, weekday, iso: pillKey }, index) => {
               const isSelected = pillKey === dateKey;
-              const dayNum = d.getDate();
               const isToday = pillKey === todayKey;
 
               const pillNode = (
@@ -1419,7 +1439,7 @@ export default function PanchangScreen() {
                     d,
                     isHi ? 'hi-IN' : 'en-US',
                     { weekday: 'long', day: 'numeric', month: 'long' },
-                    location.timezone
+                    'UTC'
                   )}
                   accessibilityState={{ selected: isSelected }}
                   style={[
@@ -1448,7 +1468,7 @@ export default function PanchangScreen() {
                       isSelected && styles.dayNameTextSelected,
                     ]}
                   >
-                    {isHi ? dayNamesHi[d.getDay()] : dayNamesEn[d.getDay()]}
+                    {isHi ? dayNamesHi[weekday] : dayNamesEn[weekday]}
                   </Text>
                   <Text
                     style={[
@@ -2198,7 +2218,7 @@ export default function PanchangScreen() {
                     >
                       <View style={[styles.habitIconBox, isDone && styles.habitIconBoxDone]}>
                         <Ionicons
-                          name={habit.iconName as any}
+                          name={habit.iconName}
                           size={20}
                           color={isDone ? '#ffffff' : theme.primary}
                         />
@@ -3224,7 +3244,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   rahuKaalInlineText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: '#b91c1c',
   },
@@ -3248,7 +3268,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tallFooterRole: {
-    fontSize: 10,
+    fontSize: 11,
     color: '#7c2d12',
     fontWeight: '600',
   },
@@ -3282,7 +3302,7 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   cardTagTextSky: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: '#0369a1',
   },
@@ -3328,7 +3348,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   cardTagTextPink: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: '#be185d',
   },
